@@ -1272,9 +1272,9 @@ module Xlsxrb
         end
 
         # Writes the number format of a part of a chart. +unlinked+ is what the part has for a format that is not that of the cells.
-        # : (untyped xml, ::Hash[::Symbol, untyped]? format, ?unlinked: ::Integer?) -> void
+        # : (untyped xml, ::Xlsxrb::Elements::ChartNumberFormat? format, ?unlinked: ::Integer?) -> void
         def write_chart_num_fmt_xml(xml, format, unlinked: nil)
-          xml.empty_tag("c:numFmt", { formatCode: format[:format_code] || "", sourceLinked: format[:source_linked] ? 1 : unlinked }) if format
+          xml.empty_tag("c:numFmt", { formatCode: format.format_code || "", sourceLinked: format.source_linked? ? 1 : unlinked }) if format
         end
 
         # : (untyped xml, untyped display_units) -> void

@@ -24,7 +24,10 @@ module ChartSamples
     return drawing(spec, key, seed, plain) if %i[line fill].include?(key)
 
     inner = spec.fetch(:parts)[key]
-    return plain_value(spec.fetch(:values).fetch(key), seed) unless inner
+    unless inner
+      held = plain_value(spec.fetch(:values).fetch(key), seed)
+      return plain && held.is_a?(Xlsxrb::Elements::MetadataRecord) ? held.to_h : held
+    end
 
     part = part(inner, seed, plain: plain)
     LISTS.key?(key) ? [part] : part
@@ -51,7 +54,7 @@ module ChartSamples
     when :number, :degrees, :title_size then seed + 0.5
     when :boolean then seed.even?
     when :string, :text, :reference, :series_name then "v#{seed}"
-    when :number_format then { format_code: "0.#{"0" * seed}" }
+    when :number_format then Xlsxrb::Elements::ChartNumberFormat.new(format_code: "0.#{"0" * seed}")
     when :indexes then [seed]
     when :cache then ["v#{seed}"]
     when :date then :date

@@ -5921,9 +5921,13 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     { 1 => "#{context}: takes a String or a Hash, got 1", { x: 1 } => "unknown keyword: :x for #{context}", { source_linked: 1 } => "#{context} source_linked: takes true or false, got 1" }.each { |given, message| assert_equal(message, held_of(:value_axis, :number_format, given)) }
     [held_of(:value_axis, :number_format, "0"), held_of(:value_axis, :number_format, { format_code: +"0" })].each { |format| assert_true(format.frozen? && format[:format_code].frozen?) }
 
+    given = Xlsxrb::Elements::ChartNumberFormat.new(format_code: "0", source_linked: true)
+    assert_same(given, members(:value_axis, { number_format: given })[:number_format])
+    assert_equal([control], [held_of(:value_axis, :number_format, Xlsxrb::Elements::ChartNumberFormat.new(format_code: "\u0001"))])
+
     # A caller can change its text later.
     texts = Array.new(3) { +"0" }
-    held = [members(:value_axis, { number_format: texts[0] })[:number_format][:format_code], members(:value_axis, { number_format: { format_code: texts[1] } })[:number_format][:format_code], members(:series, { name: texts[2] })[:name]]
+    held = [members(:value_axis, { number_format: texts[0] })[:number_format].format_code, members(:value_axis, { number_format: { format_code: texts[1] } })[:number_format].format_code, members(:series, { name: texts[2] })[:name]]
     texts.each { |text| text << "x" }
     assert_equal(%w[0 0 0], held)
   end

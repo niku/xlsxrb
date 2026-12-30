@@ -4388,7 +4388,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_equal(['formatCode="0.00"', 'formatCode="0.0&quot;&lt;kg&gt;&quot;"', 'formatCode="General"', 'formatCode="0.0"'],
                    chart.scan(/<c:numFmt [^>]*>/).map { |tag| tag[/formatCode="[^"]*"/] })
       loaded = Xlsxrb.load(StringIO.new(bytes)).sheet(0).charts.first
-      assert_equal("General", loaded.category_axis.number_format[:format_code])
+      assert_equal("General", loaded.category_axis.number_format.format_code)
     end
   end
 

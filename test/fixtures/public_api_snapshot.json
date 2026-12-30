@@ -136,6 +136,10 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::ChartNumberFormat": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::ChartPivotFormat": {
       "kind": "class",
       "deprecated": false
@@ -3664,7 +3668,7 @@
     "Xlsxrb::Elements::ChartAxis#number_format": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::ChartNumberFormat?"
       ],
       "deprecated": false
     },
@@ -3783,7 +3787,7 @@
     "Xlsxrb::Elements::ChartDataLabel#number_format": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::ChartNumberFormat?"
       ],
       "deprecated": false
     },
@@ -3888,7 +3892,7 @@
     "Xlsxrb::Elements::ChartDataLabels#number_format": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::ChartNumberFormat?"
       ],
       "deprecated": false
     },
@@ -4323,6 +4327,20 @@
       "kind": "attr_reader",
       "signatures": [
         "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartNumberFormat#format_code": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::ChartNumberFormat#source_linked?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
       ],
       "deprecated": false
     },
@@ -4784,7 +4802,7 @@
     "Xlsxrb::Elements::ChartTrendlineLabel#number_format": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::ChartNumberFormat?"
       ],
       "deprecated": false
     },

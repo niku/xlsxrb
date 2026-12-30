@@ -315,8 +315,8 @@ module Xlsxrb
         # : (Node? node) -> Elements::ChartLayout?
         def layout: (Node? node) -> Elements::ChartLayout?
 
-        # : (Node node) -> Hash[Symbol, untyped]?
-        def number_format: (Node node) -> Hash[Symbol, untyped]?
+        # : (Node node) -> Elements::ChartNumberFormat?
+        def number_format: (Node node) -> Elements::ChartNumberFormat?
 
         # Returns the text of a title or a label, or nil if it has none of its own. Each paragraph and each break
         # in one starts a line, and the texts of the cells that it refers to follow one another.

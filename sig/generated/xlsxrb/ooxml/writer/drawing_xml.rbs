@@ -257,7 +257,7 @@ module Xlsxrb
         def write_crosses_xml: (untyped xml, untyped axis, untyped default) -> untyped
 
         # Writes the number format of a part of a chart. +unlinked+ is what the part has for a format that is not that of the cells.
-        # : (untyped xml, ::Hash[::Symbol, untyped]? format, ?unlinked: ::Integer?) -> void
+        # : (untyped xml, ::Xlsxrb::Elements::ChartNumberFormat? format, ?unlinked: ::Integer?) -> void
         def write_chart_num_fmt_xml: (untyped xml, untyped format, ?unlinked: untyped) -> untyped
 
         # : (untyped xml, untyped display_units) -> void

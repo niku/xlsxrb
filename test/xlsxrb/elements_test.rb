@@ -115,6 +115,7 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::ChartLayout
   cover Xlsxrb::Elements::ChartLegend
   cover Xlsxrb::Elements::ChartLegendEntry
+  cover Xlsxrb::Elements::ChartNumberFormat
   cover Xlsxrb::Elements::GradientFill
   cover Xlsxrb::Elements::GradientStop
   cover Xlsxrb::Elements::PivotDataField
@@ -4961,7 +4962,7 @@ class ElementsTest < Test::Unit::TestCase
       val if val.is_a?(Class) && val.include?(Xlsxrb::Elements::MetadataRecord)
     end.uniq
 
-    assert_equal(133, metadata_classes.size)
+    assert_equal(134, metadata_classes.size)
 
     empty_defaults = {
       [Xlsxrb::Elements::FreezePane, :state] => :frozen,
@@ -9291,6 +9292,26 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(chart.legend.line, chart.with(title: "T").legend.line)
     assert_raise(ArgumentError) { chart.legend.with(line: { width: 2000 }) }
     assert_equal(loaded, Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded))))
+  end
+
+  test "ChartNumberFormat is a value with a code and whether the cells give the format" do
+    format_class = Xlsxrb::Elements::ChartNumberFormat
+    linked = format_class.new(format_code: "0.0%", source_linked: true)
+    assert_equal(["0.0%", true], [linked.format_code, linked.source_linked?])
+    assert_equal({ format_code: "0.0%", source_linked: true }, linked.to_h)
+    assert_equal([false, false], [format_class.new.source_linked?, format_class.new(source_linked: false).source_linked?])
+    assert_equal({ source_linked: false }, format_class.new(source_linked: false).to_h)
+    assert_nil(format_class.new.format_code)
+    assert_true(Ractor.shareable?(linked))
+
+    [linked, linked.to_h].each do |given|
+      assert_equal(linked, Xlsxrb::Elements::ChartAxis.new(number_format: given).number_format)
+      assert_equal(linked, Xlsxrb::Elements::ChartDataLabel.new(index: 0, number_format: given).number_format)
+      assert_equal(linked, Xlsxrb::Elements::ChartDataLabels.new(number_format: given).number_format)
+      assert_equal(linked, Xlsxrb::Elements::ChartTrendlineLabel.new(number_format: given).number_format)
+    end
+    assert_equal(format_class.new(format_code: "0"), Xlsxrb::Elements::ChartAxis.new(number_format: "0").number_format)
+    assert_equal({ number_format: { format_code: "0.0%", source_linked: true } }, Xlsxrb::Elements::ChartAxis.new(number_format: linked).to_h)
   end
 
   test "ChartLegendEntry is a value with an index, whether it is removed, and a font" do

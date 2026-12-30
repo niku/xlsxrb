@@ -5148,18 +5148,19 @@ module Xlsxrb
     end
     private_class_method :chart_enum_value
 
-    # Returns the number format of a chart part: the code, and whether it is that of the cells.
+    # Returns the number format of a chart part from its code or its keywords, and an instance as it is.
     #
-    # @raise [ArgumentError] If +value+ is neither a code nor such a Hash.
+    # @raise [ArgumentError] If +value+ is none of these.
     # @api private
-    #: (untyped value, String context) -> Hash[Symbol, untyped]
+    #: (untyped value, String context) -> Elements::ChartNumberFormat
     def self.chart_number_format(value, context)
-      return { format_code: own_text(value) }.freeze if value.is_a?(String)
+      return value if value.is_a?(Elements::ChartNumberFormat)
+      return Elements::ChartNumberFormat.new(format_code: own_text(value)) if value.is_a?(String)
 
       reject_value(context, "a String or a Hash", value) unless value.is_a?(Hash)
       validate_allowed_keywords(value, allowed: %i[format_code source_linked], context: context)
       check_flag("#{context} source_linked", value[:source_linked]) unless value[:source_linked].nil?
-      own_value(value.compact).freeze
+      Elements::ChartNumberFormat.new(**own_value(value))
     end
     private_class_method :chart_number_format
 

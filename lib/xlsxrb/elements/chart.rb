@@ -90,6 +90,41 @@ module Xlsxrb
       end
     end
 
+    # Number format of the numbers of an axis or of labels of a chart (<c:numFmt>).
+    #
+    # @example
+    #   format = Elements::ChartNumberFormat.new(format_code: "0.0%")
+    #   format.format_code     #=> "0.0%"
+    #   format.source_linked?  #=> false
+    #
+    # @api public
+    class ChartNumberFormat
+      include MetadataRecord
+
+      value_attributes :format_code, :source_linked
+
+      # Number format code, or nil.
+      attr_reader :format_code #: String?
+
+      # @param format_code [String, nil] Number format code, such as "0.00".
+      # @param source_linked [Boolean, nil] Whether the format of the cells is used in place of the code.
+      #: (?format_code: String?, ?source_linked: bool?) -> void
+      def initialize(format_code: nil, source_linked: nil)
+        @format_code = format_code
+        @source_linked = source_linked
+        freeze
+      end
+
+      # Returns whether the format of the cells is used in place of the code.
+      #
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def source_linked?
+        @source_linked ? true : false
+      end
+    end
+
     # Manual layout of a part of a chart (<c:manualLayout> in <c:layout>): where the part is
     # and how large, as fractions of the chart.
     #
@@ -488,8 +523,8 @@ module Xlsxrb
       attr_reader :index #: Integer?
       # Text in place of the value, or nil.
       attr_reader :text #: String?
-      # Number format, <tt>{ format_code:, source_linked: }</tt>, or nil.
-      attr_reader :number_format #: Hash[Symbol, untyped]?
+      # Number format, or nil.
+      attr_reader :number_format #: Elements::ChartNumberFormat?
       # Place of the label at its point, such as +:out_end+, or nil.
       attr_reader :position #: (Symbol | String)?
       # Text between two parts of a label, or nil.
@@ -506,7 +541,7 @@ module Xlsxrb
       # @param index [Integer, nil] 0-based index of the point in the series.
       # @param delete [Boolean, nil] Whether the point has no label.
       # @param text [String, nil] Text in place of the value.
-      # @param number_format [String, Hash, nil] Number format: its code, or <tt>{ format_code:, source_linked: }</tt>.
+      # @param number_format [Elements::ChartNumberFormat, Hash, String, nil] Number format, or its code.
       # @param position [Symbol, String, nil] Place of the label at its point, such as +:out_end+.
       # @param show_legend_key [Boolean, nil] Whether a label has the key of the legend.
       # @param show_value [Boolean, nil] Whether a label has the value.
@@ -520,7 +555,7 @@ module Xlsxrb
       # @param fill [Elements::DrawingFill, Hash, nil] Fill.
       # @param font [Elements::DrawingFont, Hash, nil] Font of the text.
       # @raise [ArgumentError] If a value is not one the keyword takes in +chart+.
-      #: (?index: Integer?, ?delete: bool?, ?text: String?, ?number_format: (String | Hash[Symbol, untyped])?, ?position: (Symbol | String)?, ?show_legend_key: bool?, ?show_value: bool?, ?show_category_name: bool?, ?show_series_name: bool?, ?show_percent: bool?, ?show_bubble_size: bool?, ?separator: String?, ?layout: (Elements::ChartLayout | Hash[Symbol, untyped])?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?fill: (Elements::DrawingFill | Hash[Symbol, untyped])?, ?font: (Elements::DrawingFont | Hash[Symbol, untyped])?) -> void
+      #: (?index: Integer?, ?delete: bool?, ?text: String?, ?number_format: (Elements::ChartNumberFormat | Hash[Symbol, untyped] | String)?, ?position: (Symbol | String)?, ?show_legend_key: bool?, ?show_value: bool?, ?show_category_name: bool?, ?show_series_name: bool?, ?show_percent: bool?, ?show_bubble_size: bool?, ?separator: String?, ?layout: (Elements::ChartLayout | Hash[Symbol, untyped])?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?fill: (Elements::DrawingFill | Hash[Symbol, untyped])?, ?font: (Elements::DrawingFont | Hash[Symbol, untyped])?) -> void
       def initialize(index: nil, delete: nil, text: nil, number_format: nil, position: nil, show_legend_key: nil, show_value: nil, show_category_name: nil, show_series_name: nil, show_percent: nil, show_bubble_size: nil, separator: nil, layout: nil, line: nil, fill: nil, font: nil)
         hold_given(
           index: index, delete: delete, text: text, number_format: number_format, position: position,
@@ -616,8 +651,8 @@ module Xlsxrb
         :font
       )
 
-      # Number format, <tt>{ format_code:, source_linked: }</tt>, or nil.
-      attr_reader :number_format #: Hash[Symbol, untyped]?
+      # Number format, or nil.
+      attr_reader :number_format #: Elements::ChartNumberFormat?
       # Place of the labels at their points, such as +:out_end+, or nil.
       attr_reader :position #: (Symbol | String)?
       # Text between two parts of a label, or nil.
@@ -633,7 +668,7 @@ module Xlsxrb
       # Font of the text, or nil.
       attr_reader :font #: Elements::DrawingFont?
 
-      # @param number_format [String, Hash, nil] Number format: its code, or <tt>{ format_code:, source_linked: }</tt>.
+      # @param number_format [Elements::ChartNumberFormat, Hash, String, nil] Number format, or its code.
       # @param position [Symbol, String, nil] Place of the labels at their points, such as +:out_end+.
       # @param show_legend_key [Boolean, nil] Whether a label has the key of the legend.
       # @param show_value [Boolean, nil] Whether a label has the value.
@@ -649,7 +684,7 @@ module Xlsxrb
       # @param fill [Elements::DrawingFill, Hash, nil] Fill.
       # @param font [Elements::DrawingFont, Hash, nil] Font of the text.
       # @raise [ArgumentError] If a value is not one the keyword takes in +chart+.
-      #: (?number_format: (String | Hash[Symbol, untyped])?, ?position: (Symbol | String)?, ?show_legend_key: bool?, ?show_value: bool?, ?show_category_name: bool?, ?show_series_name: bool?, ?show_percent: bool?, ?show_bubble_size: bool?, ?show_leader_lines: bool?, ?separator: String?, ?labels: Array[Elements::ChartDataLabel | Hash[Symbol, untyped]]?, ?leader_lines: (Elements::ChartLines | Hash[Symbol, untyped])?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?fill: (Elements::DrawingFill | Hash[Symbol, untyped])?, ?font: (Elements::DrawingFont | Hash[Symbol, untyped])?) -> void
+      #: (?number_format: (Elements::ChartNumberFormat | Hash[Symbol, untyped] | String)?, ?position: (Symbol | String)?, ?show_legend_key: bool?, ?show_value: bool?, ?show_category_name: bool?, ?show_series_name: bool?, ?show_percent: bool?, ?show_bubble_size: bool?, ?show_leader_lines: bool?, ?separator: String?, ?labels: Array[Elements::ChartDataLabel | Hash[Symbol, untyped]]?, ?leader_lines: (Elements::ChartLines | Hash[Symbol, untyped])?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?fill: (Elements::DrawingFill | Hash[Symbol, untyped])?, ?font: (Elements::DrawingFont | Hash[Symbol, untyped])?) -> void
       def initialize(number_format: nil, position: nil, show_legend_key: nil, show_value: nil, show_category_name: nil, show_series_name: nil, show_percent: nil, show_bubble_size: nil, show_leader_lines: nil, separator: nil, labels: nil, leader_lines: nil, line: nil, fill: nil, font: nil)
         hold_given(
           number_format: number_format, position: position, show_legend_key: show_legend_key, show_value: show_value,
@@ -738,8 +773,8 @@ module Xlsxrb
 
       # Text in place of the equation and the R-squared value, or nil.
       attr_reader :text #: String?
-      # Number format, <tt>{ format_code:, source_linked: }</tt>, or nil.
-      attr_reader :number_format #: Hash[Symbol, untyped]?
+      # Number format, or nil.
+      attr_reader :number_format #: Elements::ChartNumberFormat?
       # Manual layout, or nil.
       attr_reader :layout #: Elements::ChartLayout?
       # Line, or nil.
@@ -750,13 +785,13 @@ module Xlsxrb
       attr_reader :font #: Elements::DrawingFont?
 
       # @param text [String, nil] Text in place of the equation and the R-squared value.
-      # @param number_format [String, Hash, nil] Number format: its code, or <tt>{ format_code:, source_linked: }</tt>.
+      # @param number_format [Elements::ChartNumberFormat, Hash, String, nil] Number format, or its code.
       # @param layout [Elements::ChartLayout, Hash, nil] Manual layout.
       # @param line [Elements::DrawingLine, Hash, nil] Line.
       # @param fill [Elements::DrawingFill, Hash, nil] Fill.
       # @param font [Elements::DrawingFont, Hash, nil] Font of the text.
       # @raise [ArgumentError] If a value is not one the keyword takes in +chart+.
-      #: (?text: String?, ?number_format: (String | Hash[Symbol, untyped])?, ?layout: (Elements::ChartLayout | Hash[Symbol, untyped])?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?fill: (Elements::DrawingFill | Hash[Symbol, untyped])?, ?font: (Elements::DrawingFont | Hash[Symbol, untyped])?) -> void
+      #: (?text: String?, ?number_format: (Elements::ChartNumberFormat | Hash[Symbol, untyped] | String)?, ?layout: (Elements::ChartLayout | Hash[Symbol, untyped])?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?fill: (Elements::DrawingFill | Hash[Symbol, untyped])?, ?font: (Elements::DrawingFont | Hash[Symbol, untyped])?) -> void
       def initialize(text: nil, number_format: nil, layout: nil, line: nil, fill: nil, font: nil)
         hold_given(text: text, number_format: number_format, layout: layout, line: line, fill: fill, font: font)
       end
@@ -1186,8 +1221,8 @@ module Xlsxrb
 
       # Title, or nil.
       attr_reader :title #: Elements::ChartTitle?
-      # Number format, <tt>{ format_code:, source_linked: }</tt>, or nil.
-      attr_reader :number_format #: Hash[Symbol, untyped]?
+      # Number format, or nil.
+      attr_reader :number_format #: Elements::ChartNumberFormat?
       # Side of the plot area (+:bottom+, +:left+, +:right+, +:top+), or nil.
       attr_reader :position #: (Symbol | String)?
       # Smallest value, or nil for the one that Excel chooses.
@@ -1246,7 +1281,7 @@ module Xlsxrb
       attr_reader :font #: Elements::DrawingFont?
 
       # @param title [Elements::ChartTitle, Hash, String, nil] Title.
-      # @param number_format [String, Hash, nil] Number format: its code, or <tt>{ format_code:, source_linked: }</tt>.
+      # @param number_format [Elements::ChartNumberFormat, Hash, String, nil] Number format, or its code.
       # @param position [Symbol, String, nil] Side of the plot area (+:bottom+, +:left+, +:right+, +:top+).
       # @param min [Numeric, nil] Smallest value.
       # @param max [Numeric, nil] Largest value.
@@ -1279,7 +1314,7 @@ module Xlsxrb
       # @param fill [Elements::DrawingFill, Hash, nil] Fill.
       # @param font [Elements::DrawingFont, Hash, nil] Font of the text.
       # @raise [ArgumentError] If a value is not one the keyword takes in +chart+.
-      #: (?title: (Elements::ChartTitle | Hash[Symbol, untyped] | String | Symbol)?, ?number_format: (String | Hash[Symbol, untyped])?, ?position: (Symbol | String)?, ?min: Numeric?, ?max: Numeric?, ?label_rotation: Numeric?, ?orientation: (Symbol | String)?, ?delete: bool?, ?major_tick_mark: (Symbol | String)?, ?minor_tick_mark: (Symbol | String)?, ?tick_label_position: (Symbol | String)?, ?crosses: (Symbol | String)?, ?crosses_at: Numeric?, ?log_base: Numeric?, ?major_unit: Numeric?, ?minor_unit: Numeric?, ?major_gridlines: (Elements::ChartLines | Hash[Symbol, untyped] | bool)?, ?minor_gridlines: (Elements::ChartLines | Hash[Symbol, untyped] | bool)?, ?auto: bool?, ?label_alignment: (Symbol | String)?, ?label_offset: Integer?, ?tick_label_skip: Integer?, ?tick_mark_skip: Integer?, ?no_multi_level_labels: bool?, ?type: Symbol?, ?base_time_unit: (Symbol | String)?, ?major_time_unit: (Symbol | String)?, ?minor_time_unit: (Symbol | String)?, ?cross_between: (Symbol | String)?, ?display_units: (Elements::ChartDisplayUnits | Hash[Symbol, untyped] | String | Symbol)?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?fill: (Elements::DrawingFill | Hash[Symbol, untyped])?, ?font: (Elements::DrawingFont | Hash[Symbol, untyped])?) -> void
+      #: (?title: (Elements::ChartTitle | Hash[Symbol, untyped] | String | Symbol)?, ?number_format: (Elements::ChartNumberFormat | Hash[Symbol, untyped] | String)?, ?position: (Symbol | String)?, ?min: Numeric?, ?max: Numeric?, ?label_rotation: Numeric?, ?orientation: (Symbol | String)?, ?delete: bool?, ?major_tick_mark: (Symbol | String)?, ?minor_tick_mark: (Symbol | String)?, ?tick_label_position: (Symbol | String)?, ?crosses: (Symbol | String)?, ?crosses_at: Numeric?, ?log_base: Numeric?, ?major_unit: Numeric?, ?minor_unit: Numeric?, ?major_gridlines: (Elements::ChartLines | Hash[Symbol, untyped] | bool)?, ?minor_gridlines: (Elements::ChartLines | Hash[Symbol, untyped] | bool)?, ?auto: bool?, ?label_alignment: (Symbol | String)?, ?label_offset: Integer?, ?tick_label_skip: Integer?, ?tick_mark_skip: Integer?, ?no_multi_level_labels: bool?, ?type: Symbol?, ?base_time_unit: (Symbol | String)?, ?major_time_unit: (Symbol | String)?, ?minor_time_unit: (Symbol | String)?, ?cross_between: (Symbol | String)?, ?display_units: (Elements::ChartDisplayUnits | Hash[Symbol, untyped] | String | Symbol)?, ?line: (Elements::DrawingLine | Hash[Symbol, untyped])?, ?fill: (Elements::DrawingFill | Hash[Symbol, untyped])?, ?font: (Elements::DrawingFont | Hash[Symbol, untyped])?) -> void
       def initialize(title: nil, number_format: nil, position: nil, min: nil, max: nil, label_rotation: nil, orientation: nil, delete: nil, major_tick_mark: nil, minor_tick_mark: nil, tick_label_position: nil, crosses: nil, crosses_at: nil, log_base: nil, major_unit: nil, minor_unit: nil, major_gridlines: nil, minor_gridlines: nil, auto: nil, label_alignment: nil, label_offset: nil, tick_label_skip: nil, tick_mark_skip: nil, no_multi_level_labels: nil, type: nil, base_time_unit: nil, major_time_unit: nil, minor_time_unit: nil, cross_between: nil, display_units: nil, line: nil, fill: nil, font: nil)
         hold_given(
           title: title, number_format: number_format, position: position, min: min, max: max,

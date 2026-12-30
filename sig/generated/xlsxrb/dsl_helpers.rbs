@@ -2834,12 +2834,12 @@ module Xlsxrb
     # : (Symbol kind, Symbol key, Symbol category, untyped value, Array[untyped] path, bool strict) -> untyped
     def self.chart_enum_value: (Symbol kind, Symbol key, Symbol category, untyped value, Array[untyped] path, bool strict) -> untyped
 
-    # Returns the number format of a chart part: the code, and whether it is that of the cells.
+    # Returns the number format of a chart part from its code or its keywords, and an instance as it is.
     #
-    # @raise [ArgumentError] If +value+ is neither a code nor such a Hash.
+    # @raise [ArgumentError] If +value+ is none of these.
     # @api private
-    # : (untyped value, String context) -> Hash[Symbol, untyped]
-    def self.chart_number_format: (untyped value, String context) -> Hash[Symbol, untyped]
+    # : (untyped value, String context) -> Elements::ChartNumberFormat
+    def self.chart_number_format: (untyped value, String context) -> Elements::ChartNumberFormat
 
     # Returns a part of a part of a chart as the value object of its kind, an Array of them for a keyword
     # that takes a list, or nil for a part that is turned off.

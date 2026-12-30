@@ -458,6 +458,7 @@ These attributes return value objects, or an Array of them, where 0.3.x returned
 | `chart.category_axis[:num_fmt]`, `chart.to_h[:cat_axis_num_fmt]`, `chart.to_h[:cat_axis_title]` | `chart.category_axis&.number_format`, `chart.category_axis&.title&.text` |
 | `chart.to_h[:val_axis_scaling_min]`, `chart.to_h[:val_axis_line_width]` in English Metric Units | `chart.value_axis&.min`, `chart.value_axis&.line&.width` in points |
 | `chart.value_axis[:major_gridlines] == true` | `chart.value_axis&.major_gridlines`, an `Elements::ChartLines` or nil |
+| `chart.value_axis[:num_fmt][:format_code]` | `chart.value_axis&.number_format&.format_code`, `chart.value_axis&.number_format&.source_linked?` |
 | `chart.data_labels[:show_val]` | `chart.data_labels&.show_value?` |
 | `chart.legend.font[:bold]` | `chart.legend.font&.bold?` |
 | `chart.to_h[:plot_area_fill]`, `chart.to_h[:chart_line_color]` | `chart.plot_area&.fill&.color`, `chart.chart_space&.line&.color` |

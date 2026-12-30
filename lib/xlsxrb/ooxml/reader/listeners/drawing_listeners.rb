@@ -1602,12 +1602,12 @@ module Xlsxrb
           filled(:ChartLayout, values(:layout, manual)) if manual
         end
 
-        #: (Node node) -> Hash[Symbol, untyped]?
+        #: (Node node) -> Elements::ChartNumberFormat?
         def number_format(node)
           format = node.child("numFmt")
           code = format&.attributes&.[]("formatCode") or return
           linked = flag(format&.attributes&.[]("sourceLinked"))
-          { format_code: code, source_linked: linked }.compact.freeze
+          Elements::ChartNumberFormat.new(format_code: code, source_linked: linked)
         end
 
         # Returns the text of a title or a label, or nil if it has none of its own. Each paragraph and each break
