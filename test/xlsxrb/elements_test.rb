@@ -330,25 +330,25 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(0, make.call("").to_i)
     assert_equal(0.0, make.call("").to_f)
 
-    # Time
+    # Time (the serial number)
     time_val = Time.utc(2026, 1, 1, 12, 0, 0)
-    assert_equal(1_767_268_800, make.call(time_val).to_i)
-    assert_equal(1_767_268_800.0, make.call(time_val).to_f)
+    assert_equal(46_023, make.call(time_val).to_i)
+    assert_equal(46_023.5, make.call(time_val).to_f)
     assert_equal(Date.new(2026, 1, 1), make.call(time_val).to_date)
     assert_equal(time_val, make.call(time_val).to_time)
 
     # Date (to_time yields UTC midnight)
     date_val = Date.new(2026, 1, 1)
-    assert_equal(0, make.call(date_val).to_i)
-    assert_equal(0.0, make.call(date_val).to_f)
+    assert_equal(46_023, make.call(date_val).to_i)
+    assert_equal(46_023.0, make.call(date_val).to_f)
     assert_equal(date_val, make.call(date_val).to_date)
     converted_time = make.call(date_val).to_time
     assert_equal(Time.utc(2026, 1, 1), converted_time)
     assert_true(converted_time.utc?)
 
-    # DateTime subclass falls through to #to_time
+    # A file has no time zone, so the hour stays.
     dt_val = DateTime.new(2026, 1, 1, 9, 30, 0, "+09:00")
-    assert_equal(dt_val.to_time, make.call(dt_val).to_time)
+    assert_equal(Time.utc(2026, 1, 1, 9, 30), make.call(dt_val).to_time)
 
     # RichText (A1: plain text conversion)
     rt_num = Xlsxrb.rich_text("42.5")
@@ -6498,7 +6498,7 @@ class ElementsTest < Test::Unit::TestCase
     end
     assert_equal({ v: 2 }, full.with(unmapped_data: { v: 2 }).unmapped_data)
     assert_equal(["f"], full.with(errors: ["f"]).errors.map(&:to_s))
-    assert_false(Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0).with(value: 1).to_h[:date1904])
+    assert_nil(Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0).with(value: 1).to_h[:date1904])
     assert_raise(ArgumentError.new("unknown keyword: :format_code for Xlsxrb::Elements::Cell#with; use :number_format")) { full.with(format_code: "0") }
   end
 
@@ -8094,7 +8094,7 @@ class ElementsTest < Test::Unit::TestCase
     day = Date.new(2026, 5, 4)
     noon = Time.utc(2026, 5, 4, 12, 30)
     {
-      day => [day, Time.utc(2026, 5, 4)], noon => [day, noon], DateTime.new(2026, 5, 4, 12, 30) => [DateTime.new(2026, 5, 4, 12, 30), noon],
+      day => [day, Time.utc(2026, 5, 4)], noon => [day, noon], DateTime.new(2026, 5, 4, 12, 30) => [day, noon],
       46_146 => [day, Time.utc(2026, 5, 4)], "4 May 2026" => [day, Time.utc(2026, 5, 4)], rich => [day, Time.utc(2026, 5, 4)],
       "no date" => [nil, nil], nil => [nil, nil], true => [nil, nil], -1.0e12 => [nil, nil], Float::NAN => [nil, nil]
     }.each do |value, (date, time)|
@@ -8466,19 +8466,23 @@ class ElementsTest < Test::Unit::TestCase
     elements = Xlsxrb::Elements
     sheet = lambda do |name, date1904, *rows|
       made = rows.each_with_index.map do |values, row|
-        cells = values.each_with_index.map { |value, column| elements::Cell.new(row_index: row, column_index: column, value: value, date1904: date1904, number_format: ("yyyy" if value.is_a?(Date))) }
+        cells = values.each_with_index.map { |value, column| elements::Cell.new(row_index: row, column_index: column, value: value, date1904: date1904, number_format: ("yyyy" if value > 40_000)) }
         elements::Row.new(index: row, cells: cells)
       end
       elements::Worksheet.new(name: name, date1904: date1904, rows: made)
     end
     book = ->(date1904, *sheets) { elements::Workbook.new(sheets: sheets, date1904: date1904) }
-    late = [[1], [2, Date.new(2024, 1, 2)]]
+    late = [[1], [2, 45_293]]
     { false => 1904, true => 1900 }.each do |own, year|
       held = sheet["A", own, *late]
       other = sheet["C", !own, *late]
       message = "The sheet \"C\" given to Elements::Workbook#with has dates of the #{year} date system, which are other dates in this workbook; build it from the values of its rows"
       assert_equal(message, rejection { book[own, held].with(sheets: [held, other]) })
       assert_equal([held, sheet["P", !own, [1]]], book[own, held].with(sheets: [held, sheet["P", !own, [1]]]).sheets)
+      # A date that a cell was given is written in the date system of the workbook.
+      given = sheet["G", !own, [Date.new(2024, 1, 2)]]
+      taken = Xlsxrb.load(StringIO.new(Xlsxrb.write(book[own, held].with(sheets: [held, given]))))
+      assert_equal([Date.new(2024, 1, 2), own], taken.sheet("G")["A1"].then { |cell| [cell.typed_value, cell.date1904?] })
       # A sheet that the workbook has stays, and so does one like all the sheets it has.
       assert_equal([other], book[own, held, other].with(sheets: [other]).sheets)
       assert_equal([other], book[own, sheet["A", !own, [1]]].with(sheets: [other]).sheets)
@@ -11119,12 +11123,11 @@ class ElementsTest < Test::Unit::TestCase
     ENV["TZ"] = zone
   end
 
-  test "Cell converts its value to a frozen Date or Time, and returns a Date or Time the caller gave as it is" do
+  test "Cell converts its value to a frozen Date or Time, and leaves one that the caller gave as it is" do
     cell = ->(value) { Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: value) }
     date = Date.new(2026, 1, 2)
     time = Time.utc(2026, 1, 2, 3, 4, 5)
-    assert_same(date, cell.call(date).to_date)
-    assert_same(time, cell.call(time).to_time)
+    assert_equal([date, time], [cell.call(date).to_date, cell.call(time).to_time])
     assert_equal([false, false], [date.frozen?, time.frozen?])
     [time, 46_024, "2026-01-02"].each do |value|
       made = cell.call(value).to_date
@@ -11540,6 +11543,79 @@ class ElementsWorksheetValidNameTest < Test::Unit::TestCase
     assert_false(Xlsxrb::Elements::Worksheet.valid_name?("history"))
     assert_false(Xlsxrb::Elements::Worksheet.valid_name?("Sheet\x001"))
     assert_true(Xlsxrb::Elements::Worksheet.valid_name?("John's Sheet"))
+  end
+
+  test "Cell holds a Date and a Time as the serial numbers that a file has" do
+    elements = Xlsxrb::Elements
+    cell = ->(value, **opts) { elements::Cell.new(row_index: 0, column_index: 0, value: value, **opts) }
+    day = Date.new(2026, 1, 2)
+    noon = Time.new(2026, 1, 2, 12, 0, 0, "+09:00")
+    { day => [46_024, "yyyy-mm-dd", day, "2026-01-02"], noon => [46_024.5, "yyyy-mm-dd hh:mm:ss", Time.utc(2026, 1, 2, 12), "2026-01-02 12:00:00"] }.each do |given, expected|
+      made = cell.call(given)
+      assert_equal(expected, [made.value, made.number_format, made.typed_value, made.formatted_value])
+      assert_equal(cell.call(expected[0], number_format: expected[1]), made)
+      assert_equal(made, elements::Cell.new(**made.to_h.slice(:row_index, :column_index, :value, :number_format)))
+      assert_equal(expected[0] - 1462, cell.call(given, date1904: true).value)
+      assert_equal(["d/m/yyyy", expected[0]], cell.call(given, number_format: "d/m/yyyy").then { |formatted| [formatted.number_format, formatted.value] })
+      result = cell.call(elements::Formula.new(expression: "A2", cached_value: given))
+      assert_equal([expected[0], expected[0]], [result.value, result.formula.cached_value])
+      moved = result.with(date1904: true)
+      assert_equal([expected[0] - 1462] * 2, [moved.value, moved.formula.cached_value])
+    end
+    # The format of a date goes with the date, and one that was given stays.
+    assert_equal([5, nil], cell.call(day).with(value: 5).then { |changed| [changed.value, changed.number_format] })
+    assert_equal([5, "d/m/yyyy"], cell.call(day, number_format: "d/m/yyyy").with(value: 5).then { |changed| [changed.value, changed.number_format] })
+    assert_equal([46_024.5, "yyyy-mm-dd hh:mm:ss"], cell.call(day).with(value: noon).then { |changed| [changed.value, changed.number_format] })
+    # "General" is no format for a date, and comes back with another value.
+    general = cell.call(1, number_format: "General", style_index: 3).with(value: day)
+    assert_equal([day, "2026-01-02", "yyyy-mm-dd"], [general.typed_value, general.formatted_value, general.number_format])
+    assert_equal([5, "General"], general.with(value: 5).then { |changed| [changed.value, changed.number_format] })
+    assert_equal([general] * 3, [nil, "General", "yyyy-mm-dd"].map { |format| general.with(number_format: format) })
+    assert_equal(cell.call(day), cell.call(day).with(number_format: nil))
+    assert_raise(ArgumentError) { general.with(number_format: "0.00") }
+    assert_equal([false, true, nil], [cell.call(day), cell.call(day, date1904: true), cell.call(1)].map { |made| made.to_h[:date1904] })
+    # A date that no file has stays, for errors to report.
+    old = cell.call(Date.new(1800, 1, 1))
+    assert_equal(Date.new(1800, 1, 1), old.value)
+    book = elements::Workbook.new(sheets: [elements::Worksheet.new(name: "S", rows: [elements::Row.new(index: 0, cells: [old])])])
+    assert_equal(["Date is before the 1900 date system epoch (1899-12-31)"], book.errors.map(&:message))
+  end
+
+  test "a workbook writes the dates that its cells are given with a date format in its date system" do
+    elements = Xlsxrb::Elements
+    given = [Date.new(2026, 1, 2), Time.utc(2026, 1, 2, 12), elements::Formula.new(expression: "TODAY()", cached_value: Date.new(2026, 1, 3))]
+    [[false, 0], [true, 1462]].each do |date1904, days|
+      cells = given.each_with_index.map { |value, index| elements::Cell.new(row_index: 0, column_index: index, value: value) }
+      cells << elements::Cell.new(row_index: 0, column_index: 3, value: given[0], number_format: "d/m/yyyy")
+      cells << elements::Cell.new(row_index: 0, column_index: 4, value: 46_024, number_format: "0.00")
+      book = elements::Workbook.new(date1904: date1904, sheets: [elements::Worksheet.new(name: "S", rows: [elements::Row.new(index: 0, cells: cells)])])
+      read = Xlsxrb.load(StringIO.new(Xlsxrb.write(book))).sheet(0).rows[0].cells
+      assert_equal([46_024 - days, 46_024.5 - days, 46_025 - days, 46_024 - days, 46_024], read.map(&:value))
+      assert_equal(["yyyy-mm-dd", "yyyy-mm-dd hh:mm:ss", "yyyy-mm-dd", "d/m/yyyy", nil], read.map { |cell| cell.number_format unless cell.number_format == "General" })
+      assert_equal([given[0], given[1], Date.new(2026, 1, 3), given[0]], read.first(4).map(&:typed_value))
+    end
+  end
+
+  test "a date of a cell that says its date system is the same day in a workbook of the other one" do
+    elements = Xlsxrb::Elements
+    cell = ->(value, **opts) { elements::Cell.new(row_index: 0, column_index: 0, value: value, **opts) }
+    write = lambda do |date1904, made|
+      Xlsxrb.write(elements::Workbook.new(date1904: date1904, sheets: [elements::Worksheet.new(name: "S", rows: [elements::Row.new(index: 0, cells: [made])])]))
+    end
+    read = ->(date1904, made) { Xlsxrb.load(StringIO.new(write.call(date1904, made))).sheet(0)["A1"] }
+    day = Date.new(2026, 1, 2)
+    noon = Time.utc(2026, 1, 2, 12)
+    [day, noon].product([false, true], [false, true]).each do |given, from, to|
+      copy = elements::Cell.new(**cell.call(given, date1904: from).to_h)
+      assert_equal(given, read.call(to, copy).typed_value, [given, from, to].inspect)
+    end
+    formula = elements::Formula.new(expression: "TODAY()", cached_value: 46_024)
+    assert_equal([44_562, 44_562], read.call(true, cell.call(formula, number_format: "yyyy-mm-dd", date1904: false)).then { |made| [made.value, made.formula.cached_value] })
+    # A number without a date system is that of the workbook, and neither a duration nor a time is a day.
+    assert_equal(46_024, read.call(true, cell.call(46_024, number_format: "yyyy-mm-dd")).value)
+    { "[h]:mm" => 1.5, "yyyy-mm-dd" => 0.5, "0.00" => 46_024, nil => 46_024 }.each { |format, value| assert_equal(value, read.call(true, cell.call(value, number_format: format, date1904: false)).value, format) }
+    assert_equal([0, 1463], [read.call(true, cell.call(1462, number_format: "yyyy-mm-dd", date1904: false)), read.call(false, cell.call(1, number_format: "yyyy-mm-dd", date1904: true))].map(&:value))
+    assert_raise(ArgumentError.new("Date is before the 1904 date system epoch (1904-01-01)")) { write.call(true, cell.call(1461, number_format: "yyyy-mm-dd", date1904: false)) }
   end
 end
 

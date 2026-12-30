@@ -979,7 +979,7 @@ module Xlsxrb
                 validate_cell_places_into(row.index, cells, at_row, errs)
                 cells.each do |cell|
                   validate_cell_into(cell, at_row, errs, styled, shared, rich_texts)
-                  problem = date_problem(cell.value, date1904)
+                  problem = date_problem(cell._given_date || cell.value, date1904)
                   errs << error(problem, **at_row, column_index: cell.column_index) if problem
                 end
               end
@@ -1164,17 +1164,24 @@ module Xlsxrb
 
           if foreign_styles?(sheet)
             raise ArgumentError, "The sheet #{sheet.name.inspect} given to Elements::Workbook#with has the style indexes of another workbook, which are other styles in this one; give it those of this workbook, and then its styles, with Elements::Worksheet#with"
-          elsif sheet.date1904? != date1904? && sheets.all? { |held| held.date1904? != sheet.date1904? } && sheet.rows.any? { |row| row.cells.any?(&:date_format?) }
+          elsif sheet.date1904? != date1904? && sheets.all? { |held| held.date1904? != sheet.date1904? } && sheet.rows.any? { |row| row.cells.any? { |cell| dated?(cell) } }
             raise ArgumentError, "The sheet #{sheet.name.inspect} given to Elements::Workbook#with has dates of the #{sheet.date1904? ? 1904 : 1900} date system, which are other dates in this workbook; build it from the values of its rows"
           end
         end
+      end
+
+      # Returns whether a cell has a date that counts from the first day of its date system, and not one that it
+      # was given, which is written in the date system of the workbook.
+      #: (Elements::Cell cell) -> bool
+      def dated?(cell)
+        cell.date_format? && cell._given_date.nil?
       end
 
       # Rejects the sheets of +workbook+, which has the other date system than this one, whose dates
       # count from the first day of this one.
       #: (Elements::Workbook workbook) -> void
       def check_moved_dates(workbook)
-        moved = workbook.sheets.grep(Worksheet).select { |sheet| sheet.date1904? == date1904? && sheet.rows.any? { |row| row.cells.any?(&:date_format?) } }
+        moved = workbook.sheets.grep(Worksheet).select { |sheet| sheet.date1904? == date1904? && sheet.rows.any? { |row| row.cells.any? { |cell| dated?(cell) } } }
         return if moved.empty?
 
         raise ArgumentError, "date1904: #{workbook.date1904?} given to Elements::Workbook#with moves the dates in the cells of #{moved.map { |sheet| sheet.name.inspect }.join(", ")} by 1,462 days; build the workbook from the values of its rows"

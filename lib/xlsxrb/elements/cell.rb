@@ -32,7 +32,8 @@ module Xlsxrb
       attr_reader :row_index #: Integer
       # 0-based column index of the cell.
       attr_reader :column_index #: Integer
-      # Parsed value of the cell (String, Numeric, Boolean, Date, Time, RichText, CellError, or nil).
+      # Parsed value of the cell (String, Numeric, Boolean, RichText, CellError, or nil). A date or a time is its
+      # serial number, also in a cell that was given a Date or a Time: {#typed_value} returns the Date or the Time.
       attr_reader :value #: untyped
       # Formula associated with the cell, or nil.
       attr_reader :formula #: Elements::Formula?
@@ -56,7 +57,8 @@ module Xlsxrb
 
       # @param row_index [Integer] 0-based row index.
       # @param column_index [Integer] 0-based column index.
-      # @param value [Object, nil] The cell's value.
+      # @param value [Object, nil] The cell's value. A Date or a Time is held as its serial number in the date
+      #   system of +date1904+, with a date format if there is no +number_format+.
       # @param formula [Elements::Formula, nil] Optional formula.
       # @param style_index [Integer, nil] 0-based style index.
       # @param unmapped_data [Hash] Additional metadata.
@@ -65,10 +67,11 @@ module Xlsxrb
       # @param comment [Elements::Comment, Hash, String, nil] Optional cell comment or note.
       # @param raw_value [String, nil] Optional unparsed raw string value.
       # @param number_format [String, nil] Optional OpenXML number/date format code.
-      # @param date1904 [Boolean] Whether the cell belongs to a 1904 date system workbook.
+      # @param date1904 [Boolean, nil] Whether +value+ counts from the first day of the 1904 date system. A date of a
+      #   cell that says so is written in the date system of its workbook, whichever that is.
       # @param threaded_comments [Array<Elements::ThreadedComment, Hash>, nil] Optional threaded comments.
-      #: (row_index: untyped, column_index: untyped, ?value: untyped, ?formula: (Elements::Formula | String | Hash[Symbol, untyped])?, ?style_index: Integer?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[Elements::ValidationError | String]?, ?hyperlink: (Elements::Hyperlink | Hash[Symbol, untyped] | String)?, ?comment: (Elements::Comment | Hash[Symbol, untyped] | String)?, ?raw_value: String?, ?number_format: String?, ?date1904: bool, ?threaded_comments: Array[Elements::ThreadedComment | Hash[Symbol, untyped]]?) -> void
-      def initialize(row_index:, column_index:, value: nil, formula: nil, style_index: nil, unmapped_data: nil, errors: nil, hyperlink: nil, comment: nil, raw_value: nil, number_format: nil, date1904: false, threaded_comments: nil)
+      #: (row_index: untyped, column_index: untyped, ?value: untyped, ?formula: (Elements::Formula | String | Hash[Symbol, untyped])?, ?style_index: Integer?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[Elements::ValidationError | String]?, ?hyperlink: (Elements::Hyperlink | Hash[Symbol, untyped] | String)?, ?comment: (Elements::Comment | Hash[Symbol, untyped] | String)?, ?raw_value: String?, ?number_format: String?, ?date1904: bool?, ?threaded_comments: Array[Elements::ThreadedComment | Hash[Symbol, untyped]]?) -> void
+      def initialize(row_index:, column_index:, value: nil, formula: nil, style_index: nil, unmapped_data: nil, errors: nil, hyperlink: nil, comment: nil, raw_value: nil, number_format: nil, date1904: nil, threaded_comments: nil)
         @row_index = row_index
         @column_index = column_index
         # A formula given as the value, as a row of a builder takes it, is the formula of the cell.
@@ -76,8 +79,19 @@ module Xlsxrb
           formula ||= value
           value = value.cached_value
         end
+        formula = self.class.normalize_formula(formula)
+        if (serial = self.class._serial(value, date1904))
+          @given_date = Elements.frozen_value(value)
+          date1904 = date1904 ? true : false
+          # "General" is no format for a date, as in a built workbook.
+          @default_format = number_format.nil? || number_format == "General"
+          @plain_format = number_format if @default_format
+          number_format = self.class._date_format(value) if @default_format
+          formula = formula.with(cached_value: serial) if formula&.cached_value.equal?(value)
+          value = serial
+        end
         @value = value
-        @formula = self.class.normalize_formula(formula)
+        @formula = formula
         @style_index = Elements.style_index!(self.class, style_index)
         @unmapped_data = Elements.frozen_value(unmapped_data || EMPTY_HASH)
         @errors = (errors ? ValidationError.list(errors) : self.class.validate(row_index, column_index, value)).freeze
@@ -101,7 +115,8 @@ module Xlsxrb
                    end
         @raw_value = Elements.frozen_value(raw_value)
         @format_code = Elements.frozen_value(number_format)
-        @date1904 = date1904 ? true : false
+        # nil is kept: a cell that does not say its date system has the one of its workbook.
+        @date1904 = date1904.nil? ? nil : date1904 && true
         @threaded_comments = if threaded_comments
                                threaded_comments.map do |tc|
                                  case tc
@@ -154,6 +169,39 @@ module Xlsxrb
         end
       end
       private :computed_value
+
+      # Returns the serial number of a Date or a Time, or nil for another value and for a date that the date
+      # system does not have, which {Workbook#errors} reports.
+      #
+      # @api private
+      #: (untyped value, untyped date1904) -> Numeric?
+      def self._serial(value, date1904)
+        case value
+        when nil, String, Numeric then nil
+        when Time, DateTime then Ooxml::Utils.datetime_to_serial(value, date1904: date1904 ? true : false)
+        when Date then Ooxml::Utils.date_to_serial(value, date1904: date1904 ? true : false)
+        else Ooxml::Utils.datetime_to_serial(Ooxml::WorksheetWriter::TimeLike.to_time(value), date1904: date1904 ? true : false) if value.is_a?(Time)
+        end
+      rescue ArgumentError
+        nil
+      end
+
+      # Returns the number format of a Date or a Time that is given without one.
+      #
+      # @api private
+      #: (untyped value) -> String
+      def self._date_format(value)
+        value.is_a?(Date) && !value.is_a?(DateTime) ? DslHelpers::DATE_NUMBER_FORMAT : DslHelpers::TIME_NUMBER_FORMAT
+      end
+
+      # The Date or the Time that this cell was given and holds as a serial number, or nil. A workbook with the
+      # other date system writes another number for it.
+      #
+      # @api private
+      #: () -> untyped
+      def _given_date
+        @given_date
+      end
 
       # @api private
       #: (untyped formula) -> Elements::Formula?
@@ -319,22 +367,63 @@ module Xlsxrb
           changes[:formula] = @formula.with(cached_value: new_value) if !changes.key?(:formula) && @formula.is_a?(Formula) && !@formula.cached_value.nil?
           changes[:raw_value] = nil unless changes.key?(:raw_value) || new_value.eql?(value)
         end
+        # A date that is still the one given is counted again, in the value and in the result of the formula.
+        dated = @given_date && !changes.key?(:value)
+        held_formula = @formula
+        held_formula = held_formula.with(cached_value: @given_date) if dated && held_formula&.cached_value.eql?(value)
+        # The format that a cell has from its style, or from a date that it was given, goes with either.
+        kept_format = held_format unless changes.key?(:style_index) && changes[:style_index].nil?
         self.class.new(
           row_index: changes.fetch(:row_index, row_index),
           column_index: changes.fetch(:column_index, column_index),
-          value: changes.fetch(:value, value),
-          formula: changes.fetch(:formula, formula),
+          value: changes.fetch(:value, dated ? @given_date : value),
+          formula: changes.fetch(:formula, held_formula),
           style_index: changes.fetch(:style_index, style_index),
           unmapped_data: changes.fetch(:unmapped_data, unmapped_data),
           errors: changes.fetch(:errors, (errors unless revalidate)),
           hyperlink: changes.fetch(:hyperlink, hyperlink),
           comment: changes.fetch(:comment, comment),
           raw_value: changes.fetch(:raw_value, raw_value),
-          number_format: changes.fetch(:number_format, @format_code),
+          number_format: changes.fetch(:number_format, kept_format),
           date1904: changes.fetch(:date1904, @date1904),
           threaded_comments: changes.fetch(:threaded_comments, threaded_comments)
         )
       end
+
+      # Returns the number format without the one that a date is given.
+      #: () -> String?
+      def held_format
+        @default_format ? @plain_format : @format_code
+      end
+      private :held_format
+
+      # Returns whether the value is a day, with or without a time, that counts from another first day than those
+      # of a workbook of the date system +other+. A cell that does not say its date system has that of its workbook.
+      #
+      # @api private
+      #: (bool other) -> bool
+      def _foreign_date?(other)
+        return false if @date1904.nil? || @date1904 == other
+        return true if @given_date
+
+        @value.is_a?(Numeric) && @value >= 1 && %i[date datetime].include?(NumberFormatter.format_type(@format_code))
+      end
+
+      # Returns the cell with the same day in the date system of +date1904+, or with the Date or the Time if that
+      # does not have it, which {Workbook#errors} reports.
+      #
+      # @api private
+      #: (bool date1904) -> Elements::Cell
+      def _in_date_system(date1904)
+        return with(date1904: date1904) if @given_date
+
+        serial = value + (date1904 ? -DATE_SYSTEM_DAYS : DATE_SYSTEM_DAYS)
+        with(value: serial.negative? ? typed_value : serial, date1904: date1904)
+      end
+
+      # The days between the first days of the two date systems.
+      DATE_SYSTEM_DAYS = 1462
+      private_constant :DATE_SYSTEM_DAYS
 
       # The attributes of a cell that its worksheet holds, by the attribute of the worksheet.
       SHEET_ATTRIBUTES = { hyperlink: :hyperlinks, comment: :comments, threaded_comments: :threaded_comments }.freeze
@@ -348,7 +437,7 @@ module Xlsxrb
 
           raise ArgumentError, "The #{name} given to Elements::Cell#with is not written; give it to the worksheet with Elements::Worksheet#with(#{held}:)"
         end
-        return if !changes.key?(:number_format) || changes.key?(:style_index) || changes[:number_format] == number_format
+        return if !changes.key?(:number_format) || changes.key?(:style_index) || [number_format, held_format].include?(changes[:number_format]) || (@default_format && changes[:number_format].nil?)
 
         raise ArgumentError, "The number_format given to Elements::Cell#with is not written; give style_index: the index of a style of the workbook that has the number format"
       end
@@ -567,7 +656,7 @@ module Xlsxrb
       # @api public
       #: () -> untyped
       def typed_value
-        self.class.coerce_typed_value(@value, @format_code, date1904: @date1904)
+        self.class.coerce_typed_value(@value, @format_code, date1904: date1904?)
       end
 
       # Coerces a numeric cell value to Date or Time when +format_code+ denotes a date/datetime/time format.
@@ -601,7 +690,7 @@ module Xlsxrb
 
       # Converts the cell value to Integer.
       # For {Elements::Formula}, converts its cached value. For {Elements::RichText}, converts its plain text.
-      # Non-numeric types such as +nil+, booleans, +Date+, and {Elements::CellError} return +0+.
+      # Non-numeric types such as +nil+, booleans, and {Elements::CellError} return +0+.
       # Non-finite floats (+Float::NAN+, +Float::INFINITY+) raise +FloatDomainError+, matching Ruby's +Float#to_i+.
       #
       # @return [Integer]
@@ -610,7 +699,7 @@ module Xlsxrb
       def to_i
         val = computed_value
         case val
-        when Numeric, String, Time then val.to_i
+        when Numeric, String then val.to_i
         when RichText then to_s.to_i
         else 0
         end
@@ -618,7 +707,7 @@ module Xlsxrb
 
       # Converts the cell value to Float.
       # For {Elements::Formula}, converts its cached value. For {Elements::RichText}, converts its plain text.
-      # Non-numeric types such as +nil+, booleans, +Date+, and {Elements::CellError} return +0.0+.
+      # Non-numeric types such as +nil+, booleans, and {Elements::CellError} return +0.0+.
       #
       # @return [Float]
       # @api public
@@ -626,13 +715,13 @@ module Xlsxrb
       def to_f
         val = computed_value
         case val
-        when Numeric, String, Time then val.to_f
+        when Numeric, String then val.to_f
         when RichText then to_s.to_f
         else 0.0
         end
       end
 
-      # Converts the cell value (Date, Time, numeric serial date, or date string/RichText) to Date.
+      # Converts the cell value (numeric serial date, or date string/RichText) to Date.
       # For {Elements::Formula}, converts its cached value. Out-of-range serials and unparseable values return +nil+.
       # Text without a year, a month, and a day, such as "12" or "10:30", is no date and returns +nil+;
       # +Date.parse(cell.to_s)+ fills in what it leaves out from today.
@@ -656,8 +745,9 @@ module Xlsxrb
         end
       end
 
-      # Converts the cell value (Time, Date, numeric serial datetime, or datetime string/RichText) to Time.
-      # Plain +Date+ values are converted to UTC midnight to match numeric serial conversion.
+      # Converts the cell value (numeric serial datetime, or datetime string/RichText) to Time.
+      # The serial number of a day is converted to UTC midnight, and a file has no time zone: a cell that was given
+      # a Time of another zone returns a UTC time with the same hour.
       # For {Elements::Formula}, converts its cached value. Out-of-range serials and unparseable values return +nil+.
       # Text without a year, a month, and a day returns +nil+, as in {#to_date}. Text without a time zone is
       # read as UTC, as numbers and dates are; +Time.parse(cell.to_s)+ reads it in the local time zone.

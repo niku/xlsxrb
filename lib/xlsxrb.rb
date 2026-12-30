@@ -1803,14 +1803,17 @@ module Xlsxrb
       fallbacks.find { |f| zip_reader.entry?(f) }
     end
 
-    # Returns +workbook+ with a style that shows a date for each Date or Time in a cell whose style has
-    # no number format, as a built workbook has it. A file holds the serial number of a date, which only
-    # the number format tells from another number.
+    # Returns +workbook+ with the dates that its cells were given in its date system, and with a style that
+    # shows a date for each one in a cell whose style has no number format, as a built workbook has it. A file
+    # holds the serial number of a date, which only the number format tells from another number.
     #: (Elements::Workbook workbook) -> Elements::Workbook
     def with_date_formats(workbook)
+      date1904 = workbook.date1904?
       plain = Hash.new { |styles, index| styles[index] = [nil, "General"].include?(workbook.styles.number_format(index)) }
-      undated = ->(cell) { (Date === cell.value || Time === cell.value) && plain[cell.style_index || 0] } # rubocop:disable Style/CaseEquality
-      return workbook unless workbook.sheets.any? { |sheet| sheet.rows.any? { |row| row.cells.any? { |cell| (value = cell.value) && !value.is_a?(String) && !value.is_a?(Numeric) && undated.call(cell) } } }
+      # A cell without a style has a number format only if it was given one, or a date.
+      undated = ->(cell) { cell._given_date ? plain[cell.style_index || 0] : cell.style_index.nil? && !cell.number_format.nil? && cell.date_format? && plain[0] }
+      changed = ->(cell) { cell._foreign_date?(date1904) || undated.call(cell) }
+      return workbook unless workbook.sheets.any? { |sheet| sheet.rows.any? { |row| row.cells.any?(&changed) } }
 
       codes = workbook.styles.number_formats.dup
       formats = workbook.styles.cell_formats.dup
@@ -1823,13 +1826,14 @@ module Xlsxrb
       end
       sheets = workbook.sheets.map do |sheet|
         rows = sheet.rows.map do |row|
-          next row unless row.cells.any?(&undated)
+          next row unless row.cells.any?(&changed)
 
           row.with(cells: row.cells.map do |cell|
-            next cell unless undated.call(cell)
+            next cell unless changed.call(cell)
 
-            code = Date === cell.value && !cell.value.is_a?(DateTime) ? DslHelpers::DATE_NUMBER_FORMAT : DslHelpers::TIME_NUMBER_FORMAT # rubocop:disable Style/CaseEquality
-            cell.with(style_index: dated[[cell.style_index || 0, code]], number_format: code)
+            code = cell.date_format? ? cell.number_format : Elements::Cell._date_format(cell._given_date) if undated.call(cell)
+            cell = cell._in_date_system(date1904) if cell._foreign_date?(date1904)
+            code ? cell.with(style_index: dated[[cell.style_index || 0, code]], number_format: code) : cell
           end)
         end
         sheet.with(rows: rows)

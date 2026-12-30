@@ -421,8 +421,17 @@ class PbtTest < Test::Unit::TestCase
         cell = Xlsxrb::Elements::Cell.new(row_index: row_idx, column_index: col_idx, value: val)
 
         assert_true cell.valid?
-        # A formula given as the value is the formula of the cell, and its cached value the value.
-        assert_equal val.is_a?(Xlsxrb::Elements::Formula) ? val.cached_value : val, cell.value
+        # A formula given as the value is the formula of the cell, and its cached value the value. The value of a date is its serial number.
+        held = case val
+               when Xlsxrb::Elements::Formula then val.cached_value
+               when Time then Xlsxrb::Ooxml::Utils.datetime_to_serial(val)
+               when Date then Xlsxrb::Ooxml::Utils.date_to_serial(val)
+               else val
+               end
+        assert_equal held, cell.value
+        # A serial number has no offset, so that the time is the same hour in UTC.
+        dated = val.is_a?(Time) ? Time.utc(val.year, val.month, val.day, val.hour, val.min, val.sec) : val
+        assert_equal dated, cell.typed_value if val.is_a?(Date) || val.is_a?(Time)
         assert_equal val, cell.formula if val.is_a?(Xlsxrb::Elements::Formula)
         assert_equal row_idx, cell.row_index
         assert_equal col_idx, cell.column_index
@@ -439,7 +448,7 @@ class PbtTest < Test::Unit::TestCase
         when Date
           assert_equal val, cell.to_date
         when Time
-          assert_equal val, cell.to_time
+          assert_equal dated, cell.to_time
         when Xlsxrb::Elements::CellError
           assert_equal val.code, cell.to_s
         when Xlsxrb::Elements::RichText, true, false, String

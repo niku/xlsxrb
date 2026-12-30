@@ -518,6 +518,11 @@ module Xlsxrb
       # : (Array[Elements::Worksheet] new_sheets) -> void
       def check_foreign_sheets: (Array[Elements::Worksheet] new_sheets) -> void
 
+      # Returns whether a cell has a date that counts from the first day of its date system, and not one that it
+      # was given, which is written in the date system of the workbook.
+      # : (Elements::Cell cell) -> bool
+      def dated?: (Elements::Cell cell) -> bool
+
       # Rejects the sheets of +workbook+, which has the other date system than this one, whose dates
       # count from the first day of this one.
       # : (Elements::Workbook workbook) -> void
