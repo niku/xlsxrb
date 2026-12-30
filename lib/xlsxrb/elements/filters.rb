@@ -456,8 +456,19 @@ module Xlsxrb
       # @return [Boolean]
       # @api public
       #: () -> bool
-      def blank?
+      def blanks?
         @blank ? true : false
+      end
+
+      # Returns whether blank cells match the filter.
+      #
+      # @deprecated Use {#blanks?}. It will be removed in 0.5.0, as Active Support gives each object a +blank?+ with another meaning.
+      # @return [Boolean]
+      # @api public
+      #: () -> bool
+      def blank?
+        Deprecation.warn("Elements::FilterColumn#blank? will be removed in version 0.5.0. Use blanks?.")
+        blanks?
       end
 
       # Returns whether both conditions of a custom filter have to match, and not one of them.

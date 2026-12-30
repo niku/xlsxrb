@@ -2558,7 +2558,7 @@
       "signatures": [
         "() -> untyped"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::Elements::Cell#deconstruct_keys": {
       "kind": "method",
@@ -7139,6 +7139,13 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::FilterColumn#blank?": {
+      "kind": "method",
+      "signatures": [
+        "() -> bool"
+      ],
+      "deprecated": true
+    },
+    "Xlsxrb::Elements::FilterColumn#blanks?": {
       "kind": "method",
       "signatures": [
         "() -> bool"

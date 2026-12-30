@@ -53,6 +53,17 @@ class DeprecationsTest < Test::Unit::TestCase
     assert_equal(1, written.map { |file| Xlsxrb.load(StringIO.new(file)).styles.differential_formats }.uniq.size)
   end
 
+  test "readers that 0.5.0 removes" do
+    cell = E::Cell.new(row_index: 0, column_index: 0, value: 1)
+    message = "Elements::Cell#deconstruct will be removed in version 0.5.0. Match the attributes by name, as in `in { value: }`."
+    assert_deprecated(message) { assert_equal(12, cell.deconstruct.size) }
+    assert_quiet { cell => { value: 1 } }
+    [[E::FilterColumn.new(column_id: 0, blank: true), true], [E::FilterColumn.new(column_id: 0), false]].each do |column, blanks|
+      assert_deprecated("Elements::FilterColumn#blank? will be removed in version 0.5.0. Use blanks?.") { assert_equal(blanks, column.blank?) }
+      assert_quiet { assert_equal(blanks, column.blanks?) }
+    end
+  end
+
   test "a type of a chart besides another one" do
     each_mode do |sheet|
       assert_deprecated("chart is given the type :pie and type: :line, and the second is not used. #{REJECTED}") { sheet.chart(:pie, type: :line) }

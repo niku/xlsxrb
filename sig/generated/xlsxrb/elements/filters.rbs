@@ -373,6 +373,14 @@ module Xlsxrb
       # @return [Boolean]
       # @api public
       # : () -> bool
+      def blanks?: () -> bool
+
+      # Returns whether blank cells match the filter.
+      #
+      # @deprecated Use {#blanks?}. It will be removed in 0.5.0, as Active Support gives each object a +blank?+ with another meaning.
+      # @return [Boolean]
+      # @api public
+      # : () -> bool
       def blank?: () -> bool
 
       # Returns whether both conditions of a custom filter have to match, and not one of them.
