@@ -752,7 +752,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
                  loaded.styles.to_h.fetch(:differential_formats).first.fetch(:font).slice(:family, :charset, :scheme, :outline, :shadow, :condense, :extend))
   end
 
-  def test_style_font_without_a_name_is_written_with_the_typeface_of_the_default_font
+  def test_style_font_without_a_name_or_a_size_is_written_with_that_of_the_default_font
     definition = lambda do |w|
       w.default_font("MS PGothic", 10, charset: 128, family: 3)
       w.style(:strong, bold: true)
@@ -760,7 +760,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
       w.sheet("S") { |s| s.row(%w[a b c], cell_styles: [:strong, { strike: true }, :other]) }
     end
     typeface = '<name val="MS PGothic"/><family val="3"/><charset val="128"/>'
-    fonts = "<font><sz val=\"10\"/>#{typeface}</font><font><b/>#{typeface}</font><font><i/><name val=\"Arial\"/></font><font><strike/>#{typeface}</font>"
+    fonts = "<font><sz val=\"10\"/>#{typeface}</font><font><b/><sz val=\"10\"/>#{typeface}</font><font><i/><sz val=\"10\"/><name val=\"Arial\"/></font><font><strike/><sz val=\"10\"/>#{typeface}</font>"
     built = Xlsxrb.build(&definition)
     written = Xlsxrb.write(built)
     [written, Xlsxrb.write(&definition), Xlsxrb.write(Xlsxrb.load(StringIO.new(written)))].each do |bytes|
@@ -779,10 +779,10 @@ class RoundTripFidelityTest < Test::Unit::TestCase
       w.sheet("S") { |s| s.row(["a"], cell_styles: [:strong]) }
     end
     [Xlsxrb.write(Xlsxrb.build(&themed)), Xlsxrb.write(&themed)].each do |bytes|
-      assert_include(sheet_xml(bytes, "xl/styles.xml"), '<font><b/><name val="Aptos"/><scheme val="minor"/></font>')
+      assert_include(sheet_xml(bytes, "xl/styles.xml"), '<font><b/><sz val="11"/><name val="Aptos"/><scheme val="minor"/></font>')
     end
     [Xlsxrb.write(Xlsxrb.build(&plain)), Xlsxrb.write(&plain)].each do |bytes|
-      assert_include(sheet_xml(bytes, "xl/styles.xml"), '<font><sz val="11"/><name val="Calibri"/></font><font><b/><name val="Calibri"/></font>')
+      assert_include(sheet_xml(bytes, "xl/styles.xml"), '<font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font>')
     end
   end
 

@@ -4639,7 +4639,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     styles = "xl/styles.xml"
     table = "xl/tables/table1.xml"
     {
-      styled.call(font_name: nil) => [styles, '<fonts count="1">'], styled.call(font_name: nil, bold: true) => [styles, '<font><b/><name val="Calibri"/></font>'],
+      styled.call(font_name: nil) => [styles, '<fonts count="1">'], styled.call(font_name: nil, bold: true) => [styles, '<font><b/><sz val="11"/><name val="Calibri"/></font>'],
       styled.call(wrap_text: false) => [styles, 'xfId="0"/></cellXfs>'], styled.call(align_horizontal: nil, indent: 1) => [styles, '<alignment indent="1"/>'],
       after.call(->(s, _w) { s.header_footer(odd_header: nil, odd_footer: "") }) => [sheet, "</sheetData></worksheet>"],
       after.call(->(s, _w) { s.header_footer(odd_header: "", odd_footer: "x") }) => [sheet, "<headerFooter><oddFooter>x</oddFooter></headerFooter>"],
@@ -8477,7 +8477,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_equal(['name="Normal" xfId="0" builtinId="0"', 'name="Foo" xfId="1"', 'name="Bar" xfId="2"'], styles.scan(%r{<cellStyle ([^>]*?)/?>}).flatten)
       workbook = Xlsxrb.load(StringIO.new(bytes))
       fonts = workbook[0].rows[0].cells.map { |cell| workbook.styles.fonts[workbook.styles.cell_formats[cell.style_index].font_id] }
-      assert_equal([[20, false, false], [nil, true, false], [nil, false, true]], fonts.map { |font| [font.size, font.bold?, font.italic?] })
+      assert_equal([[20, false, false], [11, true, false], [11, false, true]], fonts.map { |font| [font.size, font.bold?, font.italic?] })
     end
     message = ->(name, held) { "The cell_style #{name.inspect} has the name of #{held.inspect}, as Excel ignores the case of a name; give it a name of its own" }
     named = ->(_s, w) { w.cell_style("Foo", bold: true) }

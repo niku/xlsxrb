@@ -1135,10 +1135,12 @@ module Xlsxrb
                   @styles&.dig(:fonts) || []
                 end
         fonts = [{}] if fonts.empty? # At least one default font
-        # A font that names no typeface is written with the typeface of the default font, which is
-        # the first one. Excel takes a size that is left out from the default font by itself.
+        # A font that names no typeface or no size is written with that of the default font, which is
+        # the first one. Excel takes a size that is left out from the default font by itself, and
+        # LibreOffice takes 11 points.
         default_typeface = fonts.first.to_h.slice(:name, :family, :charset, :scheme).compact
         default_typeface[:name] ||= "Calibri"
+        default_size = fonts.first.to_h[:size] || (11 if fonts == [{}])
         b.tag("fonts", { count: fonts.size.to_s }) do |_|
           fonts.each do |font_props|
             font_props = font_props.to_h if font_props.is_a?(Elements::MetadataRecord)
@@ -1167,8 +1169,8 @@ module Xlsxrb
                 mapped_va = Elements::Enums.to_xml(:vertical_align_run, va_val)
                 b.empty_tag("vertAlign", { val: mapped_va })
               end
-              sz_val = font_props[:size]
-              b.empty_tag("sz", { val: font_size_text(sz_val || 11) }) if sz_val || fonts == [{}]
+              size = font_props[:size] || default_size
+              b.empty_tag("sz", { val: font_size_text(size) }) if size
               color_attrs = color_tag_attrs(font_props[:color] || (font_props.key?(:rgb) || font_props.key?(:theme) || font_props.key?(:indexed) ? font_props : nil))
               b.empty_tag("color", color_attrs) if color_attrs
               b.empty_tag("name", { val: font_props[:name] })

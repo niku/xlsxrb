@@ -48,6 +48,7 @@
 - `errors` of a workbook names the rotation of a shape, an image, or the labels of a chart that does not fit in the file, and such a rotation of `shape` and `chart` raises `ArgumentError`. Excel does not open a file with one. `shape.with(rotation: 5_400_000)`, in the unit of the file, was written.
 - `Elements::Image.new` with `data:` that is not a String raises `ArgumentError`. The error came when the workbook was written, as a `NoMethodError`.
 - A chart, a shape, or an image whose `id` is not an Integer no longer raises `NoMethodError` when the sheet gives its drawings their numbers.
+- A font of a style without a size, as that of `style(:h, bold: true)`, is written with the size of the default font. It was written without one, which Excel takes from the default font too, but LibreOffice draws such a font in 11 points whatever the default is. `font.size` of the cell returns the size, not nil.
 - `inspect` of an element leaves out `options` when there are none, as it does for every other attribute that is nil.
 - The message about an unknown value of an enumeration suggests a Symbol for a value with a typing error, as in `did you mean :medium_dashed?`. It suggested the word of the file.
 - The rotation of the labels of a chart that Excel chooses by itself is read as nil. It was read as -1000 degrees, and `shape` and `chart` do not take that.
