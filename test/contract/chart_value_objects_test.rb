@@ -160,7 +160,7 @@ class ChartValueObjectsTest < Test::Unit::TestCase
       assert_equal(built, loaded, type.inspect)
       assert_equal(self.class.without_caches(built), streamed, type.inspect)
       assert_equal([[built]] * 3, self.class.made([built.to_h]), type.inspect)
-      assert_equal([["1", "2.5", "3"]] * 2, built.series.map(&:values_cache))
+      assert_equal([[1, 2.5, 3]] * 2, built.series.map(&:values_cache))
     end
   end
 
@@ -202,7 +202,7 @@ class ChartValueObjectsTest < Test::Unit::TestCase
       built = Xlsxrb.build(&content)
       loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
       built.sheets[0].charts.zip(loaded.sheets[0].charts).each { |one, other| assert_equal(one, other, one.series[0].values) }
-      assert_equal([%w[0 1 2], ["Cat"]], built.sheets[0].charts[0].series[1].then { |series| [series.values_cache, series.name_cache] })
+      assert_equal([[0, 1, 2], ["Cat"]], built.sheets[0].charts[0].series[1].then { |series| [series.values_cache, series.name_cache] })
     end
   end
 

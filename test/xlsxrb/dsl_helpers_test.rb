@@ -6202,7 +6202,8 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
       %i[value_axis min] => ["a finite number", [-1, 0.5], ["x", Float::NAN, true, 1r]], %i[category_axis label_offset] => [index, [0], [-1]],
       %i[category_axis type] => [":date", [:date], ["date", true]], %i[up_down_bars gap_width] => ["an Integer in 0..500", [0, 500], [501]],
       %i[value_axis label_rotation] => ["a number from -360 to 360, in degrees", [-360, 0.5, 360], [-361, 361, "x"]], %i[view_3d perspective] => ["a number of at least 0, in degrees", [0, 22.5, 121], [-1, "x", true, Float::NAN, Float::INFINITY]], %i[title_font size] => ["a number from 1 to 409, in points", [1, 409], [0, 410, "x"]],
-      %i[series category_ref_type] => [":number, or nil for texts", [:number], [:num, :str, false, :bogus, 1]], %i[series values_cache] => ["an Array of the texts of the cells", [[], ["1", nil, 2]], ["1", [:a], [{}]]],
+      %i[series category_ref_type] => [":number, or nil for texts", [:number], [:num, :str, false, :bogus, 1]], %i[series values_cache] => ["an Array of the numbers of the cells", [[], ["1", nil, 2]], ["1", [:a], [{}]]],
+      %i[series name_cache] => ["an Array of the texts of the cells", [[], ["1", nil, 2]], ["1", [:a], [{}]]],
       %i[data_point index] => [index, [0], ["x"]],
       # Checked elsewhere, or no value.
       %i[chart type] => [nil, [5], []], %i[value_axis number_format] => [nil, [5], []], %i[series name] => [nil, [5], []], %i[value_axis title] => [nil, [5], []], %i[value_axis bogus] => [nil, [1], []]

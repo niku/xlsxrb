@@ -906,14 +906,14 @@ module Xlsxrb
       # Texts of the cells of the categories, by their place, or nil.
       attr_reader categories_cache: Array[String?]?
 
-      # Texts of the cells of the values, by their place, or nil.
-      attr_reader values_cache: Array[String?]?
+      # Numbers of the cells of the values, by their place, or nil. A cell with an error has its text, such as "#N/A".
+      attr_reader values_cache: Array[(Numeric | String)?]?
 
       # Texts of the cells with the name, by their place, or nil.
       attr_reader name_cache: Array[String?]?
 
-      # Texts of the cells with the sizes of the bubbles, by their place, or nil.
-      attr_reader bubble_sizes_cache: Array[String?]?
+      # Numbers of the cells with the sizes of the bubbles, by their place, or nil.
+      attr_reader bubble_sizes_cache: Array[(Numeric | String)?]?
 
       # Line, or nil.
       attr_reader line: Elements::DrawingLine?
@@ -940,9 +940,9 @@ module Xlsxrb
       # @param trendlines [Array<Elements::ChartTrendline, Hash>, nil] Trendlines.
       # @param error_bars [Array<Elements::ChartErrorBars, Hash>, nil] Error bars.
       # @param categories_cache [Array<String, nil>, nil] Texts of the cells of the categories, by their place.
-      # @param values_cache [Array<String, nil>, nil] Texts of the cells of the values, by their place.
+      # @param values_cache [Array<Numeric, String, nil>, nil] Numbers of the cells of the values, by their place.
       # @param name_cache [Array<String, nil>, nil] Texts of the cells with the name, by their place.
-      # @param bubble_sizes_cache [Array<String, nil>, nil] Texts of the cells with the sizes of the bubbles, by their place.
+      # @param bubble_sizes_cache [Array<Numeric, String, nil>, nil] Numbers of the cells with the sizes of the bubbles, by their place.
       # @param line [Elements::DrawingLine, Hash, nil] Line.
       # @param fill [Elements::DrawingFill, Hash, nil] Fill.
       # @raise [ArgumentError] If a value is not one the keyword takes in +chart+.

@@ -5217,6 +5217,25 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([["'B'!$A$1:$B$2", 0, "B"], ["'A'!$C$3:$D$4", 1, "A"]], names.map { |name| [name.value, name.local_sheet_id, name.local_sheet_name] }.sort_by { |_, index, _| index })
   end
 
+  test "a chart series holds the numbers of its cells, and the text of an error" do
+    texts = ["1", "-2.50", "+3", ".5", "5.", "1E+20", "1.0000000000000001E-5", "#N/A", "1_0", " 1", "", "1e999", "9" * 401, nil, 7, 0.25]
+    numbers = [1, -2.5, 3, 0.5, 5.0, 1e20, 1.0000000000000001e-05, "#N/A", "1_0", " 1", "", "1e999", "9" * 401, nil, 7, 0.25]
+    series = Xlsxrb::Elements::ChartSeries.new(values: "S!A1:A16", values_cache: texts, bubble_sizes_cache: texts, categories_cache: texts.first(3), name_cache: ["1"])
+    [series.values_cache, series.bubble_sizes_cache].each do |held|
+      assert_equal(numbers, held)
+      assert_equal(numbers.map(&:class), held.map(&:class))
+      assert_true(Ractor.shareable?(held))
+    end
+    assert_equal([["1", "-2.50", "+3"], ["1"]], [series.categories_cache, series.name_cache])
+    assert_equal(series, series.with(values_cache: numbers))
+
+    built = Xlsxrb.build { |w| w.sheet("S") { |s| [[1, 2.5], ["x", 1e-7]].each { |row| s.row(row) } && s.chart(:bubble, series: [{ categories: "S!A1:A2", values: "S!A1:A2", bubble_sizes: "S!B1:B2" }]) } }
+    [built, Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))].each do |workbook|
+      held = workbook.sheet(0).charts.first.series.first
+      assert_equal([[1], [2.5, 1e-7]], [held.values_cache, held.bubble_sizes_cache])
+    end
+  end
+
   test "to_s of a hyperlink is a String for each link" do
     links = [{ url: "http://example.com/" }, { location: "S!A1" }, { url: "http://example.com/", location: "S!A1" }, { tooltip: "x" }, {}]
     assert_equal(["http://example.com/", "S!A1", "http://example.com/", "", ""], links.map { |link| Xlsxrb::Elements::Hyperlink.new(**link).to_s })

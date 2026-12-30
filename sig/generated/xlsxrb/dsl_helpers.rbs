@@ -2910,6 +2910,16 @@ module Xlsxrb
     # : (Symbol kind, Symbol key, untyped type, untyped value, Array[untyped] path, bool strict) -> untyped
     def self.chart_value: (Symbol kind, Symbol key, untyped type, untyped value, Array[untyped] path, bool strict) -> untyped
 
+    # The text of a number that a chart holds of a cell.
+    CACHED_NUMBER: ::Regexp
+
+    # Returns the number that a text of a number cache of a chart says. Another text, such as "#N/A", a
+    # number that is too large for a Float, and what is no text are returned as they are.
+    #
+    # @api private
+    # : (untyped value) -> untyped
+    def self.cached_number: (untyped value) -> untyped
+
     # Returns what the keyword of a chart part with values of +type+ takes when +value+ is not that, or nil.
     #
     # @api private

@@ -4449,7 +4449,7 @@
     "Xlsxrb::Elements::ChartSeries#bubble_sizes_cache": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[String?]?"
+        "Array[(Numeric | String)?]?"
       ],
       "deprecated": false
     },
@@ -4603,7 +4603,7 @@
     "Xlsxrb::Elements::ChartSeries#values_cache": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[String?]?"
+        "Array[(Numeric | String)?]?"
       ],
       "deprecated": false
     },

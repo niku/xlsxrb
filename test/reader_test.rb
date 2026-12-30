@@ -10274,7 +10274,7 @@ class ReaderTest < Test::Unit::TestCase
     charts = reader.charts
     ser = charts[0][:series][0]
     assert_equal(%w[Q1 Q2], ser[:categories_cache])
-    assert_equal(%w[100 200], ser[:values_cache])
+    assert_equal([100, 200], ser[:values_cache])
     assert_equal(["Revenue"], ser[:name_cache])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)

@@ -5292,12 +5292,30 @@ module Xlsxrb
       value = value.name if value.is_a?(Symbol)
       case type
       when :number, :degrees, :view_angle, :title_size, :offset then Elements::MetadataRecord.float(value)
+      when :number_cache then value.map { |entry| cached_number(entry) }.freeze
       else
         check_characters(value)
         own_value(value)
       end
     end
     private_class_method :chart_value
+
+    # The text of a number that a chart holds of a cell.
+    CACHED_NUMBER = /\A[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?\z/
+    private_constant :CACHED_NUMBER
+
+    # Returns the number that a text of a number cache of a chart says. Another text, such as "#N/A", a
+    # number that is too large for a Float, and what is no text are returned as they are.
+    #
+    # @api private
+    #: (untyped value) -> untyped
+    def self.cached_number(value)
+      return value unless value.is_a?(String) && value.bytesize <= 400 && value.match?(CACHED_NUMBER)
+      return value.to_i unless value.match?(/[.eE]/)
+
+      number = value.to_f
+      number.finite? ? number : value
+    end
 
     # Returns what the keyword of a chart part with values of +type+ takes when +value+ is not that, or nil.
     #
@@ -5316,7 +5334,8 @@ module Xlsxrb
         return "an Array of the indexes of data points" unless value.is_a?(Array)
 
         "an Array of Integers of at least 0" unless value.all? { |index| Elements::AttributeTypes.match?(0.., index) }
-      when :cache then "an Array of the texts of the cells" unless value.is_a?(Array) && value.all? { |text| text.nil? || text.is_a?(String) || text.is_a?(Numeric) }
+      when :cache, :number_cache
+        "an Array of the #{type.equal?(:cache) ? "texts" : "numbers"} of the cells" unless value.is_a?(Array) && value.all? { |entry| entry.nil? || entry.is_a?(String) || entry.is_a?(Numeric) }
       else value_form(type, value)
       end
     end
@@ -7571,7 +7590,7 @@ module Xlsxrb
             name: :series_name, **chart_typed.call(:reference, :categories, :values, :bubble_sizes), category_ref_type: :numbers,
             **chart_enums.call({ type: :chart_type, grouping: :chart_grouping, shape: :chart_bar_shape }),
             **chart_typed.call(:boolean, :smooth, :invert_if_negative, :secondary_axis), **chart_typed.call(chart_index, :order, :explosion),
-            **chart_typed.call(:cache, :categories_cache, :values_cache, :name_cache, :bubble_sizes_cache)
+            **chart_typed.call(:cache, :categories_cache, :name_cache), **chart_typed.call(:number_cache, :values_cache, :bubble_sizes_cache)
           },
           parts: { marker: :marker, data_points: :data_point, data_labels: :data_labels, trendlines: :trendline, error_bars: :error_bars }, **chart_series_box, removed: chart_removed.fetch(:series)
         ),

@@ -1820,7 +1820,7 @@ module Xlsxrb
           members = {
             name: reference(name) || name&.child("v")&.text, name_cache: cached(name, "strRef"),
             categories: reference(categories), categories_cache: cached(categories), category_ref_type: (:number if categories&.child("numRef")),
-            values: reference(amounts), values_cache: cached(amounts), bubble_sizes: reference(sizes), bubble_sizes_cache: cached(sizes),
+            values: reference(amounts), values_cache: cached_numbers(amounts), bubble_sizes: reference(sizes), bubble_sizes_cache: cached_numbers(sizes),
             marker: marker(node.child("marker")),
             data_points: list(node, "dPt") { |point| part(:ChartDataPoint, values(:data_point, point), box(point), marker: marker(point.child("marker"))) },
             trendlines: list(node, "trendline") { |trendline| trendline(trendline) }, error_bars: list(node, "errBars") { |bars| error_bars(bars) }
@@ -1856,6 +1856,12 @@ module Xlsxrb
             end
           end
           held.freeze if held.any?
+        end
+
+        # Returns the values that {#cached} returns, with those that are numbers as numbers.
+        #: (Node? node) -> Array[untyped]?
+        def cached_numbers(node)
+          cached(node)&.map { |value| DslHelpers.cached_number(value) }&.freeze
         end
 
         #: (Node? node, ?look: bool) -> Elements::ChartMarker?

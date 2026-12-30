@@ -402,6 +402,10 @@ module Xlsxrb
         # : (Node? node, ?String? kind) -> Array[String?]?
         def cached: (Node? node, ?String? kind) -> Array[String?]?
 
+        # Returns the values that {#cached} returns, with those that are numbers as numbers.
+        # : (Node? node) -> Array[untyped]?
+        def cached_numbers: (Node? node) -> Array[untyped]?
+
         # : (Node? node, ?look: bool) -> Elements::ChartMarker?
         def marker: (Node? node, ?look: bool) -> Elements::ChartMarker?
 

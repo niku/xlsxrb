@@ -59,3 +59,4 @@ These methods are not public:
 | `each`, `each_row`, `each_row_values`, and `each_cell` with a block return an Array in a loaded workbook and nil in `Xlsxrb.read` | They return their receiver. Use `rows`, `cells`, or `sheets` for the Array | No warning |
 | `Elements::Hyperlink#to_s` is nil for a link without a target | `""` | No warning |
 | `local_sheet_name` of a defined name of a workbook is nil, and `to_h` has no `:local_sheet_name` | The name of the sheet at `local_sheet_id`. `with(local_sheet_id: nil)` and `with(local_sheet_name: nil)` remove both | No warning |
+| `values_cache` and `bubble_sizes_cache` of a chart series hold texts, such as `["100", "2.5"]` | They hold numbers, `[100, 2.5]`. An error of a cell stays a text, such as `"#N/A"`. `categories_cache` and `name_cache` still hold texts | No warning |
