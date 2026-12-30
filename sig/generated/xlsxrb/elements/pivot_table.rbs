@@ -266,8 +266,8 @@ module Xlsxrb
       # How the items are sorted (`:manual`, `:ascending`, or `:descending`), or nil.
       attr_reader sort_type: (Symbol | String)?
 
-      # The items of the field, with its subtotals, or nil.
-      attr_reader items: Array[Elements::PivotItem]?
+      # The items of the field, with its subtotals.
+      attr_reader items: Array[Elements::PivotItem]
 
       # @param axis [Symbol, String, nil] Where the field stands.
       # @param data_field [Boolean, nil] Whether the field is summarized.
@@ -387,8 +387,8 @@ module Xlsxrb
       # Formula of a calculated field, or nil.
       attr_reader formula: String?
 
-      # The different values of the field, which the items of the pivot table stand for, or nil. A date is a Date or a UTC Time.
-      attr_reader shared_items: Array[untyped]?
+      # The different values of the field, which the items of the pivot table stand for. A date is a Date or a UTC Time.
+      attr_reader shared_items: Array[untyped]
 
       # @param name [String, nil] Name of the field.
       # @param number_format_id [Integer, nil] Number format id of the values; 0 is the general format.
@@ -427,7 +427,7 @@ module Xlsxrb
       # The fields of the source, one for each of its columns.
       attr_reader fields: Array[Elements::PivotCacheField]
 
-      # The rows of the source as the cache holds them, each with a value for every field, or nil.
+      # The rows of the source as the cache holds them, each with a value for every field, or nil if it holds none.
       attr_reader records: Array[Array[untyped]]?
 
       # Who refreshed the cache last, or nil.

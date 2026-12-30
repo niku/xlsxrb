@@ -81,8 +81,8 @@ module Xlsxrb
       # Name of the macro that a click runs, or nil.
       attr_reader macro: String?
 
-      # Values that change the outline of the preset, or nil.
-      attr_reader adjust_values: Array[Elements::DrawingAdjustValue]?
+      # Values that change the outline of the preset.
+      attr_reader adjust_values: Array[Elements::DrawingAdjustValue]
 
       # Outline of a freeform shape as a Hash of the element +a:custGeom+, or nil for a shape with a preset.
       attr_reader custom_geometry: Hash[Symbol, untyped]?
@@ -107,9 +107,9 @@ module Xlsxrb
       # Font of the end of the paragraph of a text of one paragraph, or nil when it has none.
       attr_reader end_paragraph_font: Elements::DrawingFont?
 
-      # Paragraphs of the text, one for a text given with +text:+, or nil for a shape without a text. A
+      # Paragraphs of the text, one for a text given with +text:+. A shape without a text has none. A
       # paragraph with one run has the text and the font of the run.
-      attr_reader paragraphs: Array[Elements::DrawingTextParagraph]?
+      attr_reader paragraphs: Array[Elements::DrawingTextParagraph]
 
       # Properties of the text body, or nil for a shape that has no text or none of them.
       attr_reader text_body: Elements::DrawingTextBody?

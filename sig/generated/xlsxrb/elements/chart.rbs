@@ -209,8 +209,8 @@ module Xlsxrb
       # Where the legend is (+:right+, +:left+, +:top+, +:bottom+, or +:top_right+), or nil.
       attr_reader position: (Symbol | String)?
 
-      # Entries that are formatted or removed, or nil.
-      attr_reader entries: Array[Elements::ChartLegendEntry]?
+      # Entries that are formatted or removed.
+      attr_reader entries: Array[Elements::ChartLegendEntry]
 
       # Manual layout, or nil.
       attr_reader layout: Elements::ChartLayout?
@@ -586,8 +586,8 @@ module Xlsxrb
       # Text between two parts of a label, or nil.
       attr_reader separator: String?
 
-      # Labels of single points, or nil.
-      attr_reader labels: Array[Elements::ChartDataLabel]?
+      # Labels of single points.
+      attr_reader labels: Array[Elements::ChartDataLabel]
 
       # Look of the leader lines, or nil.
       attr_reader leader_lines: Elements::ChartLines?
@@ -894,25 +894,25 @@ module Xlsxrb
       # Marker, or nil.
       attr_reader marker: Elements::ChartMarker?
 
-      # Points that are drawn in their own way, or nil.
-      attr_reader data_points: Array[Elements::ChartDataPoint]?
+      # Points that are drawn in their own way.
+      attr_reader data_points: Array[Elements::ChartDataPoint]
 
-      # Trendlines, or nil.
-      attr_reader trendlines: Array[Elements::ChartTrendline]?
+      # Trendlines.
+      attr_reader trendlines: Array[Elements::ChartTrendline]
 
-      # Error bars, or nil.
-      attr_reader error_bars: Array[Elements::ChartErrorBars]?
+      # Error bars.
+      attr_reader error_bars: Array[Elements::ChartErrorBars]
 
-      # Texts of the cells of the categories, by their place, or nil.
+      # Texts of the cells of the categories, by their place, or nil if the file has no copy of them.
       attr_reader categories_cache: Array[String?]?
 
-      # Numbers of the cells of the values, by their place, or nil. A cell with an error has its text, such as "#N/A".
+      # Numbers of the cells of the values, by their place, or nil if the file has no copy of them. A cell with an error has its text, such as "#N/A".
       attr_reader values_cache: Array[(Numeric | String)?]?
 
-      # Texts of the cells with the name, by their place, or nil.
+      # Texts of the cells with the name, by their place, or nil if the file has no copy of them.
       attr_reader name_cache: Array[String?]?
 
-      # Numbers of the cells with the sizes of the bubbles, by their place, or nil.
+      # Numbers of the cells with the sizes of the bubbles, by their place, or nil if the file has no copy of them.
       attr_reader bubble_sizes_cache: Array[(Numeric | String)?]?
 
       # Line, or nil.
@@ -1625,8 +1625,8 @@ module Xlsxrb
       # Title, or nil.
       attr_reader title: Elements::ChartTitle?
 
-      # Series, or nil.
-      attr_reader series: Array[Elements::ChartSeries]?
+      # Series. A chart that is written without one has an empty series in the file.
+      attr_reader series: Array[Elements::ChartSeries]
 
       # Data labels of the series that have none of their own, or nil.
       attr_reader data_labels: Elements::ChartDataLabels?
@@ -1673,11 +1673,11 @@ module Xlsxrb
       # Bars between the first and the last series, or nil.
       attr_reader up_down_bars: Elements::ChartUpDownBars?
 
-      # Formats of a chart of a pivot table, or nil.
-      attr_reader pivot_formats: Array[Elements::ChartPivotFormat]?
+      # Formats of a chart of a pivot table.
+      attr_reader pivot_formats: Array[Elements::ChartPivotFormat]
 
-      # Formats of the bands of a surface chart, or nil.
-      attr_reader band_formats: Array[Elements::ChartBandFormat]?
+      # Formats of the bands of a surface chart.
+      attr_reader band_formats: Array[Elements::ChartBandFormat]
 
       # View of a 3-D chart, or nil.
       attr_reader view_3d: Elements::ChartView3D?
@@ -1733,8 +1733,8 @@ module Xlsxrb
       # Limit for the second part of a pie, or nil.
       attr_reader split_position: Float?
 
-      # 0-based indexes of the points in the second part of a pie, or nil.
-      attr_reader custom_split: Array[Integer]?
+      # 0-based indexes of the points in the second part of a pie.
+      attr_reader custom_split: Array[Integer]
 
       # Size of the second part of a pie in percent of the first, or nil.
       attr_reader second_pie_size: Integer?

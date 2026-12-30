@@ -2619,7 +2619,7 @@ module Xlsxrb
     # Returns +paragraphs:+ of a shape as the writer takes it: one Hash for each paragraph, with
     # its text or its runs, its fonts, and the keys of its +paragraph:+.
     #
-    # @raise [ArgumentError] If there is no paragraph, or a paragraph gives +runs:+ with +text:+ or +font:+.
+    # @raise [ArgumentError] If a paragraph gives +runs:+ with +text:+ or +font:+.
     # @api private
     # : (untyped value, Array[untyped] path, String context) -> Array[Hash[Symbol, untyped]]
     def self.shape_paragraphs: (untyped value, Array[untyped] path, String context) -> Array[Hash[Symbol, untyped]]

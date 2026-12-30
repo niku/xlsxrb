@@ -276,6 +276,9 @@ module Xlsxrb
       # Default for classes that declare no attribute types; see {AttributeTypes}.
       ATTRIBUTE_TYPES: untyped
 
+      # Default for classes without a list that can be left out; see {ClassMethods#value_lists}.
+      VALUE_LISTS: untyped
+
       # Class-level helper defining the immutable attribute layout of a value object.
       #
       # @api private
@@ -288,6 +291,14 @@ module Xlsxrb
         # @return [void]
         # : (*Symbol names, ?extra_keywords: Array[Symbol], ?open_keywords: bool) -> void
         def value_attributes: (*Symbol names, ?extra_keywords: Array[Symbol], ?open_keywords: bool) -> void
+
+        # Declares the attributes that are lists and can be left out. Such an attribute is +[]+ for nothing,
+        # given as nil or as +[]+, and {MetadataRecord#to_h} leaves it out then.
+        #
+        # @param names [Array<Symbol>] Attributes that {#value_attributes} declares.
+        # @return [void]
+        # : (*Symbol names) -> void
+        def value_lists: (*Symbol names) -> void
       end
 
       # Extends the including class with {ClassMethods}.

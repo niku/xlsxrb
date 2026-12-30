@@ -60,11 +60,12 @@ module Xlsxrb
       include PartKeywords
 
       value_attributes :thresholds, :colors
+      value_lists :thresholds, :colors
 
-      # Thresholds in the order of their colors, or nil when they were not given.
-      attr_reader :thresholds #: Array[Elements::ConditionalFormatThreshold]?
-      # Colors in the order of their thresholds, or nil when they were not given.
-      attr_reader :colors #: Array[Elements::Color]?
+      # Thresholds in the order of their colors.
+      attr_reader :thresholds #: Array[Elements::ConditionalFormatThreshold]
+      # Colors in the order of their thresholds.
+      attr_reader :colors #: Array[Elements::Color]
 
       # @param thresholds [Array<Elements::ConditionalFormatThreshold, Hash>, nil] Thresholds, two or three.
       # @param colors [Array<Elements::Color, Hash, String, Symbol>, nil] Colors, one for each threshold.
@@ -73,8 +74,8 @@ module Xlsxrb
       def initialize(thresholds: nil, colors: nil)
         raise ArgumentError, "colors must be an Array or nil (got #{colors.inspect})" unless colors.nil? || colors.is_a?(Array)
 
-        @thresholds = MetadataRecord.parts(ConditionalFormatThreshold, :thresholds, thresholds)
-        @colors = colors&.map { |color| Color.normalize(color) }
+        @thresholds = MetadataRecord.list(ConditionalFormatThreshold, :thresholds, thresholds)
+        @colors = (colors || EMPTY_ARRAY).map { |color| Color.normalize(color) }
         freeze
       end
     end
@@ -93,9 +94,10 @@ module Xlsxrb
       include PartKeywords
 
       value_attributes :thresholds, :color, :min_length, :max_length, :show_value
+      value_lists :thresholds
 
-      # Thresholds of the shortest and the longest bar, or nil when they were not given.
-      attr_reader :thresholds #: Array[Elements::ConditionalFormatThreshold]?
+      # Thresholds of the shortest and the longest bar.
+      attr_reader :thresholds #: Array[Elements::ConditionalFormatThreshold]
       # Color of the bars, or nil when it was not given.
       attr_reader :color #: Elements::Color?
       # Length of the shortest bar in percent of the cell, or nil.
@@ -111,7 +113,7 @@ module Xlsxrb
       # @raise [ArgumentError] If +thresholds+ is not such an Array, or a value is not of its type.
       #: (?thresholds: Array[untyped]?, ?color: untyped, ?min_length: Integer?, ?max_length: Integer?, ?show_value: bool?) -> void
       def initialize(thresholds: nil, color: nil, min_length: nil, max_length: nil, show_value: nil)
-        @thresholds = MetadataRecord.parts(ConditionalFormatThreshold, :thresholds, thresholds)
+        @thresholds = MetadataRecord.list(ConditionalFormatThreshold, :thresholds, thresholds)
         @color = Color.normalize(color)
         @min_length = min_length
         @max_length = max_length
@@ -143,11 +145,12 @@ module Xlsxrb
       include PartKeywords
 
       value_attributes :icon_style, :thresholds, :reverse, :percent, :show_value
+      value_lists :thresholds
 
       # Icons, such as +:three_arrows+. A name that is not in the schema is kept as the String a file gave.
       attr_reader :icon_style #: (Symbol | String)?
-      # Thresholds, one for each icon, or nil when they were not given.
-      attr_reader :thresholds #: Array[Elements::ConditionalFormatThreshold]?
+      # Thresholds, one for each icon.
+      attr_reader :thresholds #: Array[Elements::ConditionalFormatThreshold]
 
       # @param icon_style [Symbol, String, nil] Icons, by the names that {#icon_style} has.
       # @param thresholds [Array<Elements::ConditionalFormatThreshold, Hash>, nil] Thresholds, one for each icon.
@@ -158,7 +161,7 @@ module Xlsxrb
       #: (?icon_style: (Symbol | String)?, ?thresholds: Array[untyped]?, ?reverse: bool?, ?percent: bool?, ?show_value: bool?) -> void
       def initialize(icon_style: nil, thresholds: nil, reverse: nil, percent: nil, show_value: nil)
         @icon_style = Enums.from_xml(:cf_icon_set, icon_style)
-        @thresholds = MetadataRecord.parts(ConditionalFormatThreshold, :thresholds, thresholds)
+        @thresholds = MetadataRecord.list(ConditionalFormatThreshold, :thresholds, thresholds)
         @reverse = reverse
         @percent = percent
         @show_value = show_value
@@ -227,6 +230,7 @@ module Xlsxrb
         :options,
         open_keywords: true
       )
+      value_lists :formulas
 
       FORMULA_ATTRIBUTES = %i[formulas].freeze
       private_constant :FORMULA_ATTRIBUTES
@@ -240,7 +244,7 @@ module Xlsxrb
       # Comparison operator.
       attr_reader :operator #: (Symbol | String)?
       # Rule formula expressions.
-      attr_reader :formulas #: Array[String]?
+      attr_reader :formulas #: Array[String]
       # Target text substring.
       attr_reader :text #: String?
       # Date time period.
@@ -261,7 +265,7 @@ module Xlsxrb
         @differential_format_id = differential_format_id
         @priority = priority
         @operator = Enums.from_xml(:cf_operator, operator)
-        @formulas = (Array(formulas).map(&:to_s).freeze unless formulas.nil?)
+        @formulas = Array(formulas).map(&:to_s).freeze
         @text = text
         @time_period = Enums.from_xml(:cf_time_period, time_period)
         @rank = rank

@@ -1519,7 +1519,7 @@ module Xlsxrb
       def chart_references(charts)
         found = {} #: Hash[String, bool]
         charts.each do |chart|
-          chart.series&.each do |series|
+          chart.series.each do |series|
             [series.name, series.categories, series.values, series.bubble_sizes].each { |reference| found[reference] = true if reference&.include?("!") }
           end
         end

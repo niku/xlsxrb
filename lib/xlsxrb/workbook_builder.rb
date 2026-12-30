@@ -1349,7 +1349,7 @@ module Xlsxrb
           end
 
           Elements::ConditionalFormat.new(
-            **cf.deconstruct_keys(nil), **opts,
+            **cf.filled_attributes, **opts,
             priority: priority,
             differential_format_id: dxf_id,
             formulas: formulas,

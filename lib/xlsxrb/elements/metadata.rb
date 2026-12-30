@@ -81,6 +81,14 @@ module Xlsxrb
         end.freeze
       end
 
+      # Returns +values+ as {.parts} does, and an empty Array for nil.
+      #
+      # @api private
+      #: (untyped klass, Symbol name, untyped values) -> Array[untyped]
+      def self.list(klass, name, values)
+        parts(klass, name, values) || EMPTY_ARRAY
+      end
+
       # Returns a number as the Float that a file gives for it, and any other value as it is.
       #
       # @api private
@@ -115,21 +123,33 @@ module Xlsxrb
       # @api public
       #: () -> bool
       def empty?
-        # to_h leaves out the attributes that are nil.
+        # to_h leaves out the attributes that are nil, and some that are empty.
         to_h.each_value.all? { |v| v.respond_to?(:empty?) && v.empty? }
       end
 
-      # Converts the value object to a Hash of non-nil attributes.
+      # Returns the attributes as {#deconstruct_keys} does, without the lists that can be left out and have
+      # nothing in them.
+      #
+      # @api private
+      #: () -> Hash[Symbol, untyped]
+      def filled_attributes
+        lists = self.class.const_get(:VALUE_LISTS)
+        deconstruct_keys(nil).reject { |name, value| lists.include?(name) && value.empty? }
+      end
+
+      # Converts the value object to a Hash of its attributes, without those that are nil and the lists that
+      # can be left out and have nothing in them.
       #
       # @return [Hash{Symbol => Object}]
       # @api public
       #: () -> Hash[Symbol, untyped]
       def to_h
         ivars = self.class.const_get(:VALUE_IVARS)
+        lists = self.class.const_get(:VALUE_LISTS)
         res = {} #: Hash[Symbol, untyped]
         ivars.each do |name, ivar|
           val = instance_variable_get(ivar)
-          next if val.nil?
+          next if val.nil? || (lists.include?(name) && val.empty?)
 
           res[name] = case val
                       when Array then val.map { |v| MetadataRecord.plain(v) }.freeze
@@ -229,15 +249,16 @@ module Xlsxrb
         :titles_of_parts, :manager, :company, :links_up_to_date, :shared_document,
         :hyperlink_base, :hyperlinks_changed
       )
+      value_lists :heading_pairs, :titles_of_parts
 
       # Creating application name.
       attr_reader :app_name #: String?
       # Creating application version.
       attr_reader :app_version #: String?
       # Heading pairs metadata.
-      attr_reader :heading_pairs #: Array[untyped]?
+      attr_reader :heading_pairs #: Array[untyped]
       # Titles of document parts.
-      attr_reader :titles_of_parts #: Array[untyped]?
+      attr_reader :titles_of_parts #: Array[untyped]
       # Manager name.
       attr_reader :manager #: String?
       # Company name.
@@ -251,8 +272,8 @@ module Xlsxrb
         @app_version = app_version
         @document_security = document_security
         @scale_crop = scale_crop
-        @heading_pairs = heading_pairs
-        @titles_of_parts = titles_of_parts
+        @heading_pairs = heading_pairs || EMPTY_ARRAY
+        @titles_of_parts = titles_of_parts || EMPTY_ARRAY
         @manager = manager
         @company = company
         @links_up_to_date = links_up_to_date

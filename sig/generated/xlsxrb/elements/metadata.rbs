@@ -48,6 +48,12 @@ module Xlsxrb
       # : (untyped klass, Symbol name, untyped values) -> Array[untyped]?
       def self.parts: (untyped klass, Symbol name, untyped values) -> Array[untyped]?
 
+      # Returns +values+ as {.parts} does, and an empty Array for nil.
+      #
+      # @api private
+      # : (untyped klass, Symbol name, untyped values) -> Array[untyped]
+      def self.list: (untyped klass, Symbol name, untyped values) -> Array[untyped]
+
       # Returns a number as the Float that a file gives for it, and any other value as it is.
       #
       # @api private
@@ -75,7 +81,15 @@ module Xlsxrb
       # : () -> bool
       def empty?: () -> bool
 
-      # Converts the value object to a Hash of non-nil attributes.
+      # Returns the attributes as {#deconstruct_keys} does, without the lists that can be left out and have
+      # nothing in them.
+      #
+      # @api private
+      # : () -> Hash[Symbol, untyped]
+      def filled_attributes: () -> Hash[Symbol, untyped]
+
+      # Converts the value object to a Hash of its attributes, without those that are nil and the lists that
+      # can be left out and have nothing in them.
       #
       # @return [Hash{Symbol => Object}]
       # @api public
@@ -152,10 +166,10 @@ module Xlsxrb
       attr_reader app_version: String?
 
       # Heading pairs metadata.
-      attr_reader heading_pairs: Array[untyped]?
+      attr_reader heading_pairs: Array[untyped]
 
       # Titles of document parts.
-      attr_reader titles_of_parts: Array[untyped]?
+      attr_reader titles_of_parts: Array[untyped]
 
       # Manager name.
       attr_reader manager: String?

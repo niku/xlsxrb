@@ -335,8 +335,8 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     [built, loaded].each do |workbook|
       filters = workbook.sheet(0).filter_columns
       assert_equal([:gregorian, nil, :japan], filters.values.map(&:calendar_type))
-      assert_equal([[[:month, 2024, 3, nil], [:second, 2024, 3, 6]], [[:year, 2023, nil, nil]], nil],
-                   filters.values.map { |filter| filter.date_group_items&.map { |item| [item.date_time_grouping, item.year, item.month, item.second] } })
+      assert_equal([[[:month, 2024, 3, nil], [:second, 2024, 3, 6]], [[:year, 2023, nil, nil]], []],
+                   filters.values.map { |filter| filter.date_group_items.map { |item| [item.date_time_grouping, item.year, item.month, item.second] } })
       assert_equal([["x"], [], ["y"]], filters.values.map(&:filters))
     end
     Xlsxrb.read(StringIO.new(streamed)) { |stream_sheet| assert_equal(loaded.sheet(0).filter_columns, stream_sheet.filter_columns) }

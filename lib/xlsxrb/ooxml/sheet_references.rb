@@ -189,7 +189,7 @@ module Xlsxrb
           changes = %i[color_scale data_bar icon_set].to_h do |key|
             [key, in_list(rule.public_send(key), :thresholds) { |threshold| in_attributes(threshold, :conditional_format, %i[value], &) }]
           end
-          changes[:formulas] = rule.formulas && mapped(rule.formulas) { |formula| in_text(formula, :conditional_format, &) }
+          changes[:formulas] = mapped(rule.formulas) { |formula| in_text(formula, :conditional_format, &) }
           changes.reject! { |key, value| value.equal?(rule.public_send(key)) }
           changes.empty? ? rule : rule.with(**changes)
         end

@@ -67,6 +67,7 @@ module Xlsxrb
       include MetadataRecord
 
       value_attributes :ref, :column_sort, :case_sensitive, :sort_method, :conditions
+      value_lists :conditions
 
       REMOVED_KEYWORDS = { sort_conditions: "use :conditions" }.freeze
 
@@ -75,7 +76,7 @@ module Xlsxrb
       # Sort method (:pin_yin, :stroke, or :none).
       attr_reader :sort_method #: (Symbol | String)?
       # Sort conditions, in the order they apply.
-      attr_reader :conditions #: Array[Elements::SortCondition]?
+      attr_reader :conditions #: Array[Elements::SortCondition]
 
       # @param ref [String, nil] Sorted range reference.
       # @param column_sort [Boolean, nil] Whether the sort orders columns, not rows.
@@ -90,7 +91,7 @@ module Xlsxrb
         @column_sort = column_sort
         @case_sensitive = case_sensitive
         @sort_method = Enums.from_xml(:sort_method, sort_method)
-        @conditions = MetadataRecord.parts(SortCondition, :conditions, conditions)
+        @conditions = MetadataRecord.list(SortCondition, :conditions, conditions)
         freeze
       end
 
@@ -361,13 +362,14 @@ module Xlsxrb
       include MetadataRecord
 
       value_attributes :column_id, :filters, :custom_filters, :dynamic_filter, :top10, :color_filter, :icon_filter, :hidden_button, :show_button, :blank, :custom_filters_and, :calendar_type, :date_group_items
+      value_lists :filters, :custom_filters, :date_group_items
 
       # 0-based column index within the autoFilter range.
       attr_reader :column_id #: Integer?
-      # Texts of the cells that are shown, or nil.
-      attr_reader :filters #: Array[String]?
-      # Conditions that the cells are compared with, one or two, or nil.
-      attr_reader :custom_filters #: Array[Elements::CustomFilter]?
+      # Texts of the cells that are shown.
+      attr_reader :filters #: Array[String]
+      # Conditions that the cells are compared with, one or two.
+      attr_reader :custom_filters #: Array[Elements::CustomFilter]
       # Filter that follows the date of today or the cells of the column, or nil.
       attr_reader :dynamic_filter #: Elements::DynamicFilter?
       # Filter of the largest or smallest values, or nil.
@@ -378,8 +380,8 @@ module Xlsxrb
       attr_reader :icon_filter #: Elements::IconFilter?
       # Calendar of the texts and the periods, such as +:gregorian+. A name that is not in the schema is kept as the String a file gave.
       attr_reader :calendar_type #: (Symbol | String)?
-      # Periods whose dates are shown, or nil.
-      attr_reader :date_group_items #: Array[Elements::DateGroupItem]?
+      # Periods whose dates are shown.
+      attr_reader :date_group_items #: Array[Elements::DateGroupItem]
 
       # @param column_id [Integer, nil] 0-based index of the column in the range of the filter.
       # @param filters [Array<String, Numeric, Boolean>, nil] Texts of the cells that are shown; kept as Strings.
@@ -403,8 +405,8 @@ module Xlsxrb
         raise ArgumentError, "filters must be an Array or nil (got #{filters.inspect})" unless filters.nil? || filters.is_a?(Array)
 
         @column_id = column_id
-        @filters = filters&.map(&:to_s)
-        @custom_filters = MetadataRecord.parts(CustomFilter, :custom_filters, custom_filters)
+        @filters = (filters || EMPTY_ARRAY).map(&:to_s)
+        @custom_filters = MetadataRecord.list(CustomFilter, :custom_filters, custom_filters)
         dynamic_filter = { type: dynamic_filter[:dynamic_type], **dynamic_filter.except(:dynamic_type) } if dynamic_filter.is_a?(Hash) && dynamic_filter.key?(:dynamic_type)
         @dynamic_filter = MetadataRecord.part(DynamicFilter, :dynamic_filter, dynamic_filter)
         @top10 = MetadataRecord.part(Top10Filter, :top10, top10)
@@ -415,7 +417,7 @@ module Xlsxrb
         @blank = blank
         @custom_filters_and = custom_filters_and
         @calendar_type = Enums.from_xml(:calendar_type, calendar_type)
-        @date_group_items = MetadataRecord.parts(DateGroupItem, :date_group_items, date_group_items)
+        @date_group_items = MetadataRecord.list(DateGroupItem, :date_group_items, date_group_items)
         freeze
         DslHelpers.check_filter_kinds(self, "Elements::FilterColumn") unless Deprecation.called_from_library?(through: "new")
       end
@@ -549,10 +551,10 @@ module Xlsxrb
       # @api private
       #: () -> Hash[Symbol, untyped]
       def to_spec
-        spec = if (filters && !filters.empty?) || @blank || calendar_type || (date_group_items && !date_group_items.empty?)
-                 { type: :filters, values: filters || [], blank: @blank, calendar_type: calendar_type, date_group_items: date_group_items&.map(&:to_h) }.compact
-               elsif custom_filters && custom_filters.size == 1 then { type: :custom, operator: custom_filters.first.operator, value: custom_filters.first.value }
-               elsif custom_filters && !custom_filters.empty? then { type: :custom, filters: custom_filters.map(&:to_h), and: @custom_filters_and }.compact
+        spec = if !filters.empty? || @blank || calendar_type || !date_group_items.empty?
+                 { type: :filters, values: filters, blank: @blank, calendar_type: calendar_type, date_group_items: (date_group_items.map(&:to_h) unless date_group_items.empty?) }.compact
+               elsif custom_filters.one? then { type: :custom, operator: custom_filters.first.operator, value: custom_filters.first.value }
+               elsif !custom_filters.empty? then { type: :custom, filters: custom_filters.map(&:to_h), and: @custom_filters_and }.compact
                elsif dynamic_filter then { type: :dynamic, dynamic_type: dynamic_filter.type, **dynamic_filter.to_h.except(:type) }
                elsif top10 then { type: :top10, **top10.to_h }
                elsif color_filter then { type: :color_filter, **color_filter.to_h }

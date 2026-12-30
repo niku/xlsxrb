@@ -432,7 +432,7 @@ module Xlsxrb
       # Preset dash, such as +:dash+ or +:system_dot+, or nil.
       attr_reader dash: (Symbol | String)?
 
-      # Custom dash: its dashes in their order, or nil for a line that has none.
+      # Custom dash: its dashes in their order, or nil for a line that has the preset dash. An empty list is a custom dash without a dash.
       attr_reader custom_dash: Array[Elements::DrawingDashStop]?
 
       # Cap of the ends of the line (+:round+, +:square+, +:flat+), or nil.
@@ -1309,7 +1309,7 @@ module Xlsxrb
       # Spacing, or nil.
       attr_reader spacing: Elements::DrawingSpacing?
 
-      # Tab stops, or nil.
+      # Tab stops, or nil for those of the style of the text. An empty list is a paragraph without tab stops.
       attr_reader tab_stops: Array[Elements::DrawingTabStop]?
 
       # Bullet, or nil.
@@ -1415,8 +1415,8 @@ module Xlsxrb
       # Text of a paragraph that has one font, or nil for one that has runs, or nil.
       attr_reader text: String?
 
-      # Runs of a paragraph that has several, or nil.
-      attr_reader runs: Array[Elements::DrawingTextRun]?
+      # Runs of a paragraph that has several.
+      attr_reader runs: Array[Elements::DrawingTextRun]
 
       # Font of the text, or nil.
       attr_reader font: Elements::DrawingFont?

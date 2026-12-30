@@ -3794,7 +3794,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
     loaded = Xlsxrb.load(StringIO.new(built_bytes))
     sheet = built.sheet(0)
-    assert_equal([["A1>5"], %w[1 10], nil], sheet.conditional_formats.map(&:formulas))
+    assert_equal([["A1>5"], %w[1 10], []], sheet.conditional_formats.map(&:formulas))
     assert_equal([%w[1 10]], sheet.data_validations.map { |rule| [rule.formula1, rule.formula2] })
     assert_equal(["0.1", "S!$A$1"], built.defined_names.map(&:value))
     assert_equal(["SUM([a])", "[@a]*2"], sheet.tables[0].columns.flat_map { |column| [column.totals_row_formula, column.calculated_column_formula].compact })
@@ -5424,7 +5424,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   test "the table styles, the palette, and the flags of cell formats in a stylesheet are read and written" do
     elements = Xlsxrb::Elements
     parts = [{ type: :whole_table, differential_format_id: 1 }, { type: :first_row_stripe, size: 2, differential_format_id: 0 }]
-    table_styles = { default_table_style: "Mine", default_pivot_style: "PivotStyleLight16", styles: [{ name: "Mine", pivot: false, elements: parts }, { name: "None", elements: [] }] }
+    table_styles = { default_table_style: "Mine", default_pivot_style: "PivotStyleLight16", styles: [{ name: "Mine", pivot: false, elements: parts }, { name: "None" }] }
     palette = elements::ColorPalette.new(indexed: %w[FF010203 FF040506], recent: [{ rgb: "FFABCDEF" }, { theme: 4, tint: 0.5 }])
     workbook = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }
     format = elements::CellFormat.new(number_format_id: 9, font_id: 0, fill_id: 0, border_id: 0)
@@ -5627,7 +5627,11 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     ["x", 1, [1]].each do |value|
       assert_raise(ArgumentError) { Xlsxrb.build { |w| w.sheet("S") { |s| s.chart(:line) { |b| b.series = value } } } }
     end
-    assert_equal([[]] * 2, [nil, []].map { |value| Xlsxrb.build { |w| w.sheet("S") { |s| s.chart(:line) { |b| b.series = value } } }.sheets[0].charts[0].series })
+    # A chart without a series has an empty one in the file, which has to have one or more.
+    [nil, []].each do |value|
+      assert_equal([[Xlsxrb::Elements::ChartSeries.new(order: 0)]], Xlsxrb.build { |w| w.sheet("S") { |s| s.chart(:line) { |b| b.series = value } } }.sheets[0].charts.map(&:series))
+      assert_equal([[1, 1]] * 2, [->(s) { s.chart(:line, series: value) }, ->(s) { s.chart(:line) { |b| b.series = value } }].map { |give| built_and_streamed("xl/charts/chart1.xml", &give).map { |xml, _warnings| xml.scan("<c:ser>").size } })
+    end
   end
 
   test "the options of a row or a column style given as a Hash are read where they are given" do
@@ -9471,7 +9475,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     [loaded, Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded)))].each do |workbook|
       assert_equal([], workbook.errors)
       columns = workbook.sheet("S").filter_columns
-      assert_equal([[0, true, true, nil], [1, false, false, nil], [2, true, true, ["x"]]],
+      assert_equal([[0, true, true, []], [1, false, false, []], [2, true, true, ["x"]]],
                    columns.map { |index, column| [index, column.hidden_button?, column.show_button?, column.filters] })
       assert_equal([[1, true]], workbook.sheet("T").tables.first.filter_columns.map { |index, column| [index, Xlsxrb::Elements::FilterColumn.from_spec(index, column.to_h).hidden_button?] })
     end

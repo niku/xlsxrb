@@ -5315,7 +5315,6 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     assert_equal([{ runs: [] }], helpers.shape_paragraphs([{ runs: [] }], [:paragraphs], "shape"))
     assert_equal([{ font: {} }], helpers.shape_paragraphs([{ font: {}, paragraph: {} }], [:paragraphs], "shape"))
     {
-      [] => "chart paragraphs: takes one paragraph or more",
       [{ text: "a" }, { text: "a", runs: [{ text: "b" }] }] => "chart paragraphs: takes runs:, or text: and font:, in a paragraph, not both",
       [{ font: {}, runs: [{ text: "b" }] }] => "chart paragraphs: takes runs:, or text: and font:, in a paragraph, not both",
       [{ runs: [{ font: {} }] }] => "Missing chart paragraphs: [{ runs: [{ text: }] }]",
@@ -5352,7 +5351,7 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     assert_equal({ text_paragraphs: [{}], text_wrap: "none" }, helpers.held_shape_keywords({ paragraphs: [{}], text_body: { wrap: :none } }, "shape"))
     assert_nil(helpers.shape_text({ text: nil, paragraphs: [{}], text_body: {} }))
     assert_equal({}, helpers.held_shape_keywords({ paragraphs: nil }, "shape"))
-    assert_raise(ArgumentError.new("shape paragraphs: takes one paragraph or more")) { helpers.held_shape_keywords({ paragraphs: [] }, "shape") }
+    assert_equal([{}, { text: "x" }, ""], [helpers.held_shape_keywords({ paragraphs: [] }, "shape"), helpers.held_shape_keywords({ text: "x", paragraphs: [] }, "shape"), helpers.shape_text({ paragraphs: [], font: {} })])
     assert_raise(ArgumentError.new("shape takes :paragraphs or :text, not both")) { helpers.held_shape_keywords({ text: "x", paragraphs: [{}] }, "shape") }
     assert_raise(ArgumentError.new("Elements::Shape takes :paragraphs or :font, not both")) { helpers.held_shape_keywords({ font: {}, paragraphs: [{}] }, "Elements::Shape") }
   end
@@ -7678,7 +7677,7 @@ class DslHelpersChartOfSheetTest < Test::Unit::TestCase
 
     same = chart(series: [{ values: "A1", data_labels: labels }, { values: "B1", data_labels: { show_percent: true } }], data_labels: labels)
     [labels, nil].each { |own| assert_equal([own, [nil, { show_percent: true }]], changes(same, data_labels: own).then { |changed| [changed[:data_labels], changed[:series].map { |series| series.data_labels&.to_h }] }) }
-    assert_equal({ data_labels: nil, series: nil }, changes(chart(data_labels: labels), data_labels: nil))
+    assert_equal({ data_labels: nil, series: [] }, changes(chart(data_labels: labels), data_labels: nil))
   end
 
   test "a value of another type in a part of a chart is named with the keywords that lead to it" do

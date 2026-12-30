@@ -46,8 +46,10 @@ module Xlsxrb
       # @api private
       #: (Hash[Symbol, untyped] members) -> self
       def hold(members)
+        lists = self.class.const_get(:VALUE_LISTS)
         self.class.const_get(:VALUE_IVARS).each do |name, ivar|
           value = members[name]
+          value = EMPTY_ARRAY if value.nil? && lists.include?(name)
           instance_variable_set(ivar, value.is_a?(String) || value.is_a?(Enumerable) ? Elements.frozen_value(value) : value)
         end
         # DeepFreeze#freeze would go through the attributes again.
@@ -252,11 +254,12 @@ module Xlsxrb
       private_constant :PART, :PLACE
 
       value_attributes :position, :overlay, :entries, :layout, :line, :fill, :font
+      value_lists :entries
 
       # Where the legend is (+:right+, +:left+, +:top+, +:bottom+, or +:top_right+), or nil.
       attr_reader :position #: (Symbol | String)?
-      # Entries that are formatted or removed, or nil.
-      attr_reader :entries #: Array[Elements::ChartLegendEntry]?
+      # Entries that are formatted or removed.
+      attr_reader :entries #: Array[Elements::ChartLegendEntry]
       # Manual layout, or nil.
       attr_reader :layout #: Elements::ChartLayout?
       # Border line, or nil for a legend without one.
@@ -660,6 +663,7 @@ module Xlsxrb
         :show_percent, :show_bubble_size, :show_leader_lines, :separator, :labels, :leader_lines, :line, :fill,
         :font
       )
+      value_lists :labels
 
       # Number format, or nil.
       attr_reader :number_format #: Elements::ChartNumberFormat?
@@ -667,8 +671,8 @@ module Xlsxrb
       attr_reader :position #: (Symbol | String)?
       # Text between two parts of a label, or nil.
       attr_reader :separator #: String?
-      # Labels of single points, or nil.
-      attr_reader :labels #: Array[Elements::ChartDataLabel]?
+      # Labels of single points.
+      attr_reader :labels #: Array[Elements::ChartDataLabel]
       # Look of the leader lines, or nil.
       attr_reader :leader_lines #: Elements::ChartLines?
       # Line, or nil.
@@ -968,6 +972,7 @@ module Xlsxrb
         :invert_if_negative, :explosion, :secondary_axis, :marker, :data_points, :data_labels, :trendlines,
         :error_bars, :categories_cache, :values_cache, :name_cache, :bubble_sizes_cache, :line, :fill
       )
+      value_lists :data_points, :trendlines, :error_bars
 
       # Text, or reference to the cell with the name, or nil.
       attr_reader :name #: String?
@@ -991,19 +996,19 @@ module Xlsxrb
       attr_reader :explosion #: Integer?
       # Marker, or nil.
       attr_reader :marker #: Elements::ChartMarker?
-      # Points that are drawn in their own way, or nil.
-      attr_reader :data_points #: Array[Elements::ChartDataPoint]?
-      # Trendlines, or nil.
-      attr_reader :trendlines #: Array[Elements::ChartTrendline]?
-      # Error bars, or nil.
-      attr_reader :error_bars #: Array[Elements::ChartErrorBars]?
-      # Texts of the cells of the categories, by their place, or nil.
+      # Points that are drawn in their own way.
+      attr_reader :data_points #: Array[Elements::ChartDataPoint]
+      # Trendlines.
+      attr_reader :trendlines #: Array[Elements::ChartTrendline]
+      # Error bars.
+      attr_reader :error_bars #: Array[Elements::ChartErrorBars]
+      # Texts of the cells of the categories, by their place, or nil if the file has no copy of them.
       attr_reader :categories_cache #: Array[String?]?
-      # Numbers of the cells of the values, by their place, or nil. A cell with an error has its text, such as "#N/A".
+      # Numbers of the cells of the values, by their place, or nil if the file has no copy of them. A cell with an error has its text, such as "#N/A".
       attr_reader :values_cache #: Array[(Numeric | String)?]?
-      # Texts of the cells with the name, by their place, or nil.
+      # Texts of the cells with the name, by their place, or nil if the file has no copy of them.
       attr_reader :name_cache #: Array[String?]?
-      # Numbers of the cells with the sizes of the bubbles, by their place, or nil.
+      # Numbers of the cells with the sizes of the bubbles, by their place, or nil if the file has no copy of them.
       attr_reader :bubble_sizes_cache #: Array[(Numeric | String)?]?
       # Line, or nil.
       attr_reader :line #: Elements::DrawingLine?
@@ -1770,6 +1775,7 @@ module Xlsxrb
         :frame_title, :frame_macro, :frame_hidden, :frame_no_group, :published, :locks_with_sheet,
         :prints_with_sheet
       )
+      value_lists :series, :pivot_formats, :band_formats, :custom_split
 
       # Type (+:bar+, +:column+, +:line+, +:pie+, +:combo+, ...), or nil.
       attr_reader :type #: (Symbol | String)?
@@ -1779,8 +1785,8 @@ module Xlsxrb
       attr_reader :description #: String?
       # Title, or nil.
       attr_reader :title #: Elements::ChartTitle?
-      # Series, or nil.
-      attr_reader :series #: Array[Elements::ChartSeries]?
+      # Series. A chart that is written without one has an empty series in the file.
+      attr_reader :series #: Array[Elements::ChartSeries]
       # Data labels of the series that have none of their own, or nil.
       attr_reader :data_labels #: Elements::ChartDataLabels?
       # Category axis, or the horizontal axis of a scatter or bubble chart, or nil.
@@ -1811,10 +1817,10 @@ module Xlsxrb
       attr_reader :series_lines #: Elements::ChartLines?
       # Bars between the first and the last series, or nil.
       attr_reader :up_down_bars #: Elements::ChartUpDownBars?
-      # Formats of a chart of a pivot table, or nil.
-      attr_reader :pivot_formats #: Array[Elements::ChartPivotFormat]?
-      # Formats of the bands of a surface chart, or nil.
-      attr_reader :band_formats #: Array[Elements::ChartBandFormat]?
+      # Formats of a chart of a pivot table.
+      attr_reader :pivot_formats #: Array[Elements::ChartPivotFormat]
+      # Formats of the bands of a surface chart.
+      attr_reader :band_formats #: Array[Elements::ChartBandFormat]
       # View of a 3-D chart, or nil.
       attr_reader :view_3d #: Elements::ChartView3D?
       # What a protected sheet protects of the chart, or nil.
@@ -1851,8 +1857,8 @@ module Xlsxrb
       attr_reader :split_type #: (Symbol | String)?
       # Limit for the second part of a pie, or nil.
       attr_reader :split_position #: Float?
-      # 0-based indexes of the points in the second part of a pie, or nil.
-      attr_reader :custom_split #: Array[Integer]?
+      # 0-based indexes of the points in the second part of a pie.
+      attr_reader :custom_split #: Array[Integer]
       # Size of the second part of a pie in percent of the first, or nil.
       attr_reader :second_pie_size #: Integer?
       # Number of the built-in style, or nil.

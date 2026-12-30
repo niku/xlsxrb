@@ -380,7 +380,7 @@ module Xlsxrb
         # : (XmlBuilder xml, untyped part) -> void
         def write_chart_anchor_xml(xml, part)
           name = chart_frame_name(part[:chart])
-          chart = part[:chart].deconstruct_keys(nil)
+          chart = part[:chart].filled_attributes
           rid = "rId#{part[:rid_index]}"
           write_drawing_anchor_xml(xml, :chart, chart) do
             xml.tag("xdr:graphicFrame", { macro: chart[:frame_macro] || "", fPublished: (1 if chart[:published]) }) do
@@ -986,7 +986,7 @@ module Xlsxrb
         # Returns the attributes of a part of a chart by name, with the parts in it as they are, or an empty Hash for nil.
         # : (untyped part) -> ::Hash[::Symbol, untyped]
         def attributes_of(part)
-          part ? part.deconstruct_keys(nil) : XmlBuilder::EMPTY_HASH
+          part ? part.filled_attributes : XmlBuilder::EMPTY_HASH
         end
 
         # Writes the text of a title or of a label. A run has its properties if +font+ or +styled+ is given.

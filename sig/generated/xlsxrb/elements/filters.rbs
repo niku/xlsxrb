@@ -64,7 +64,7 @@ module Xlsxrb
       attr_reader sort_method: (Symbol | String)?
 
       # Sort conditions, in the order they apply.
-      attr_reader conditions: Array[Elements::SortCondition]?
+      attr_reader conditions: Array[Elements::SortCondition]
 
       # @param ref [String, nil] Sorted range reference.
       # @param column_sort [Boolean, nil] Whether the sort orders columns, not rows.
@@ -308,11 +308,11 @@ module Xlsxrb
       # 0-based column index within the autoFilter range.
       attr_reader column_id: Integer?
 
-      # Texts of the cells that are shown, or nil.
-      attr_reader filters: Array[String]?
+      # Texts of the cells that are shown.
+      attr_reader filters: Array[String]
 
-      # Conditions that the cells are compared with, one or two, or nil.
-      attr_reader custom_filters: Array[Elements::CustomFilter]?
+      # Conditions that the cells are compared with, one or two.
+      attr_reader custom_filters: Array[Elements::CustomFilter]
 
       # Filter that follows the date of today or the cells of the column, or nil.
       attr_reader dynamic_filter: Elements::DynamicFilter?
@@ -329,8 +329,8 @@ module Xlsxrb
       # Calendar of the texts and the periods, such as +:gregorian+. A name that is not in the schema is kept as the String a file gave.
       attr_reader calendar_type: (Symbol | String)?
 
-      # Periods whose dates are shown, or nil.
-      attr_reader date_group_items: Array[Elements::DateGroupItem]?
+      # Periods whose dates are shown.
+      attr_reader date_group_items: Array[Elements::DateGroupItem]
 
       # @param column_id [Integer, nil] 0-based index of the column in the range of the filter.
       # @param filters [Array<String, Numeric, Boolean>, nil] Texts of the cells that are shown; kept as Strings.

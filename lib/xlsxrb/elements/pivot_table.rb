@@ -177,15 +177,15 @@ module Xlsxrb
       #: (Array[PivotCacheField] cache_fields) -> Array[Array[untyped]]
       def self.item_records(cache_fields)
         lists = cache_fields.map(&:shared_items)
-        Array.new(lists.compact.map(&:size).max.to_i) do |row|
-          lists.map { |list| list ? list.fetch(row, list.first) : 0 }
+        Array.new(lists.map(&:size).max.to_i) do |row|
+          lists.map { |list| list.empty? ? 0 : list.fetch(row, list.first) }
         end
       end
 
       # Returns a field with an item for each of its values, and with the default subtotal.
       #: (PivotField field, PivotCacheField cache_field) -> PivotField
       def self.with_item_list(field, cache_field)
-        items = cache_field.shared_items.to_a.each_index.map { |index| PivotItem.new(index: index) }
+        items = cache_field.shared_items.each_index.map { |index| PivotItem.new(index: index) }
         field.with(items: field.default_subtotal? ? [*items, PivotItem.new(type: :default)] : items)
       end
 
@@ -263,7 +263,7 @@ module Xlsxrb
       #: (Array[PivotField] fields, untyped cache_fields) -> Array[PivotField]
       def self.listed_fields(fields, cache_fields)
         fields.zip(cache_fields).map do |field, cache_field|
-          field.items || !FIELD_AXES.include?(field.axis) ? field : with_item_list(field, cache_field)
+          !field.items.empty? || !FIELD_AXES.include?(field.axis) ? field : with_item_list(field, cache_field)
         end
       end
 
@@ -463,6 +463,7 @@ module Xlsxrb
         :axis, :data_field, :name, :show_all, :compact, :outline, :subtotal_top, :number_format_id, :sort_type,
         :default_subtotal, :insert_blank_row, :insert_page_break, :include_new_items_in_filter, :items
       )
+      value_lists :items
 
       # Where the field stands (`:row`, `:column`, `:page`, or `:values`), or nil. In a pivot table
       # it follows from the row, column, and page fields of the table.
@@ -473,8 +474,8 @@ module Xlsxrb
       attr_reader :number_format_id #: Integer?
       # How the items are sorted (`:manual`, `:ascending`, or `:descending`), or nil.
       attr_reader :sort_type #: (Symbol | String)?
-      # The items of the field, with its subtotals, or nil.
-      attr_reader :items #: Array[Elements::PivotItem]?
+      # The items of the field, with its subtotals.
+      attr_reader :items #: Array[Elements::PivotItem]
 
       # @param axis [Symbol, String, nil] Where the field stands.
       # @param data_field [Boolean, nil] Whether the field is summarized.
@@ -509,7 +510,7 @@ module Xlsxrb
         @insert_blank_row = PivotParts.flag(insert_blank_row, false)
         @insert_page_break = PivotParts.flag(insert_page_break, false)
         @include_new_items_in_filter = PivotParts.flag(include_new_items_in_filter, false)
-        @items = PivotParts.filled(MetadataRecord.parts(PivotItem, :items, items))
+        @items = MetadataRecord.list(PivotItem, :items, items)
         freeze
       end
 
@@ -626,6 +627,7 @@ module Xlsxrb
       include MetadataRecord
 
       value_attributes :name, :number_format_id, :caption, :formula, :shared_items
+      value_lists :shared_items
 
       # Name of the field, which is the text of its header cell.
       attr_reader :name #: String?
@@ -635,8 +637,8 @@ module Xlsxrb
       attr_reader :caption #: String?
       # Formula of a calculated field, or nil.
       attr_reader :formula #: String?
-      # The different values of the field, which the items of the pivot table stand for, or nil. A date is a Date or a UTC Time.
-      attr_reader :shared_items #: Array[untyped]?
+      # The different values of the field, which the items of the pivot table stand for. A date is a Date or a UTC Time.
+      attr_reader :shared_items #: Array[untyped]
 
       # @param name [String, nil] Name of the field.
       # @param number_format_id [Integer, nil] Number format id of the values; 0 is the general format.
@@ -649,7 +651,7 @@ module Xlsxrb
         @number_format_id = number_format_id || 0
         @caption = caption
         @formula = formula
-        @shared_items = PivotParts.filled(PivotParts.values(:shared_items, shared_items))
+        @shared_items = PivotParts.values(:shared_items, shared_items) || EMPTY_ARRAY
         freeze
       end
     end
@@ -682,7 +684,7 @@ module Xlsxrb
       attr_reader :source_name #: String?
       # The fields of the source, one for each of its columns.
       attr_reader :fields #: Array[Elements::PivotCacheField]
-      # The rows of the source as the cache holds them, each with a value for every field, or nil.
+      # The rows of the source as the cache holds them, each with a value for every field, or nil if it holds none.
       attr_reader :records #: Array[Array[untyped]]?
       # Who refreshed the cache last, or nil.
       attr_reader :refreshed_by #: String?

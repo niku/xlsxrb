@@ -2901,7 +2901,7 @@ class ElementsTest < Test::Unit::TestCase
     paragraph = elements::DrawingParagraph.new(alignment: :center)
     settings = { font: font, paragraph: paragraph, end_paragraph_font: font.with(size: 8), text_body: elements::DrawingTextBody.new(wrap: :none) }
     empty = loaded_object(elements::Shape, name: "n", **settings)
-    assert_equal([{ name: "n" }, true, nil], [empty.to_h, empty.to_h.frozen?, empty.paragraphs])
+    assert_equal([{ name: "n" }, true, []], [empty.to_h, empty.to_h.frozen?, empty.paragraphs])
     assert_equal(settings, empty.instance_variable_get(:@settings))
     assert_true(empty.instance_variable_get(:@settings).frozen?)
     assert_equal({ font: font }, loaded_object(elements::Shape, font: font).instance_variable_get(:@settings))
@@ -2925,8 +2925,13 @@ class ElementsTest < Test::Unit::TestCase
     lone = elements::Shape.new(paragraphs: [{ runs: [{ text: "b", font: { size: 3 } }, { text: "c" }], paragraph: paragraph }])
     assert_equal([{ text: "bc", font: { size: 4.0 }, paragraph: { alignment: :center } }], [lone.with(font: { size: 4 }).to_h])
     assert_equal({ paragraphs: [{ runs: [{ text: "b", font: { size: 3.0 } }, { text: "c" }], paragraph: { alignment: :right } }] }, lone.with(paragraph: { alignment: :right }).to_h)
-    assert_equal([nil, nil], [many.with(text: nil).paragraphs, many.with(paragraphs: nil).paragraphs])
-    assert_equal([[], nil], loaded_object(elements::Shape, paragraphs: []).then { |none| [none.to_h.keys, none.paragraphs] })
+    assert_equal([[], [], []], [many.with(text: nil).paragraphs, many.with(paragraphs: nil).paragraphs, many.with(paragraphs: []).paragraphs])
+    assert_equal([%w[new], %w[new]], [[], nil].map { |none| many.with(paragraphs: none, text: "new").paragraphs.map(&:text) })
+    assert_raise(ArgumentError) { many.with(paragraphs: [{ text: "a" }], text: "new") }
+    one = elements::DrawingTextParagraph.new(text: "a", font: { size: 3 })
+    several = elements::DrawingTextParagraph.new(runs: [{ text: "b" }, { text: "c" }])
+    assert_equal([one, several], elements::Shape.new(paragraphs: [one.deconstruct_keys(nil).compact, several.deconstruct_keys(nil).compact]).paragraphs)
+    assert_equal([[], []], loaded_object(elements::Shape, paragraphs: []).then { |none| [none.to_h.keys, none.paragraphs] })
     assert_equal({ paragraphs: [{ runs: [{ text: "b" }, { text: "c" }] }] }, elements::Shape.new(paragraphs: [{ runs: [{ text: "b" }, { text: "c" }] }]).to_h)
     assert_equal("5", elements::Shape.new(text: 5).text)
     assert_equal([90.0, Float], elements::Shape.new(rotation: 90).then { |shape| [shape.rotation, shape.rotation.class] })
@@ -2943,7 +2948,7 @@ class ElementsTest < Test::Unit::TestCase
       { text: "a" } => { text: "a" }, {} => { text: "" }, { runs: [] } => { text: "" }, { text: "a", runs: [] } => { text: "a" },
       { runs: [{ text: "a", font: font }] } => { text: "a", font: font }, { runs: [{ font: font }] } => { text: "", font: font },
       { runs: [{ text: "a" }, { font: font }] } => { runs: [{ text: "a" }, { text: "", font: font }] }
-    }.each { |attributes, held| assert_equal([held, nil], [given.call(**attributes).to_h, (given.call(**attributes).runs if held.key?(:text))], attributes) }
+    }.each { |attributes, held| assert_equal([held, held.key?(:text)], [given.call(**attributes).to_h, given.call(**attributes).runs.empty?], attributes) }
     [{ text: "a" }, { runs: [{ text: "a" }, { text: "b" }] }].each do |attributes|
       entry = elements::DrawingTextParagraph.new(**attributes)
       assert_same(entry, elements::Shape.paragraph(entry))
@@ -3211,7 +3216,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ type: :filters, values: [], blank: true }, fc.new(column_id: 0, filters: [], blank: true).to_spec)
     assert_equal({ type: :filters, values: [], calendar_type: :japan }, fc.new(column_id: 0, calendar_type: "japan").to_spec)
     assert_equal({ type: :filters, values: [], date_group_items: date_groups }, fc.new(column_id: 0, filters: [], date_group_items: date_groups).to_spec)
-    assert_equal({ type: :filters, values: ["A"], date_group_items: [] }, fc.new(column_id: 0, filters: ["A"], date_group_items: []).to_spec)
+    assert_equal({ type: :filters, values: ["A"] }, fc.new(column_id: 0, filters: ["A"], date_group_items: []).to_spec)
     assert_equal({}, fc.new(column_id: 0).to_spec)
     assert_equal({}, fc.new(column_id: 0, filters: [], custom_filters: [], date_group_items: []).to_spec)
     assert_equal({ hidden_button: true }, fc.new(column_id: 0, hidden_button: true).to_spec)
@@ -5253,7 +5258,7 @@ class ElementsTest < Test::Unit::TestCase
           assert_equal(expected_default, empty_deconstructed[attr], "#{klass}##{attr} default mismatch")
           expected_empty_h[attr] = expected_default
         else
-          assert_nil(empty_deconstructed[attr], "#{klass}##{attr} should default to nil")
+          assert_equal([(klass.const_get(:VALUE_LISTS).include?(attr) ? [] : nil)], [empty_deconstructed[attr]], "#{klass}##{attr} default mismatch")
         end
       end
       assert_equal(expected_empty_h, empty_obj.to_h, "#{klass}.new.to_h mismatch")
@@ -5861,7 +5866,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([red], palette.recent)
     assert_same(red, Xlsxrb::Elements::ColorPalette.new(recent: [red]).recent.first)
     assert_equal({ indexed: ["FF000000"], recent: [{ rgb: "FFFF0000" }] }, palette.to_h)
-    assert_nil(Xlsxrb::Elements::ColorPalette.new.recent)
+    assert_equal([[], []], [Xlsxrb::Elements::ColorPalette.new.indexed, Xlsxrb::Elements::ColorPalette.new.recent])
     assert_raise(ArgumentError.new("recent must be an Array or nil (got 5)")) { Xlsxrb::Elements::ColorPalette.new(recent: 5) } unless defined?(RBS::Test)
     given = Xlsxrb::Elements::Styles.new({ colors: palette })
     assert_equal([palette, { indexed_colors: palette.indexed, recent_colors: [{ rgb: "FFFF0000" }] }], [given.colors, given.to_h])
@@ -5977,7 +5982,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(["Mine", false, true], [style.name, style.pivot?, style.table?])
     assert_equal([element, types::TableStyleElement.new(type: :blank_row)], style.elements)
     assert_equal({ name: "Mine", pivot: false, elements: [element.to_h, { type: :blank_row }] }, style.to_h)
-    assert_equal([true, true, nil], types::TableStyle.new.then { |plain| [plain.pivot?, plain.table?, plain.elements] })
+    assert_equal([true, true, []], types::TableStyle.new.then { |plain| [plain.pivot?, plain.table?, plain.elements] })
     assert_equal([true, false], [types::TableStyle.new(pivot: true).pivot?, types::TableStyle.new(table: false).table?])
     assert_raise(ArgumentError.new("unknown keyword: :dxf for Xlsxrb::Elements::TableStyleElement")) { types::TableStyle.new(elements: [{ dxf: 1 }]) }
 
@@ -5985,7 +5990,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(["Mine", "P", [style, types::TableStyle.new(name: "None")]], [styles.default_table_style, styles.default_pivot_style, styles.styles])
     assert_equal(styles, types::TableStyles.new(**styles.to_h))
     assert_true(Ractor.shareable?(styles))
-    assert_nil(types::TableStyles.new.styles)
+    assert_equal([], types::TableStyles.new.styles)
 
     schema = File.read(File.expand_path("../fixtures/xsd/sml.xsd", __dir__))
     tokens = schema[%r{<xsd:simpleType name="ST_TableStyleType">.*?</xsd:simpleType>}m].scan(/enumeration value="([^"]*)"/).flatten
@@ -6165,7 +6170,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(true, state.deconstruct_keys([:column_sort])[:column_sort])
 
     plain = Xlsxrb::Elements::SortState.new(ref: "A1:B2")
-    assert_nil(plain.conditions)
+    assert_equal([], plain.conditions)
     assert_false(plain.column_sort?)
     assert_false(Xlsxrb::Elements::SortState.new(column_sort: false).column_sort?)
     assert_true(Xlsxrb::Elements::SortState.new(column_sort: 1).column_sort?) unless defined?(RBS::Test)
@@ -6292,7 +6297,7 @@ class ElementsTest < Test::Unit::TestCase
     empty = [elements::ColorScale, elements::DataBar, elements::IconSet, elements::ConditionalFormatThreshold].map(&:new)
     empty.each { |part| assert_equal({}, part.to_h) }
     scale, bar, icons, threshold = empty
-    assert_equal([nil, nil], [scale.thresholds, scale.colors])
+    assert_equal([[], [], [], []], [scale.thresholds, scale.colors, bar.thresholds, icons.thresholds])
     assert_equal([true, true, true, false, true], [bar.show_value?, icons.percent?, icons.show_value?, icons.reverse?, threshold.greater_than_or_equal?])
     assert_equal([true, false, false, true, true], [bar.with(show_value: true).show_value?, icons.with(percent: false).percent?, icons.with(show_value: false).show_value?, icons.with(reverse: true).reverse?, threshold.with(greater_than_or_equal: true).greater_than_or_equal?])
   end
@@ -6555,6 +6560,7 @@ class ElementsTest < Test::Unit::TestCase
       const_set(:PART, :legend)
       const_set(:ALLOWED_KEYWORDS, %i[position].freeze)
       const_set(:VALUE_IVARS, { position: :@position }.freeze)
+      const_set(:VALUE_LISTS, [].freeze)
       attr_reader :position
     end
     assert_match(/unknown keyword: :pos for .*; use :position/, rejection { klass.new(pos: :left) })
@@ -7620,7 +7626,7 @@ class ElementsTest < Test::Unit::TestCase
         assert_instance_of(held.class, read, "#{klass}##{name}")
         assert_equal([name], part.to_h.keys)
         assert_equal(part, klass.new(**part.to_h))
-        assert_nil(klass.new.deconstruct_keys(nil)[name])
+        assert_equal([(klass.const_get(:VALUE_LISTS).include?(name) ? [] : nil)], [klass.new.deconstruct_keys(nil)[name]])
       end
       part = klass.new(**members.transform_values(&:first))
       assert_equal(members.transform_values(&:last), part.deconstruct_keys(nil))
@@ -8889,7 +8895,7 @@ class ElementsTest < Test::Unit::TestCase
   test "Chart takes its series as an Array only" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
-    assert_nil(Xlsxrb::Elements::Chart.new(series: nil).series)
+    assert_equal([], Xlsxrb::Elements::Chart.new(series: nil).series)
     [5, "S!$A$1", [5, { values: "S!$A$1" }]].each do |series|
       assert_equal("chart series: takes a Hash, or an Array of them for more than one series, got #{series.inspect}", rejection { Xlsxrb::Elements::Chart.new(series: series) })
     end
@@ -9061,7 +9067,6 @@ class ElementsTest < Test::Unit::TestCase
       { paragraph: { level: 9 } } => "Invalid Elements::Shape paragraph: { level: }: 9 (expected an Integer from 0 to 8)",
       { text_body: { column_count: 17 } } => "Invalid Elements::Shape text_body: { column_count: }: 17 (expected an Integer from 1 to 16)",
       { adjust_values: [{ formula: "val 1" }] } => "Missing Elements::Shape adjust_values: [{ name: }]",
-      { paragraphs: [] } => "Elements::Shape paragraphs: takes one paragraph or more",
       { paragraphs: [{}], paragraph: {} } => "Elements::Shape takes :paragraphs or :paragraph, not both",
       { line_width: 1 } => "unknown keyword: :line_width for Xlsxrb::Elements::Shape; use line: { width: } in points",
       { head_end: { type: :arrow } } => "unknown keyword: :head_end for Xlsxrb::Elements::Shape; use line: { head_end: }",
@@ -9105,7 +9110,8 @@ class ElementsTest < Test::Unit::TestCase
       assert_nil(shape_class.new(name => nil).text)
     end
     plain = shape_class.new(title: "t")
-    %i[text text_body font paragraph end_paragraph_font paragraphs text_link].each { |name| assert_nil(plain.public_send(name), name) }
+    %i[text text_body font paragraph end_paragraph_font text_link].each { |name| assert_nil(plain.public_send(name), name) }
+    assert_equal([], plain.paragraphs)
   end
 
   test "Shape holds a text of several paragraphs, or of several runs, as its paragraphs" do
@@ -9160,7 +9166,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([Xlsxrb::Elements::DrawingAdjustValue.new(name: "adj", formula: "val 1")], shape.adjust_values)
     assert_equal(%w[adj] + ["val 1"], [shape.adjust_values.first.name, shape.adjust_values.first.formula])
     assert_equal(others.sort, shape.to_h.sort)
-    assert_nil(shape_class.new(adjust_values: []).adjust_values)
+    assert_equal([], shape_class.new(adjust_values: []).adjust_values)
   end
 
   test "Chart, Shape, PivotTable, and ConditionalFormat raise for a keyword they do not have, given to new or with" do
@@ -9552,7 +9558,8 @@ class ElementsTest < Test::Unit::TestCase
       assert_not_equal(legend, without, name.to_s)
       assert_equal(legend.to_h.except(name), without.to_h)
     end
-    assert_not_equal(legend, legend.with(entries: []))
+    assert_equal(legend, legend.with(entries: []))
+    assert_not_equal(legend, legend.with(entries: [{ index: 0, delete: true }]))
     assert_not_equal(legend, legend.with(layout: {}))
     assert_equal([line.new(width: 3), legend.fill], legend.with(line: { width: 3 }).then { |other| [other.line, other.fill] })
     assert_equal([legend.line, fill.new(none: true)], legend.with(fill: { none: true }).then { |other| [other.line, other.fill] })
@@ -9560,7 +9567,7 @@ class ElementsTest < Test::Unit::TestCase
 
     plain = Xlsxrb::Elements::ChartLegend.new
     assert_true(plain.empty?)
-    assert_equal([nil] * 6, [plain.position, plain.entries, plain.layout, plain.line, plain.fill, plain.font])
+    assert_equal([nil, [], nil, nil, nil, nil], [plain.position, plain.entries, plain.layout, plain.line, plain.fill, plain.font])
     assert_equal([false, false], [plain.overlay?, Xlsxrb::Elements::ChartLegend.new(overlay: false).overlay?])
     assert_equal([nil, nil], Xlsxrb::Elements::ChartLegend.new(line: {}, fill: {}).then { |empty| [empty.line, empty.fill] })
     assert_equal("chart legend overlay: takes true or false, got 1", rejection { Xlsxrb::Elements::ChartLegend.new(overlay: 1) }) unless defined?(RBS::Test)

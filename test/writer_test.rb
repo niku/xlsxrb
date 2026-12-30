@@ -2260,7 +2260,7 @@ class WriterTest < Test::Unit::TestCase
     assert_equal([0], pivots[0].row_fields)
     assert_equal([1], pivots[0].column_fields)
     assert_equal(%w[Category Region Amount], pivots[0].field_names)
-    assert_equal([%w[A B C], %w[East West], nil], pivots[0].cache.fields.map(&:shared_items))
+    assert_equal([%w[A B C], %w[East West], []], pivots[0].cache.fields.map(&:shared_items))
   end
 
   test "add_pivot_table with extended attributes (dataCaption, dataOnRows, grandTotals, compact, outline, showHeaders)" do

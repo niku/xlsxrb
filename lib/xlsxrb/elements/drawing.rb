@@ -553,7 +553,7 @@ module Xlsxrb
       attr_reader :width #: Float?
       # Preset dash, such as +:dash+ or +:system_dot+, or nil.
       attr_reader :dash #: (Symbol | String)?
-      # Custom dash: its dashes in their order, or nil for a line that has none.
+      # Custom dash: its dashes in their order, or nil for a line that has the preset dash. An empty list is a custom dash without a dash.
       attr_reader :custom_dash #: Array[Elements::DrawingDashStop]?
       # Cap of the ends of the line (+:round+, +:square+, +:flat+), or nil.
       attr_reader :cap #: (Symbol | String)?
@@ -1606,7 +1606,7 @@ module Xlsxrb
       attr_reader :indent #: Float?
       # Spacing, or nil.
       attr_reader :spacing #: Elements::DrawingSpacing?
-      # Tab stops, or nil.
+      # Tab stops, or nil for those of the style of the text. An empty list is a paragraph without tab stops.
       attr_reader :tab_stops #: Array[Elements::DrawingTabStop]?
       # Bullet, or nil.
       attr_reader :bullet #: Elements::DrawingBullet?
@@ -1737,11 +1737,12 @@ module Xlsxrb
       include MetadataRecord
 
       value_attributes :text, :runs, :font, :paragraph, :end_paragraph_font
+      value_lists :runs
 
       # Text of a paragraph that has one font, or nil for one that has runs, or nil.
       attr_reader :text #: String?
-      # Runs of a paragraph that has several, or nil.
-      attr_reader :runs #: Array[Elements::DrawingTextRun]?
+      # Runs of a paragraph that has several.
+      attr_reader :runs #: Array[Elements::DrawingTextRun]
       # Font of the text, or nil.
       attr_reader :font #: Elements::DrawingFont?
       # Properties of the paragraph, or nil.
@@ -1758,7 +1759,7 @@ module Xlsxrb
       #: (?text: String?, ?runs: Array[untyped]?, ?font: untyped, ?paragraph: untyped, ?end_paragraph_font: untyped) -> void
       def initialize(text: nil, runs: nil, font: nil, paragraph: nil, end_paragraph_font: nil)
         @text = text
-        @runs = MetadataRecord.parts(DrawingTextRun, :runs, runs)
+        @runs = MetadataRecord.list(DrawingTextRun, :runs, runs)
         @font = MetadataRecord.part(DrawingFont, :font, font)
         @paragraph = MetadataRecord.part(DrawingParagraph, :paragraph, paragraph)
         @end_paragraph_font = MetadataRecord.part(DrawingFont, :end_paragraph_font, end_paragraph_font)

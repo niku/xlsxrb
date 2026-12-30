@@ -4500,6 +4500,7 @@ module Xlsxrb
     # @api private
     #: (Hash[Symbol, untyped] opts, String context) -> Hash[Symbol, untyped]
     def self.held_shape_keywords(opts, context)
+      opts = opts.except(:paragraphs) if opts[:paragraphs] == Elements::EMPTY_ARRAY
       check_shape_paragraphs(opts, context)
       nested, others = opts.partition { |key, _value| SHAPE_NESTED_KEYWORDS.key?(key) }.map(&:to_h)
       nested.compact.reduce(others) { |held, (key, value)| held.merge(shape_keyword(key, value, context)) }
@@ -4574,7 +4575,7 @@ module Xlsxrb
     # @api private
     #: (Hash[Symbol, untyped] opts) -> untyped
     def self.shape_text(opts)
-      return opts[:text] if opts[:text] || opts[:paragraphs] || SHAPE_TEXT_KEYWORDS.none? { |key| opts[key] }
+      return opts[:text] if opts[:text] || ![nil, Elements::EMPTY_ARRAY].include?(opts[:paragraphs]) || SHAPE_TEXT_KEYWORDS.none? { |key| opts[key] }
 
       ""
     end
@@ -4734,16 +4735,18 @@ module Xlsxrb
     # Returns +paragraphs:+ of a shape as the writer takes it: one Hash for each paragraph, with
     # its text or its runs, its fonts, and the keys of its +paragraph:+.
     #
-    # @raise [ArgumentError] If there is no paragraph, or a paragraph gives +runs:+ with +text:+ or +font:+.
+    # @raise [ArgumentError] If a paragraph gives +runs:+ with +text:+ or +font:+.
     # @api private
     #: (untyped value, Array[untyped] path, String context) -> Array[Hash[Symbol, untyped]]
     def self.shape_paragraphs(value, path, context)
       label = drawing_label(path, context)
       entries = shape_value(:list, SHAPE_PARAGRAPHS, own_value(value), path, context)
-      raise ArgumentError, "#{label} takes one paragraph or more" if entries.empty?
-      raise ArgumentError, "#{label} takes runs:, or text: and font:, in a paragraph, not both" if entries.any? { |entry| entry.key?(:runs) && (entry.key?(:text) || entry.key?(:font)) }
+      entries.map do |entry|
+        next entry unless entry.key?(:runs) && (entry.key?(:text) || entry.key?(:font))
+        raise ArgumentError, "#{label} takes runs:, or text: and font:, in a paragraph, not both" unless entry[:runs].empty?
 
-      entries
+        entry.except(:runs)
+      end
     end
 
     # Returns +value+, which is a String.
@@ -4971,7 +4974,7 @@ module Xlsxrb
       return {} if line.nil?
       return { no_line: true } if line.none?
 
-      held = ooxml_shape_part(line.deconstruct_keys(nil), SHAPE_LINE)
+      held = ooxml_shape_part(line.filled_attributes, SHAPE_LINE)
       line.color ? held.merge(SHAPE_LINE_COLOR.zip(ooxml_color(line.color)).to_h.compact) : held
     end
 
@@ -4982,7 +4985,7 @@ module Xlsxrb
       return { no_fill: true } if fill.none?
       return SHAPE_FILL_COLOR.zip(ooxml_color(fill.color)).to_h.compact if fill.color
 
-      ooxml_shape_part(fill.deconstruct_keys(nil), SHAPE_FILL)
+      ooxml_shape_part(fill.filled_attributes, SHAPE_FILL)
     end
 
     # Returns a color in three parts, as the writer takes it for the line, the fill, and an effect of a shape: the color,
@@ -5024,7 +5027,7 @@ module Xlsxrb
       when :enum then value.is_a?(Symbol) ? Elements::Enums.to_xml!(argument, value) : value
       when :number then value.is_a?(Numeric) ? Elements::DrawingUnits.to_ooxml(value, argument.fetch(1)) : value
       when :list, :shape_paragraphs then value.map { |item| ooxml_shape_value(:part, argument || SHAPE_PARAGRAPHS, item) }
-      when :part then ooxml_shape_part(value.deconstruct_keys(nil), argument)
+      when :part then ooxml_shape_part(value.is_a?(Hash) ? value : value.filled_attributes, argument)
       when :shape_spacing then ooxml_shape_value(:part, SHAPE_SPACING, value)
       when :shape_bullet then ooxml_shape_value(:part, SHAPE_BULLET, value)
       when :shape_autofit then ooxml_shape_value(:part, SHAPE_AUTOFIT, value)
@@ -5687,7 +5690,7 @@ module Xlsxrb
         cell = cells_of_sheet(text, name)
         placed[:name] = cell if cell.include?("!")
       end
-      placed[:error_bars] = held[:error_bars].map { |bars| error_bars_of_sheet(bars, name) }.freeze if held[:error_bars]
+      placed[:error_bars] = held[:error_bars].map { |bars| error_bars_of_sheet(bars, name) }.freeze
       placed == held.slice(*placed.keys) ? series : Elements::ChartSeries.holding({ **held, **placed })
     end
 
@@ -5719,10 +5722,10 @@ module Xlsxrb
 
       if changes[:series]
         kept = [labels, chart.data_labels].include?(changes.fetch(:data_labels, labels))
-        changes[:series] = unlabeled_series(changes[:series], chart.series) if kept && chart.series
+        changes[:series] = unlabeled_series(changes[:series], chart.series) if kept && !chart.series.empty?
       elsif !changes.key?(:series) && changes.key?(:data_labels)
         # A file repeats the data labels of the chart in each series that has none of its own.
-        changes[:series] = chart.series&.map { |series| series.data_labels == chart.data_labels ? series.with(data_labels: nil) : series }
+        changes[:series] = chart.series.map { |series| series.data_labels == chart.data_labels ? series.with(data_labels: nil) : series }
       end
       changes
     end

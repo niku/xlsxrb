@@ -42,6 +42,7 @@ module Xlsxrb
         :adjust_values, :custom_geometry, :fill, :line, :effects,
         :font, :paragraph, :end_paragraph_font, :paragraphs, :text_body, :text_link, :locks_text, :no_group, :no_rotation
       )
+      value_lists :adjust_values, :paragraphs
 
       # Drawing shape identifier.
       attr_reader :id #: Integer?
@@ -81,8 +82,8 @@ module Xlsxrb
       attr_reader :title #: String?
       # Name of the macro that a click runs, or nil.
       attr_reader :macro #: String?
-      # Values that change the outline of the preset, or nil.
-      attr_reader :adjust_values #: Array[Elements::DrawingAdjustValue]?
+      # Values that change the outline of the preset.
+      attr_reader :adjust_values #: Array[Elements::DrawingAdjustValue]
       # Outline of a freeform shape as a Hash of the element +a:custGeom+, or nil for a shape with a preset.
       attr_reader :custom_geometry #: Hash[Symbol, untyped]?
       # Fill, or nil for a shape that has none of its own.
@@ -99,9 +100,9 @@ module Xlsxrb
       attr_reader :paragraph #: Elements::DrawingParagraph?
       # Font of the end of the paragraph of a text of one paragraph, or nil when it has none.
       attr_reader :end_paragraph_font #: Elements::DrawingFont?
-      # Paragraphs of the text, one for a text given with +text:+, or nil for a shape without a text. A
+      # Paragraphs of the text, one for a text given with +text:+. A shape without a text has none. A
       # paragraph with one run has the text and the font of the run.
-      attr_reader :paragraphs #: Array[Elements::DrawingTextParagraph]?
+      attr_reader :paragraphs #: Array[Elements::DrawingTextParagraph]
       # Properties of the text body, or nil for a shape that has no text or none of them.
       attr_reader :text_body #: Elements::DrawingTextBody?
       # Reference to the cell whose value the shape shows as its text, or nil.
@@ -136,7 +137,7 @@ module Xlsxrb
         @published = published
         @locks_with_sheet = locks_with_sheet
         @prints_with_sheet = prints_with_sheet
-        @adjust_values = MetadataRecord.parts(DrawingAdjustValue, :adjust_values, adjust_values)
+        @adjust_values = MetadataRecord.list(DrawingAdjustValue, :adjust_values, adjust_values)
         # A new preset takes the place of the outline that was read.
         @custom_geometry = (custom_geometry unless preset)
         @fill = MetadataRecord.part(DrawingFill, :fill, fill)
@@ -147,10 +148,11 @@ module Xlsxrb
         @no_group = no_group
         @no_rotation = no_rotation
         @text_body = MetadataRecord.part(DrawingTextBody, :text_body, text_body)
+        paragraphs = nil if paragraphs == EMPTY_ARRAY
         hold_text(paragraphs || (text && [{ text: text.to_s, font: font, paragraph: paragraph, end_paragraph_font: end_paragraph_font }]))
         # A file can have the settings of a text that is not there. They are those of a text that is given later.
-        @settings = { font: font, paragraph: paragraph, end_paragraph_font: end_paragraph_font, text_body: @text_body }.compact.freeze unless @paragraphs
-        @text_body = nil unless @paragraphs
+        @settings = { font: font, paragraph: paragraph, end_paragraph_font: end_paragraph_font, text_body: @text_body }.compact.freeze if @paragraphs.empty?
+        @text_body = nil if @paragraphs.empty?
         freeze
       end
 
@@ -171,7 +173,7 @@ module Xlsxrb
       # @return [Hash{Symbol => Object}]
       #: () -> Hash[Symbol, untyped]
       def to_ooxml
-        DslHelpers.ooxml_shape(deconstruct_keys(nil))
+        DslHelpers.ooxml_shape(filled_attributes)
       end
 
       # Returns a paragraph as a file gives it: one with a single run has the text and the font of the
@@ -181,8 +183,8 @@ module Xlsxrb
       #: (Elements::DrawingTextParagraph entry) -> Elements::DrawingTextParagraph
       def self.paragraph(entry)
         runs = entry.runs
-        return entry if entry.text && runs.nil?
-        return entry.with(runs: nil, text: entry.text || "") if runs.nil? || runs.empty?
+        return entry if entry.text && runs.empty?
+        return entry.with(runs: nil, text: entry.text || "") if runs.empty?
         return entry.with(runs: nil, text: runs.first.text || "", font: runs.first.font) if runs.one?
 
         if runs.all?(&:text)
@@ -306,10 +308,9 @@ module Xlsxrb
       # Holds the paragraphs of the text, and what they say in the attributes of a text.
       #: (untyped given) -> void
       def hold_text(given)
-        entries = MetadataRecord.parts(DrawingTextParagraph, :paragraphs, given)&.map { |entry| Shape.paragraph(entry) }
-        @paragraphs = entries unless entries.nil? || entries.empty?
-        @text = @paragraphs&.map { |entry| entry.text || entry.runs.map(&:text).join }&.join("\n")
-        only = @paragraphs&.one? ? @paragraphs.first : nil
+        @paragraphs = MetadataRecord.list(DrawingTextParagraph, :paragraphs, given).map { |entry| Shape.paragraph(entry) }
+        @text = @paragraphs.map { |entry| entry.text || entry.runs.map(&:text).join }.join("\n") unless @paragraphs.empty?
+        only = @paragraphs.one? ? @paragraphs.first : nil
         @font = only&.font
         @paragraph = only&.paragraph
         @end_paragraph_font = only&.end_paragraph_font
@@ -318,17 +319,21 @@ module Xlsxrb
       # Returns whether the attributes of a text of one paragraph say all of the text.
       #: () -> bool
       def plain_text?
-        (@paragraphs || EMPTY_ARRAY).one? { |entry| entry.runs.nil? } && @paragraphs.one?
+        @paragraphs.one? && @paragraphs.first.runs.empty?
       end
 
       # Returns the attributes of the text after +changes+. A new text has the font and the settings
       # that the paragraphs had, those of a later one before those of an earlier one.
       #: (Hash[Symbol, untyped] changes) -> Hash[Symbol, untyped]
       def changed_text(changes)
-        return TEXT_KEYWORDS.to_h { |name| [name, nil] } if changes.key?(:paragraphs)
-
         given = changes.slice(*TEXT_KEYWORDS)
-        if @paragraphs.nil?
+        if changes.key?(:paragraphs)
+          # No paragraphs with a new text are the new text, as in a shape that is made with both.
+          given = EMPTY_HASH unless [nil, EMPTY_ARRAY].include?(changes[:paragraphs])
+          return { **TEXT_KEYWORDS.to_h { |name| [name, nil] }, **given }
+        end
+
+        if @paragraphs.empty?
           text = "" unless given.compact.empty? && changes[:text_body].nil?
           { **@settings, text: text, **given, **changes.slice(:text_body) }
         elsif given.key?(:text) || (given.key?(:font) && @paragraphs.one?)
@@ -342,7 +347,7 @@ module Xlsxrb
       #: () -> Hash[Symbol, untyped]
       def settings_of_text
         properties = @paragraphs.filter_map { |entry| entry.paragraph&.deconstruct_keys(nil)&.compact }.reduce(:merge)
-        fonts = @paragraphs.filter_map { |entry| entry.font || entry.runs&.filter_map(&:font)&.last }
+        fonts = @paragraphs.filter_map { |entry| entry.font || entry.runs.filter_map(&:font).last }
         { font: fonts.last, paragraph: properties, end_paragraph_font: @paragraphs.filter_map(&:end_paragraph_font).last }
       end
     end

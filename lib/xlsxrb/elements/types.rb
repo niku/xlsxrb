@@ -410,6 +410,9 @@ module Xlsxrb
       REMOVED_KEYWORDS = EMPTY_HASH # :nodoc:
       # Default for classes that declare no attribute types; see {AttributeTypes}.
       ATTRIBUTE_TYPES = EMPTY_HASH # :nodoc:
+      # Default for classes without a list that can be left out; see {ClassMethods#value_lists}.
+      VALUE_LISTS = EMPTY_ARRAY
+      private_constant :VALUE_LISTS
 
       # Class-level helper defining the immutable attribute layout of a value object.
       #
@@ -431,6 +434,17 @@ module Xlsxrb
           private_constant :ALLOWED_KEYWORDS
           const_set(:OPEN_KEYWORDS, open_keywords ? true : false)
           private_constant :OPEN_KEYWORDS
+        end
+
+        # Declares the attributes that are lists and can be left out. Such an attribute is +[]+ for nothing,
+        # given as nil or as +[]+, and {MetadataRecord#to_h} leaves it out then.
+        #
+        # @param names [Array<Symbol>] Attributes that {#value_attributes} declares.
+        # @return [void]
+        #: (*Symbol names) -> void
+        def value_lists(*names)
+          const_set(:VALUE_LISTS, names.freeze)
+          private_constant :VALUE_LISTS
         end
       end
 

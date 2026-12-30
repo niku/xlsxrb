@@ -1819,6 +1819,36 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_true(Ractor.shareable?(Xlsxrb.build { |w| w.sheet("S") { |s| s.row(["literal", 1, Date.new(2026, 1, 2)]) } }))
   end
 
+  # ADR 0062, rules 1 to 3: which readers of an element can return nil for a list, because a file says something with it.
+  LISTS_THAT_CAN_BE_NIL = {
+    "ChartSeries" => %w[bubble_sizes_cache categories_cache name_cache values_cache],
+    "DrawingLine" => %w[custom_dash], "DrawingParagraph" => %w[tab_stops], "PivotCache" => %w[records], "PivotTable" => %w[field_names]
+  }.freeze
+
+  def test_adr_0062_a_list_with_nothing_in_it_is_an_empty_array
+    readers = Dir[File.join(SIG_DIR, "xlsxrb/elements/*.rbs")].flat_map do |path|
+      File.read(path, encoding: Encoding::UTF_8).split(/^ {4}class /).drop(1).flat_map do |body|
+        # Not a method that takes something, or that is not public.
+        body.scan(/^((?: *#.*\n)*) *(?:attr_reader (\w+):|def (\w+): \(\) ->) \(?Array\[.*\]\)?\?$/).reject { |comment, *| comment.include?("@api private") }.map { |_comment, *names| [body[/\A\w+/], names.compact.first] }
+      end
+    end
+    assert_equal(LISTS_THAT_CAN_BE_NIL, readers.group_by(&:first).transform_values { |found| found.map(&:last).sort })
+
+    elements = Xlsxrb::Elements
+    classes = elements.constants.map { |name| elements.const_get(name) }.select { |klass| klass.is_a?(Class) && klass.include?(elements::MetadataRecord) && !klass.const_get(:VALUE_LISTS).empty? }
+    assert_equal(18, classes.size)
+    classes.each do |klass|
+      plain = klass.new
+      klass.const_get(:VALUE_LISTS).each do |name|
+        given = klass.new(name => [])
+        assert_equal([[], [], []], [plain, given, klass.new(name => nil)].map { |made| made.public_send(name) }, "#{klass}##{name}")
+        assert_true(Ractor.shareable?(given.public_send(name)))
+        assert_equal([plain, plain, plain.hash], [given, plain.with(name => []), given.hash], "#{klass}##{name}")
+        assert_equal([plain.to_h, false, []], [given.to_h, given.to_h.key?(name), given.deconstruct_keys([name])[name]], "#{klass}##{name}")
+      end
+    end
+  end
+
   def test_adr_0015_streaming_handles_stay_mutable_and_return_frozen_values
     bytes = Xlsxrb.write(&KitchenSinkWorkbook.build_dsl(large_rows: 12))
     sheets = 0
@@ -2018,7 +2048,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     when Xlsxrb::Elements::ValueObject
       value.class.const_get(:VALUE_IVARS).each do |name, ivar|
         attribute = value.instance_variable_get(ivar)
-        next if attribute.nil?
+        next if attribute.nil? || (attribute == [] && value.class.const_get(:VALUE_LISTS).include?(name))
 
         held[value.class] |= [name]
         collect_held_attributes(attribute, held)

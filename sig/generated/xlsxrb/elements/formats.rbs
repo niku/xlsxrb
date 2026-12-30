@@ -42,8 +42,8 @@ module Xlsxrb
       # Name of the style, or nil.
       attr_reader name: String?
 
-      # Formats of the parts of a table, or nil.
-      attr_reader elements: Array[Elements::TableStyleElement]?
+      # Formats of the parts of a table.
+      attr_reader elements: Array[Elements::TableStyleElement]
 
       # @param name [String, nil] Name of the style.
       # @param pivot [Boolean, nil] Whether pivot tables can have the style.
@@ -79,8 +79,8 @@ module Xlsxrb
       # Default PivotTable style name.
       attr_reader default_pivot_style: String?
 
-      # Styles that the workbook defines, or nil.
-      attr_reader styles: Array[Elements::TableStyle]?
+      # Styles that the workbook defines.
+      attr_reader styles: Array[Elements::TableStyle]
 
       # @param default_table_style [String, nil] Name of the style of a new table.
       # @param default_pivot_style [String, nil] Name of the style of a new pivot table.
@@ -99,7 +99,7 @@ module Xlsxrb
       REMOVED_KEYWORDS: untyped
 
       # Indexed RGB hex color entries.
-      attr_reader indexed: Array[String]?
+      attr_reader indexed: Array[String]
 
       # @param indexed [Array<String>, nil] Indexed RGB hex color entries.
       # @param recent [Array<Elements::Color, Hash>, nil] Most recently used colors.
@@ -107,8 +107,8 @@ module Xlsxrb
       # : (?indexed: Array[String]?, ?recent: Array[Elements::Color | Hash[Symbol, untyped]]?) -> void
       def initialize: (?indexed: Array[String]?, ?recent: Array[Elements::Color | Hash[Symbol, untyped]]?) -> void
 
-      # Returns the most recently used colors (<mruColors>), or nil.
-      attr_reader recent: Array[Elements::Color]?
+      # Returns the most recently used colors (<mruColors>).
+      attr_reader recent: Array[Elements::Color]
     end
 
     # Font definition: a font of the stylesheet (<font>), or the font of a rich text run (<rPr>).

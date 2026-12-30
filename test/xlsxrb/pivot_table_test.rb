@@ -124,12 +124,12 @@ class PivotTableTest < Test::Unit::TestCase
     table = E::PivotTable.new(cache: { source_ref: "A1:C9", fields: [{ caption: "A" }, {}, {}] }, row_fields: [0], items: { 0 => %w[x y z], 2 => [1], 1 => nil })
     assert_equal([{ caption: "A", shared_items: %w[x y z] }, {}, { shared_items: [1] }], table.cache.fields.map { |field| field.to_h.except(:number_format_id) })
     assert_equal([["x", 0, 1], ["y", 0, 1], ["z", 0, 1]], table.cache.records)
-    assert_equal([[0, 1, 2, nil], nil, [0, nil]], table.fields.map { |field| field.items&.map(&:index) })
+    assert_equal([[0, 1, 2, nil], [], [0, nil]], table.fields.map { |field| field.items.map(&:index) })
     assert_equal(%i[default default], [table.fields[0].items.last.type, table.fields[2].items.last.type])
     assert_nil(E::PivotTable.new(source_ref: "A1:B2", items: { 0 => [] }).cache.records)
     held = E::PivotTable.new(cache: { source_ref: "A1:B2", fields: [{}, { shared_items: %w[p q] }] }, items: { 0 => [1] })
     assert_equal([[[1], %w[p q]], [[1, "p"], [1, "q"]]], [held.cache.fields.map(&:shared_items), held.cache.records])
-    assert_equal([nil, nil], E::PivotTable.new(source_ref: "A1:B2", items: {}).fields.map(&:items))
+    assert_equal([[], []], E::PivotTable.new(source_ref: "A1:B2", items: {}).fields.map(&:items))
     # The number of fields is that of the names, of the source, or of the fields that are used.
     counts = [{ field_names: %w[a b], source_ref: "A1:C9" }, { source_ref: "A1:C9" }, { row_fields: [4] }, { column_fields: [3] }, { page_fields: [5] }, { data_fields: [6] }, { row_fields: [-2, 1] }, { page_fields: [{}], row_fields: [0] }]
     assert_equal([2, 3, 5, 4, 6, 7, 2, 1], counts.map { |given| E::PivotTable.new(items: {}, **given).fields.size })
@@ -159,7 +159,7 @@ class PivotTableTest < Test::Unit::TestCase
 
   test "a field on an axis has items, and another one has none" do
     fields = pivot(column_fields: [1], page_fields: [3], fields: [{ items: [{ index: 4 }] }, { default_subtotal: false }, { axis: :values }]).fields
-    assert_equal([[{ index: 4 }], nil, nil, [{ type: :default }]], fields.map { |field| field.items&.map(&:to_h) })
+    assert_equal([[{ index: 4 }], [], [], [{ type: :default }]], fields.map { |field| field.items.map(&:to_h) })
     assert_equal([[{ index: 0 }, { index: 1 }, { type: :default }]], pivot(cache: { fields: [{ shared_items: [1, 2] }] }).fields.first(1).map { |field| field.items.map(&:to_h) })
   end
 
@@ -183,9 +183,9 @@ class PivotTableTest < Test::Unit::TestCase
     assert_same(table, table.with)
     moved = table.with(row_fields: ["Quarter"], column_fields: ["Region"])
     assert_equal([[1], [0], %i[column row] + [nil, nil]], [moved.row_fields, moved.column_fields, moved.fields.map(&:axis)])
-    assert_equal([[0, 1, nil], [nil], nil, nil], moved.fields.map { |field| field.items&.map(&:index) })
+    assert_equal([[0, 1, nil], [nil], [], []], moved.fields.map { |field| field.items.map(&:index) })
     # A field that leaves its axis keeps its values, and loses a default subtotal that stands alone.
-    assert_equal([[0, 1, nil], nil, nil, nil], moved.with(row_fields: []).fields.map { |field| field.items&.map(&:index) })
+    assert_equal([[0, 1, nil], [], [], []], moved.with(row_fields: []).fields.map { |field| field.items.map(&:index) })
     assert_equal(table, moved.with(row_fields: [0], column_fields: []))
     assert_equal("Max of Sales", table.with(data_fields: [{ field: "Sales", subtotal: :max }]).data_caption)
     assert_equal("C", table.with(data_caption: "C").with(data_fields: [1]).data_caption)
@@ -209,7 +209,7 @@ class PivotTableTest < Test::Unit::TestCase
     unlisted = E::PivotTable.new(cache: { source_ref: "A1:A2", fields: [{ name: "a", shared_items: [1] }] }, row_fields: [0], fields: [{ items: [{ type: :default }] }])
     assert_equal([{ type: :default }], unlisted.with(tag: "t").fields[0].items.map(&:to_h))
     moved = table.with(row_fields: [1], page_fields: [])
-    assert_equal([:descending, nil, nil], [moved.fields[0].sort_type, moved.fields[0].items, moved.fields[3].items])
+    assert_equal([:descending, [], []], [moved.fields[0].sort_type, moved.fields[0].items, moved.fields[3].items])
     assert_equal([{ index: 0 }], moved.fields[1].items.map(&:to_h))
     assert_equal([[7, 8], [1, 1], [1, 1], [1, 1]], [{ tag: "t" }, { page_wrap: 2 }, { page_over_then_down: true }, { page_fields: [1] }].map { |change| table.with(**change).then { |held| [held.row_page_count, held.column_page_count] } })
   end
@@ -314,7 +314,7 @@ class PivotTableTest < Test::Unit::TestCase
     assert_equal([Integer, Float, Date, Time, Time, Date], values.values_at(2, 4, 8, 9, 10, 11).map(&:class))
     assert_equal([values], E::PivotCache.new(records: [given]).records)
     assert_true(Ractor.shareable?(values))
-    assert_equal([[nil, nil], [[]]], [[E::PivotCacheField.new(shared_items: []).shared_items, E::PivotCache.new(records: []).records], E::PivotCache.new(records: [nil]).records])
+    assert_equal([[[], nil], [[]]], [[E::PivotCacheField.new(shared_items: []).shared_items, E::PivotCache.new(records: []).records], E::PivotCache.new(records: [nil]).records])
   end
 
   test "the pivot table of a sheet is made of its keywords, or is a loaded one" do

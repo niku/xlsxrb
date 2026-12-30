@@ -97,7 +97,7 @@ module Xlsxrb
         # : (XmlBuilder xml, Elements::PivotField field) -> void
         def write_pivot_field_xml(xml, field)
           held = field.to_h
-          items = field.items || []
+          items = field.items
           subtotals = items.filter_map { |item| PIVOT_SUBTOTALS[item.type] }.to_h { |name| [name, 1] }
           attributes = {
             name: field.name,
@@ -162,7 +162,7 @@ module Xlsxrb
         # its records have.
         # : (XmlBuilder xml, Array[untyped]? items, Array[untyped] records) -> void
         def write_shared_items_xml(xml, items, records)
-          return xml.empty_tag("sharedItems", records.all?(0) ? {} : shared_items_attributes(records)) unless items
+          return xml.empty_tag("sharedItems", records.all?(0) ? {} : shared_items_attributes(records)) if items.empty?
 
           xml.tag("sharedItems", { **shared_items_attributes(items), count: items.size }) { items.each { |value| write_pivot_value_xml(xml, value) } }
         end
@@ -205,7 +205,7 @@ module Xlsxrb
         # : (Elements::PivotTable pivot_table) -> String
         def generate_pivot_cache_records_xml(pivot_table)
           records = pivot_table.cache.records || []
-          places = pivot_table.cache.fields.map { |field| (field.shared_items || []).each_with_index.reverse_each.to_h }
+          places = pivot_table.cache.fields.map { |field| field.shared_items.each_with_index.reverse_each.to_h }
           XmlBuilder.build(declaration: :plain) do |xml|
             next xml.empty_tag("pivotCacheRecords", { xmlns: SSML_NS, count: 0 }) if records.empty?
 

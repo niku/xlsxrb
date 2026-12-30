@@ -51,11 +51,11 @@ module Xlsxrb
 
       include PartKeywords
 
-      # Thresholds in the order of their colors, or nil when they were not given.
-      attr_reader thresholds: Array[Elements::ConditionalFormatThreshold]?
+      # Thresholds in the order of their colors.
+      attr_reader thresholds: Array[Elements::ConditionalFormatThreshold]
 
-      # Colors in the order of their thresholds, or nil when they were not given.
-      attr_reader colors: Array[Elements::Color]?
+      # Colors in the order of their thresholds.
+      attr_reader colors: Array[Elements::Color]
 
       # @param thresholds [Array<Elements::ConditionalFormatThreshold, Hash>, nil] Thresholds, two or three.
       # @param colors [Array<Elements::Color, Hash, String, Symbol>, nil] Colors, one for each threshold.
@@ -78,8 +78,8 @@ module Xlsxrb
 
       include PartKeywords
 
-      # Thresholds of the shortest and the longest bar, or nil when they were not given.
-      attr_reader thresholds: Array[Elements::ConditionalFormatThreshold]?
+      # Thresholds of the shortest and the longest bar.
+      attr_reader thresholds: Array[Elements::ConditionalFormatThreshold]
 
       # Color of the bars, or nil when it was not given.
       attr_reader color: Elements::Color?
@@ -124,8 +124,8 @@ module Xlsxrb
       # Icons, such as +:three_arrows+. A name that is not in the schema is kept as the String a file gave.
       attr_reader icon_style: (Symbol | String)?
 
-      # Thresholds, one for each icon, or nil when they were not given.
-      attr_reader thresholds: Array[Elements::ConditionalFormatThreshold]?
+      # Thresholds, one for each icon.
+      attr_reader thresholds: Array[Elements::ConditionalFormatThreshold]
 
       # @param icon_style [Symbol, String, nil] Icons, by the names that {#icon_style} has.
       # @param thresholds [Array<Elements::ConditionalFormatThreshold, Hash>, nil] Thresholds, one for each icon.
@@ -190,7 +190,7 @@ module Xlsxrb
       attr_reader operator: (Symbol | String)?
 
       # Rule formula expressions.
-      attr_reader formulas: Array[String]?
+      attr_reader formulas: Array[String]
 
       # Target text substring.
       attr_reader text: String?

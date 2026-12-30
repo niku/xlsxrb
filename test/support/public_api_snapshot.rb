@@ -102,22 +102,22 @@ module Xlsxrb
       end
 
       # Returns every key that to_h of a value object can have. to_h leaves out the attributes that are
-      # nil, so it is asked of an object that has a value for each.
+      # nil and the lists that have nothing in them, so it is asked of an object that has a value for each.
       def to_h_keys(klass)
         # The entries of the styles are those of the file.
         return klass.const_get(:ENTRIES).map(&:name).sort if klass == Elements::Styles
 
-        forms = [{}]
         # A shape has either its text or its paragraphs.
-        forms << { "@paragraphs": [Elements::DrawingTextParagraph.new] } if klass == Elements::Shape
+        forms = klass == Elements::Shape ? [[], [{}]].map { |runs| { "@paragraphs": [Elements::DrawingTextParagraph.new(runs: runs)] } } : [{}]
         forms.flat_map { |form| filled(klass, form).to_h.keys.map(&:name) }.uniq.sort
       end
 
-      # Returns an instance with an empty Hash for each attribute, which stands for a part and for a list alike.
+      # Returns an instance with an empty Hash for each attribute, which stands for a part and for a list alike, and
+      # in a list for one that is left out when it is empty.
       def filled(klass, form)
         object = klass.allocate
-        attributes = klass.const_defined?(:VALUE_IVARS) ? klass.const_get(:VALUE_IVARS).values : []
-        attributes.each { |name| object.instance_variable_set(name, form.fetch(name, {})) }
+        attributes, lists = klass.const_defined?(:VALUE_IVARS) ? [klass.const_get(:VALUE_IVARS), (klass.const_get(:VALUE_LISTS) if klass.include?(Elements::ValueObject))] : [{}, nil]
+        attributes.each { |name, ivar| object.instance_variable_set(ivar, form.fetch(ivar) { lists&.include?(name) ? [{}] : {} }) }
         object
       end
 

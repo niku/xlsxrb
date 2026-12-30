@@ -2251,7 +2251,7 @@
     "Xlsxrb::Elements::AppProperties#heading_pairs": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[untyped]?"
+        "Array[untyped]"
       ],
       "deprecated": false
     },
@@ -2300,7 +2300,7 @@
     "Xlsxrb::Elements::AppProperties#titles_of_parts": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[untyped]?"
+        "Array[untyped]"
       ],
       "deprecated": false
     },
@@ -2972,7 +2972,7 @@
     "Xlsxrb::Elements::Chart#band_formats": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Elements::ChartBandFormat]?"
+        "Array[Elements::ChartBandFormat]"
       ],
       "deprecated": false
     },
@@ -3021,7 +3021,7 @@
     "Xlsxrb::Elements::Chart#custom_split": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Integer]?"
+        "Array[Integer]"
       ],
       "deprecated": false
     },
@@ -3224,7 +3224,7 @@
     "Xlsxrb::Elements::Chart#pivot_formats": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Elements::ChartPivotFormat]?"
+        "Array[Elements::ChartPivotFormat]"
       ],
       "deprecated": false
     },
@@ -3308,7 +3308,7 @@
     "Xlsxrb::Elements::Chart#series": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Elements::ChartSeries]?"
+        "Array[Elements::ChartSeries]"
       ],
       "deprecated": false
     },
@@ -3854,7 +3854,7 @@
     "Xlsxrb::Elements::ChartDataLabels#labels": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Elements::ChartDataLabel]?"
+        "Array[Elements::ChartDataLabel]"
       ],
       "deprecated": false
     },
@@ -4211,7 +4211,7 @@
     "Xlsxrb::Elements::ChartLegend#entries": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Elements::ChartLegendEntry]?"
+        "Array[Elements::ChartLegendEntry]"
       ],
       "deprecated": false
     },
@@ -4484,14 +4484,14 @@
     "Xlsxrb::Elements::ChartSeries#data_points": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Elements::ChartDataPoint]?"
+        "Array[Elements::ChartDataPoint]"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::ChartSeries#error_bars": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Elements::ChartErrorBars]?"
+        "Array[Elements::ChartErrorBars]"
       ],
       "deprecated": false
     },
@@ -4582,7 +4582,7 @@
     "Xlsxrb::Elements::ChartSeries#trendlines": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Elements::ChartTrendline]?"
+        "Array[Elements::ChartTrendline]"
       ],
       "deprecated": false
     },
@@ -4946,28 +4946,28 @@
     "Xlsxrb::Elements::ColorPalette#indexed": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[String]?"
+        "Array[String]"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::ColorPalette#recent": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Elements::Color]?"
+        "Array[Elements::Color]"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::ColorScale#colors": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Elements::Color]?"
+        "Array[Elements::Color]"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::ColorScale#thresholds": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Elements::ConditionalFormatThreshold]?"
+        "Array[Elements::ConditionalFormatThreshold]"
       ],
       "deprecated": false
     },
@@ -5240,7 +5240,7 @@
     "Xlsxrb::Elements::ConditionalFormat#formulas": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[String]?"
+        "Array[String]"
       ],
       "deprecated": false
     },
@@ -5576,7 +5576,7 @@
     "Xlsxrb::Elements::DataBar#thresholds": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Elements::ConditionalFormatThreshold]?"
+        "Array[Elements::ConditionalFormatThreshold]"
       ],
       "deprecated": false
     },
@@ -6976,7 +6976,7 @@
     "Xlsxrb::Elements::DrawingTextParagraph#runs": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Elements::DrawingTextRun]?"
+        "Array[Elements::DrawingTextRun]"
       ],
       "deprecated": false
     },
@@ -7137,7 +7137,7 @@
     "Xlsxrb::Elements::FilterColumn#custom_filters": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Elements::CustomFilter]?"
+        "Array[Elements::CustomFilter]"
       ],
       "deprecated": false
     },
@@ -7151,7 +7151,7 @@
     "Xlsxrb::Elements::FilterColumn#date_group_items": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Elements::DateGroupItem]?"
+        "Array[Elements::DateGroupItem]"
       ],
       "deprecated": false
     },
@@ -7165,7 +7165,7 @@
     "Xlsxrb::Elements::FilterColumn#filters": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[String]?"
+        "Array[String]"
       ],
       "deprecated": false
     },
@@ -7753,7 +7753,7 @@
     "Xlsxrb::Elements::IconSet#thresholds": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Elements::ConditionalFormatThreshold]?"
+        "Array[Elements::ConditionalFormatThreshold]"
       ],
       "deprecated": false
     },
@@ -8502,7 +8502,7 @@
     "Xlsxrb::Elements::PivotCacheField#shared_items": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[untyped]?"
+        "Array[untyped]"
       ],
       "deprecated": false
     },
@@ -8607,7 +8607,7 @@
     "Xlsxrb::Elements::PivotField#items": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Elements::PivotItem]?"
+        "Array[Elements::PivotItem]"
       ],
       "deprecated": false
     },
@@ -9592,7 +9592,7 @@
     "Xlsxrb::Elements::Shape#adjust_values": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Elements::DrawingAdjustValue]?"
+        "Array[Elements::DrawingAdjustValue]"
       ],
       "deprecated": false
     },
@@ -9753,7 +9753,7 @@
     "Xlsxrb::Elements::Shape#paragraphs": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Elements::DrawingTextParagraph]?"
+        "Array[Elements::DrawingTextParagraph]"
       ],
       "deprecated": false
     },
@@ -10390,7 +10390,7 @@
     "Xlsxrb::Elements::SortState#conditions": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Elements::SortCondition]?"
+        "Array[Elements::SortCondition]"
       ],
       "deprecated": false
     },
@@ -11160,7 +11160,7 @@
     "Xlsxrb::Elements::TableStyle#elements": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Elements::TableStyleElement]?"
+        "Array[Elements::TableStyleElement]"
       ],
       "deprecated": false
     },
@@ -11258,7 +11258,7 @@
     "Xlsxrb::Elements::TableStyles#styles": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Elements::TableStyle]?"
+        "Array[Elements::TableStyle]"
       ],
       "deprecated": false
     },

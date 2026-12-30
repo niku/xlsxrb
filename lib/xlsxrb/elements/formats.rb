@@ -47,11 +47,12 @@ module Xlsxrb
       include MetadataRecord
 
       value_attributes :name, :pivot, :table, :elements
+      value_lists :elements
 
       # Name of the style, or nil.
       attr_reader :name #: String?
-      # Formats of the parts of a table, or nil.
-      attr_reader :elements #: Array[Elements::TableStyleElement]?
+      # Formats of the parts of a table.
+      attr_reader :elements #: Array[Elements::TableStyleElement]
 
       # @param name [String, nil] Name of the style.
       # @param pivot [Boolean, nil] Whether pivot tables can have the style.
@@ -63,7 +64,7 @@ module Xlsxrb
         @name = name
         @pivot = pivot
         @table = table
-        @elements = MetadataRecord.parts(TableStyleElement, :elements, elements)
+        @elements = MetadataRecord.list(TableStyleElement, :elements, elements)
         freeze
       end
 
@@ -92,13 +93,14 @@ module Xlsxrb
       include MetadataRecord
 
       value_attributes :default_table_style, :default_pivot_style, :styles
+      value_lists :styles
 
       # Default table style name.
       attr_reader :default_table_style #: String?
       # Default PivotTable style name.
       attr_reader :default_pivot_style #: String?
-      # Styles that the workbook defines, or nil.
-      attr_reader :styles #: Array[Elements::TableStyle]?
+      # Styles that the workbook defines.
+      attr_reader :styles #: Array[Elements::TableStyle]
 
       # @param default_table_style [String, nil] Name of the style of a new table.
       # @param default_pivot_style [String, nil] Name of the style of a new pivot table.
@@ -108,7 +110,7 @@ module Xlsxrb
       def initialize(default_table_style: nil, default_pivot_style: nil, styles: nil)
         @default_table_style = default_table_style
         @default_pivot_style = default_pivot_style
-        @styles = MetadataRecord.parts(TableStyle, :styles, styles)
+        @styles = MetadataRecord.list(TableStyle, :styles, styles)
         freeze
       end
     end
@@ -122,22 +124,23 @@ module Xlsxrb
       REMOVED_KEYWORDS = { mru: "use :recent" }.freeze # :nodoc:
 
       value_attributes :indexed, :recent
+      value_lists :indexed, :recent
 
       # Indexed RGB hex color entries.
-      attr_reader :indexed #: Array[String]?
+      attr_reader :indexed #: Array[String]
 
       # @param indexed [Array<String>, nil] Indexed RGB hex color entries.
       # @param recent [Array<Elements::Color, Hash>, nil] Most recently used colors.
       # @raise [ArgumentError] If +recent+ is not an Array of these.
       #: (?indexed: Array[String]?, ?recent: Array[Elements::Color | Hash[Symbol, untyped]]?) -> void
       def initialize(indexed: nil, recent: nil)
-        @indexed = indexed
-        @recent = MetadataRecord.parts(Color, :recent, recent)
+        @indexed = indexed || EMPTY_ARRAY
+        @recent = MetadataRecord.list(Color, :recent, recent)
         freeze
       end
 
-      # Returns the most recently used colors (<mruColors>), or nil.
-      attr_reader :recent #: Array[Elements::Color]?
+      # Returns the most recently used colors (<mruColors>).
+      attr_reader :recent #: Array[Elements::Color]
     end
 
     # Font definition: a font of the stylesheet (<font>), or the font of a rich text run (<rPr>).

@@ -1094,8 +1094,8 @@ module Xlsxrb
           index == place ? changed.with(name: name) : changed
         end
         changes = { sheets: new_sheets, defined_names: Ooxml::SheetReferences.in_defined_names(defined_names, &) }
-        titles = app_properties&.titles_of_parts
-        changes[:app_properties] = app_properties.with(titles_of_parts: Ooxml::SheetReferences.in_titles(titles, &)) if titles
+        titles = app_properties&.titles_of_parts || EMPTY_ARRAY
+        changes[:app_properties] = app_properties.with(titles_of_parts: Ooxml::SheetReferences.in_titles(titles, &)) unless titles.empty?
         workbook = with(**changes)
         kept = Ooxml::KeptParts.of(self)
         kept ? Ooxml::KeptParts.keep(workbook, kept.renamed(self, workbook)) : workbook

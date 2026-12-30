@@ -2035,7 +2035,6 @@ class XsdValidationTest < Test::Unit::TestCase
 
   def test_shape_paragraphs_raise_where_they_are_given
     assert_shape_raises(
-      "shape paragraphs: takes one paragraph or more" => { paragraphs: [] },
       "shape paragraphs: takes runs:, or text: and font:, in a paragraph, not both" => { paragraphs: [{ text: "a", runs: [{ text: "b" }] }] },
       "Missing shape paragraphs: [{ runs: [{ text: }] }]" => { paragraphs: [{ runs: [{ font: { bold: true } }] }] },
       "Invalid shape paragraphs: \"a\" (expected an Array of Hashes)" => { paragraphs: "a" },
@@ -2107,7 +2106,7 @@ class XsdValidationTest < Test::Unit::TestCase
     names = %i[line fill effects font end_paragraph_font paragraph text_body paragraphs text_link locks_text? no_group? no_rotation?]
     built.sheet(0).shapes.zip(loaded.sheet(0).shapes) do |shape, read|
       names.each { |name| assert_equal([shape.public_send(name)], [read.public_send(name)], name) }
-      next if read.paragraphs.nil?
+      next if read.paragraphs.empty?
 
       parts = { text: nil, font: nil, paragraph: nil, end_paragraph_font: nil, paragraphs: read.paragraphs, effects: read.effects, text_body: read.text_body }
       assert_equal(names.map { |name| read.public_send(name) }, names.map { |name| read.with(**parts).public_send(name) })
