@@ -111,6 +111,7 @@ To upgrade:
 | :--- | :--- | :--- |
 | `val`, `val_iso`, `max_val`, `max_val_iso`, `filter_val`, and `dxf_id` in the criteria of `filter_column` and in the Hashes of `Elements::FilterColumn` | `value`, `value_iso`, `max_value`, `max_value_iso`, `filter_value`, and `differential_format_id` | Raises; the value objects that a filter column holds have the new names |
 | `sort_conditions:` of `sort_state` and `Elements::SortState` | `conditions:` | Raises |
+| `Elements::SortCondition#sort_by` and the `sort_by` in its `to_h` as the String of the file: `"value"`, `"cellColor"`, `"fontColor"`, or `"icon"` | The Symbol: `:value`, `:cell_color`, `:font_color`, or `:icon` ([ADR 0024](adr/0024-canonical-snake-case-symbols-for-ooxml-enums.md)) | Changed, without a warning in 0.3.x: `condition.sort_by == "cellColor"` is false. `sort_by: "cellColor"` is still taken |
 | An unknown keyword of `Elements::SortState.new` or `with` | | Raises |
 
 ## Sparklines

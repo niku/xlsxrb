@@ -1156,9 +1156,10 @@ class AdrInvariantsTest < Test::Unit::TestCase
                   condition.new(ref: "A3:C3", sort_by: "cellColor", differential_format_id: 0, custom_list: "x,y")]
     holder = ->(workbook) { workbook.sheet(0).sort_state }
     assert_adr_0037_part(conditions, :conditions, dsl, holder: holder, read: lambda(&:conditions))
-    # Whether the sort orders columns is kept by a built sheet, a loaded one, and a streamed one.
+    # Whether the sort orders columns, and what a condition orders by, is kept by a built sheet, a loaded one, and a streamed one.
     states = [Xlsxrb.build(&dsl), Xlsxrb.load(StringIO.new(Xlsxrb.write(&dsl)))].map(&holder)
     Xlsxrb.read(StringIO.new(Xlsxrb.write(&dsl))) { |sheet| states << sheet.sort_state }
+    assert_equal([[nil, :icon, :cell_color]] * 3, states.map { |state| state.conditions.map(&:sort_by) })
     assert_equal([[true, false]] * 3, states.map { |state| [state.column_sort?, state.case_sensitive?] })
     assert_equal(1, states.uniq.size)
 

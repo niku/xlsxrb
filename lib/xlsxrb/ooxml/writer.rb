@@ -2293,7 +2293,7 @@ module Xlsxrb
                     {
                       ref: sc[:ref] || "",
                       descending: (1 if sc[:descending]),
-                      sortBy: sc[:sort_by],
+                      sortBy: Elements::Enums.to_xml(:sort_by, sc[:sort_by]),
                       customList: sc[:custom_list],
                       dxfId: sc[:differential_format_id],
                       iconSet: Elements::Enums.to_xml(:cf_icon_set, sc[:icon_set]),

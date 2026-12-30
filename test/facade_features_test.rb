@@ -5704,7 +5704,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     { cell_color: "cellColor", font_color: "fontColor", icon: "icon", value: "value", "cellColor" => "cellColor" }.each do |by, xml|
       assert_equal([[], "<sortState ref=\"A2:C3\"><sortCondition ref=\"A2:A3\" sortBy=\"#{xml}\"/></sortState>"], sorted.call([{ ref: "A2:A3", sort_by: by }]))
     end
-    assert_equal("cellColor", Xlsxrb::Elements::SortCondition.new(sort_by: :cell_color).sort_by)
+    assert_equal(:cell_color, Xlsxrb::Elements::SortCondition.new(sort_by: "cellColor").sort_by)
     { sort_by: ["one of :value, :cell_color, :font_color, :icon", "color"], descending: ["true or false", 1], custom_list: ["a String", 1], differential_format_id: ["an Integer in 0..4294967295", "1"],
       icon_id: ["an Integer in 0..4294967295", 1.5] }.each do |key, (form, value)|
       assert_rejected("sort_state conditions #{key}: takes #{form}, got #{value.inspect}") { |s, _w| s.sort_state("A2:C3", conditions: [{ ref: "A2:A3", key => value }]) }

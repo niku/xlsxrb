@@ -212,7 +212,7 @@ module Xlsxrb
         (sort_state[:conditions] || []).each do |sc|
           sc_attrs = { ref: sc[:ref] }
           sc_attrs[:descending] = "1" if sc[:descending]
-          sc_attrs[:sortBy] = sc[:sort_by].to_s if sc[:sort_by]
+          sc_attrs[:sortBy] = Elements::Enums.to_xml(:sort_by, sc[:sort_by]) if sc[:sort_by]
           sc_attrs[:customList] = sc[:custom_list].to_s if sc[:custom_list]
           sc_attrs[:dxfId] = sc[:differential_format_id].to_s unless sc[:differential_format_id].nil?
           sc_attrs[:iconSet] = Elements::Enums.to_xml(:cf_icon_set, sc[:icon_set]) if sc[:icon_set]

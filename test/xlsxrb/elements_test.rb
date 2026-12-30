@@ -5893,9 +5893,9 @@ class ElementsTest < Test::Unit::TestCase
 
   test "SortCondition is a value with a range and an order, and to_h gives the keywords it was made from" do
     condition = Xlsxrb::Elements::SortCondition.new(ref: "A1:A9", descending: true, sort_by: "icon", custom_list: "a,b", differential_format_id: 2, icon_set: "3Arrows", icon_id: 1)
-    assert_equal(["A1:A9", "icon", "a,b", 2, :three_arrows, 1], [condition.ref, condition.sort_by, condition.custom_list, condition.differential_format_id, condition.icon_set, condition.icon_id])
+    assert_equal(["A1:A9", :icon, "a,b", 2, :three_arrows, 1], [condition.ref, condition.sort_by, condition.custom_list, condition.differential_format_id, condition.icon_set, condition.icon_id])
     assert_true(condition.descending?)
-    assert_equal({ ref: "A1:A9", descending: true, sort_by: "icon", custom_list: "a,b", differential_format_id: 2, icon_set: :three_arrows, icon_id: 1 }, condition.to_h)
+    assert_equal({ ref: "A1:A9", descending: true, sort_by: :icon, custom_list: "a,b", differential_format_id: 2, icon_set: :three_arrows, icon_id: 1 }, condition.to_h)
     assert_equal(condition, Xlsxrb::Elements::SortCondition.new(**condition.to_h))
     assert_equal(condition, condition.with(icon_set: :three_arrows))
     %i[ref descending sort_by custom_list differential_format_id icon_set icon_id].each { |name| assert_not_equal(condition, condition.with(name => nil), name.to_s) }
@@ -8286,9 +8286,12 @@ class ElementsTest < Test::Unit::TestCase
     [{ a: 1 }, "A1"].each { |given| assert_equal("merged_cells must be an Array (got #{given.inspect})", rejection { sheet.call(merged_cells: given) }) }
   end
 
-  test "a sort condition holds what it sorts by as a file names it" do
-    held = %w[cellColor icon].zip(%i[cell_color icon]).map { |given| given.map { |name| Xlsxrb::Elements::SortCondition.new(ref: "A1", sort_by: name).sort_by } }
-    assert_equal([%w[cellColor cellColor], %w[icon icon]], held)
+  test "a sort condition holds what it sorts by as its Symbol, and a text that is none of them as it is" do
+    held = { "cellColor" => :cell_color, "fontColor" => :font_color, "icon" => :icon, "value" => :value, "later" => "later" }
+    held.each do |name, by|
+      assert_equal([by, by], [name, by].map { |given| Xlsxrb::Elements::SortCondition.new(ref: "A1", sort_by: given).sort_by })
+    end
+    assert_equal({ ref: "A1", sort_by: :cell_color }, Xlsxrb::Elements::SortCondition.new(ref: "A1", sort_by: "cellColor").to_h)
   end
 
   test "a protected range holds its security descriptors as texts" do

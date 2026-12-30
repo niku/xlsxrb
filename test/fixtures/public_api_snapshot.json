@@ -10285,7 +10285,7 @@
     "Xlsxrb::Elements::SortCondition#sort_by": {
       "kind": "attr_reader",
       "signatures": [
-        "String?"
+        "(Symbol | String)?"
       ],
       "deprecated": false
     },
