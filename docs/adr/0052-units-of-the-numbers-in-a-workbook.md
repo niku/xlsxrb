@@ -1,6 +1,6 @@
 # ADR 0052: Units of the Numbers in a Workbook
 
-* Status: Accepted
+* Status: Superseded by [ADR 0059](0059-units-of-the-numbers-in-a-workbook.md)
 * Date: 2026-12-27
 * Deciders: xlsxrb maintainers
 * Relevant Components: [`Xlsxrb::DslHelpers`](../../lib/xlsxrb/dsl_helpers.rb), [`Xlsxrb::Elements`](../../lib/xlsxrb/elements/drawing.rb), [`Xlsxrb::WorksheetBuilder`](../../lib/xlsxrb/worksheet_builder.rb), [`Xlsxrb::StreamWriter`](../../lib/xlsxrb/stream_writer.rb), [`Xlsxrb::ChartBuilder`](../../lib/xlsxrb/chart_builder.rb), [`Xlsxrb::Ooxml::Writer`](../../lib/xlsxrb/ooxml/writer/drawing_xml.rb)
