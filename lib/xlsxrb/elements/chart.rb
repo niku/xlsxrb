@@ -969,7 +969,7 @@ module Xlsxrb
       # @param categories [String, nil] Reference to the cells of the categories, or of the x values of a scatter chart.
       # @param values [String, nil] Reference to the cells of the values.
       # @param bubble_sizes [String, nil] Reference to the cells with the sizes of the bubbles.
-      # @param category_ref_type [Symbol, String, nil] +:num+ for categories that are numbers.
+      # @param category_ref_type [Symbol, String, nil] +:number+ for categories that are numbers, or nil for texts. +:num+ is taken for +:number+.
       # @param type [Symbol, String, nil] Type of the series in a combination chart.
       # @param grouping [Symbol, String, nil] Grouping of the series if it differs from that of the chart.
       # @param order [Integer, nil] 0-based place among the series.

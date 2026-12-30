@@ -5059,6 +5059,10 @@ module Xlsxrb
     end
     private_class_method :removed_flat_keyword
 
+    # What +category_ref_type:+ takes for categories that are numbers: its value, and the one that it had before.
+    CHART_NUMBERS = %i[number num].freeze
+    private_constant :CHART_NUMBERS
+
     # Returns a value of a part of a chart, which is no part itself, as the part holds it.
     #
     # @raise [ArgumentError] If +value+ is not of the type of the keyword.
@@ -5082,7 +5086,7 @@ module Xlsxrb
         reject_value("#{chart_context(path)} #{key}", form, value) if form
       end
       # What a file has no element for is its default.
-      return (:num if value.equal?(:num)) if type.equal?(:numbers)
+      return (:number if CHART_NUMBERS.include?(value)) if type.equal?(:numbers)
       return value if type.equal?(:date)
 
       # A Symbol stands for its text, which is what a file has.
@@ -5107,7 +5111,7 @@ module Xlsxrb
       when :degrees then "a number from -360 to 360, in degrees" unless Elements::AttributeTypes.match?(-360.0..360.0, value)
       when :title_size then "a number from 1 to 409, in points" unless Elements::AttributeTypes.match?(1.0..409.0, value)
       when :date then ":date" unless value.equal?(:date)
-      when :numbers then ":num, or nil for texts" unless [:num, :str, false].include?(value)
+      when :numbers then ":number, or nil for texts" unless [*CHART_NUMBERS, :str, false].include?(value)
       when :indexes
         return "an Array of the indexes of data points" unless value.is_a?(Array)
 

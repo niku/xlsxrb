@@ -10298,7 +10298,7 @@ class ReaderTest < Test::Unit::TestCase
     reader = Xlsxrb::Ooxml::Reader.new(xlsx_path)
     charts = reader.charts
     ser = charts[0][:series][0]
-    assert_equal(:num, ser[:category_ref_type])
+    assert_equal(:number, ser[:category_ref_type])
     assert_equal(["1.0", "2.0"], ser[:categories_cache])
   ensure
     File.delete(xlsx_path) if xlsx_path && File.exist?(xlsx_path)

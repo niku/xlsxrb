@@ -1499,7 +1499,7 @@ module Xlsxrb
             series[:error_bars]&.each { |bars| write_error_bars_xml(xml, bars) }
 
             points = XY_CHARTS.include?(type)
-            numbers = points || series[:category_ref_type] == :num
+            numbers = points || series[:category_ref_type] == :number
             write_series_data_xml(xml, points ? "c:xVal" : "c:cat", series[:categories], series[:categories_cache], numbers: numbers)
             write_series_data_xml(xml, points ? "c:yVal" : "c:val", series[:values], series[:values_cache])
             write_series_data_xml(xml, "c:bubbleSize", series[:bubble_sizes], series[:bubble_sizes_cache])

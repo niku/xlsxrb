@@ -55,7 +55,7 @@ module ChartSamples
     when :indexes then [seed]
     when :cache then ["v#{seed}"]
     when :date then :date
-    when :numbers then :num
+    when :numbers then :number
     else seed
     end
   end

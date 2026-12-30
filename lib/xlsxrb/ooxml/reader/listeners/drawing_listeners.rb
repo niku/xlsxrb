@@ -1795,7 +1795,7 @@ module Xlsxrb
           sizes = node.child("bubbleSize")
           members = {
             name: reference(name) || name&.child("v")&.text, name_cache: cached(name, "strRef"),
-            categories: reference(categories), categories_cache: cached(categories), category_ref_type: (:num if categories&.child("numRef")),
+            categories: reference(categories), categories_cache: cached(categories), category_ref_type: (:number if categories&.child("numRef")),
             values: reference(amounts), values_cache: cached(amounts), bubble_sizes: reference(sizes), bubble_sizes_cache: cached(sizes),
             marker: marker(node.child("marker")),
             data_points: list(node, "dPt") { |point| part(:ChartDataPoint, values(:data_point, point), box(point), marker: marker(point.child("marker"))) },

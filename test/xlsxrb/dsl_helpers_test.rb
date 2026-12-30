@@ -5915,7 +5915,7 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     {
       %i[value_axis number_format] => { "0" => { format_code: "0" }, { format_code: "0", source_linked: false } => { format_code: "0", source_linked: false }, { format_code: "0", source_linked: nil } => { format_code: "0" }, "\u0001" => control },
       %i[category_axis label_rotation] => { 45 => 45.0 }, %i[value_axis min] => { 1 => 1.0 }, %i[chart from_column_offset] => { 2 => 2.0 }, %i[title_font size] => { 12 => 12.0 }, %i[category_axis type] => { date: :date }, %i[chart from_column] => { 3 => 3 }, %i[font color] => { red: :red },
-      %i[series name] => { S: "S", "\u0001" => control }, %i[series category_ref_type] => { num: :num, str: :none }, %i[chart name] => { "N" => "N" }, %i[chart gap_width] => { 5 => 5 }, %i[chart type] => { line: :line }
+      %i[series name] => { S: "S", "\u0001" => control }, %i[series category_ref_type] => { number: :number, num: :number, str: :none }, %i[chart name] => { "N" => "N" }, %i[chart gap_width] => { 5 => 5 }, %i[chart type] => { line: :line }
     }.each { |(kind, key), forms| forms.each { |given, held| assert_equal([held], [held_of(kind, key, given)], [kind, key, given].inspect) } }
     context = "chart value_axis number_format"
     { 1 => "#{context}: takes a String or a Hash, got 1", { x: 1 } => "unknown keyword: :x for #{context}", { source_linked: 1 } => "#{context} source_linked: takes true or false, got 1" }.each { |given, message| assert_equal(message, held_of(:value_axis, :number_format, given)) }
@@ -6154,7 +6154,7 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
       %i[value_axis min] => ["a finite number", [-1, 0.5], ["x", Float::NAN, true, 1r]], %i[category_axis label_offset] => [index, [0], [-1]],
       %i[category_axis type] => [":date", [:date], ["date", true]], %i[up_down_bars gap_width] => ["an Integer in 0..500", [0, 500], [501]],
       %i[value_axis label_rotation] => ["a number from -360 to 360, in degrees", [-360, 0.5, 360], [-361, 361, "x"]], %i[title_font size] => ["a number from 1 to 409, in points", [1, 409], [0, 410, "x"]],
-      %i[series category_ref_type] => [":num, or nil for texts", [:num, :str, false], [:bogus, 1]], %i[series values_cache] => ["an Array of the texts of the cells", [[], ["1", nil, 2]], ["1", [:a], [{}]]],
+      %i[series category_ref_type] => [":number, or nil for texts", [:number, :num, :str, false], [:bogus, 1]], %i[series values_cache] => ["an Array of the texts of the cells", [[], ["1", nil, 2]], ["1", [:a], [{}]]],
       %i[data_point index] => [index, [0], ["x"]],
       # Checked elsewhere, or no value.
       %i[chart type] => [nil, [5], []], %i[value_axis number_format] => [nil, [5], []], %i[series name] => [nil, [5], []], %i[value_axis title] => [nil, [5], []], %i[value_axis bogus] => [nil, [1], []]

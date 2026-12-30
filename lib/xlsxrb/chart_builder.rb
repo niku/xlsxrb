@@ -912,7 +912,7 @@ module Xlsxrb
         @options[:bubble_sizes] = value
       end
 
-      # Gets what the categories of this series are read as: +:num+ for numbers, or nil for texts.
+      # Gets what the categories of this series are read as: +:number+ for numbers, or nil for texts.
       #
       # @return [Symbol, nil]
       # @api public

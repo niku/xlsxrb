@@ -1761,14 +1761,19 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   test "category_ref_type of a series raises for a value that is not written" do
     series = { categories: "S!$A$1:$B$1", values: "S!$A$2:$B$2" }
-    { nil => "strRef", :str => "strRef", :num => "numRef", false => "strRef" }.each do |type, tag|
+    { nil => "strRef", :str => "strRef", :number => "numRef", :num => "numRef", false => "strRef" }.each do |type, tag|
       results = built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(type: :line, series: [{ **series, category_ref_type: type }]) }
       results.each do |xml, warnings|
         assert_include(xml, "<c:cat><c:#{tag}>")
         assert_equal([], warnings, type.inspect)
       end
     end
-    assert_rejected("chart series category_ref_type: takes :num, or nil for texts, got :number") { |s, _w| s.chart(type: :line, series: [{ **series, category_ref_type: :number }]) }
+    assert_rejected("chart series category_ref_type: takes :number, or nil for texts, got :numbers") { |s, _w| s.chart(type: :line, series: [{ **series, category_ref_type: :numbers }]) }
+    # :num, which was the only name in 0.3.x, is taken, and the readers return :number.
+    %i[number num].each do |type|
+      book = Xlsxrb.build { |w| w.sheet("S") { |s| s.chart(type: :line, series: [{ **series, category_ref_type: type }]) } }
+      assert_equal([:number] * 2, [book, Xlsxrb.load(StringIO.new(Xlsxrb.write(book)))].map { |made| made.sheet(0).charts[0].series[0].category_ref_type })
+    end
   end
 
   test "a page setup given to Worksheet#with sets the scaling that Excel uses" do
@@ -4469,7 +4474,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       data_table: { show_horizontal_border: true, show_vertical_border: false },
       print_settings: { page_margins: { left: 0.5, right: 0.5, top: 1, bottom: 1, header: 0.2, footer: 0.2 } },
       series: [
-        { categories: "S!$A$1:$A$1", values: "S!$B$1:$B$1", category_ref_type: :num, data_labels: labels, trendlines: [trendline],
+        { categories: "S!$A$1:$A$1", values: "S!$B$1:$B$1", category_ref_type: :number, data_labels: labels, trendlines: [trendline],
           error_bars: { value_type: :percentage, value: 5 } },
         { categories: "S!$A$1:$A$1", values: "S!$C$1:$C$1", secondary_axis: true, trendlines: [trendline], data_points: [{ index: 0, explosion: 5 }] }
       ]
@@ -5409,7 +5414,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   test "the block of a series sets what its keywords give" do
     line = { color: "FF0000" }
     values = {
-      name: "N", categories: "S!$B$1:$B$2", category_ref_type: :num, type: :line, grouping: :stacked, secondary_axis: true, order: 3,
+      name: "N", categories: "S!$B$1:$B$2", category_ref_type: :number, type: :line, grouping: :stacked, secondary_axis: true, order: 3,
       fill: { color: "00FF00" }, line: line, marker: { symbol: :circle }, smooth: true, shape: :cone, invert_if_negative: true, explosion: 5,
       bubble_sizes: "S!$B$1:$B$2", data_points: [{ index: 0, fill: { color: "0000FF" } }], data_labels: { show_value: true },
       trendlines: [{ type: :linear, line: line }], error_bars: [{ direction: :y, value_type: :percentage, value: 5 }]

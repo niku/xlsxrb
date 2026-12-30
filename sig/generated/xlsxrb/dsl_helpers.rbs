@@ -2805,6 +2805,9 @@ module Xlsxrb
     # : (String name) -> String?
     def self.removed_flat_keyword: (String name) -> String?
 
+    # What +category_ref_type:+ takes for categories that are numbers: its value, and the one that it had before.
+    CHART_NUMBERS: untyped
+
     # Returns a value of a part of a chart, which is no part itself, as the part holds it.
     #
     # @raise [ArgumentError] If +value+ is not of the type of the keyword.

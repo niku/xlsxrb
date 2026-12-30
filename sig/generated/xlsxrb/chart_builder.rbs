@@ -696,7 +696,7 @@ module Xlsxrb
       # : (untyped value) -> untyped
       def bubble_sizes=: (untyped value) -> untyped
 
-      # Gets what the categories of this series are read as: +:num+ for numbers, or nil for texts.
+      # Gets what the categories of this series are read as: +:number+ for numbers, or nil for texts.
       #
       # @return [Symbol, nil]
       # @api public
