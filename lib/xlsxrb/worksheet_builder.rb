@@ -2552,9 +2552,12 @@ module Xlsxrb
     # @param name [String, nil] Table name identifier.
     # @param display_name [String, nil] Table display name.
     # @param opts [Hash] Additional table properties.
+    # @deprecated The block of +table+ is given one. It will not be public in 0.5.0.
     # @api public
+    # @rbs %a{rbs:test:skip}
     #: (?(String | Symbol)? ref, ?columns: Array[untyped]?, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, **untyped opts) -> void
     def initialize(ref = nil, columns: nil, name: nil, display_name: nil, **opts)
+      Deprecation.warn("TableBuilder.new will not be public in version 0.5.0. The block of table is given one.", uplevel: nil) unless Deprecation.called_from_library?(through: "new")
       @options = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::TABLE_KEYS, context: "TableBuilder", aliases: DslHelpers::REMOVED_TABLE_KEYWORDS)
       @options[:ref] = ref if ref
       if columns
@@ -2832,9 +2835,12 @@ module Xlsxrb
     #
     # @param sqref [String, Symbol, nil] Target cell or range reference.
     # @param opts [Hash] Additional validation properties.
+    # @deprecated The block of +data_validation+ is given one. It will not be public in 0.5.0.
     # @api public
+    # @rbs %a{rbs:test:skip}
     #: (?(String | Symbol)? sqref, **untyped opts) -> void
     def initialize(sqref = nil, **opts)
+      Deprecation.warn("DataValidationBuilder.new will not be public in version 0.5.0. The block of data_validation is given one.", uplevel: nil) unless Deprecation.called_from_library?(through: "new")
       validated = DslHelpers.validate_allowed_keywords(opts, allowed: ALLOWED_KEYS, context: "DataValidationBuilder#initialize")
       DslHelpers.validate_enum_fields!(validated, DslHelpers.const_get(:DATA_VALIDATION_ENUMS, false))
       @options = validated
@@ -3225,9 +3231,12 @@ module Xlsxrb
     #
     # @param sqref [String, Symbol, nil] Target cell or range reference.
     # @param opts [Hash] Additional conditional formatting properties.
+    # @deprecated The block of +conditional_format+ is given one. It will not be public in 0.5.0.
     # @api public
+    # @rbs %a{rbs:test:skip}
     #: (?(String | Symbol)? sqref, **untyped opts) -> void
     def initialize(sqref = nil, **opts)
+      Deprecation.warn("ConditionalFormatBuilder.new will not be public in version 0.5.0. The block of conditional_format is given one.", uplevel: nil) unless Deprecation.called_from_library?(through: "new")
       validated = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::CONDITIONAL_FORMAT_KEYS, context: "ConditionalFormatBuilder", aliases: DslHelpers::REMOVED_RULE_KEYWORDS)
       unless validated.empty?
         DslHelpers.validate_enum_fields!(validated, { type: :cf_type, operator: :cf_operator, time_period: :cf_time_period })

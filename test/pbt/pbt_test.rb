@@ -2603,20 +2603,20 @@ class PbtTest < Test::Unit::TestCase
 
     Pbt.assert do
       Pbt.property(num_arb, fmt_arb) do |val, fmt|
-        formatted = Xlsxrb::NumberFormatter.format(val, fmt)
+        formatted = Xlsxrb::NumberFormatter.formatted(val, fmt)
         assert_false formatted.empty?
         assert_includes [Encoding::UTF_8, Encoding::US_ASCII], formatted.encoding
         assert_true formatted.valid_encoding?
-        assert_equal formatted, Xlsxrb::NumberFormatter.format(val, fmt)
+        assert_equal formatted, Xlsxrb::NumberFormatter.formatted(val, fmt)
       end
     end
 
     Pbt.assert do
       Pbt.property(Pbt.integer(min: 1, max: 2_958_465), Pbt.constant_from("yyyy-mm-dd", "yyyy-mm-dd hh:mm:ss")) do |serial, dfmt|
-        formatted = Xlsxrb::NumberFormatter.format(serial, dfmt)
+        formatted = Xlsxrb::NumberFormatter.formatted(serial, dfmt)
         assert_equal Encoding::UTF_8, formatted.encoding
         assert_match(/\A\d{4}-\d{2}-\d{2}/, formatted)
-        assert_equal formatted, Xlsxrb::NumberFormatter.format(serial, dfmt)
+        assert_equal formatted, Xlsxrb::NumberFormatter.formatted(serial, dfmt)
       end
     end
   end

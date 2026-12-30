@@ -69,19 +69,19 @@ class SecurityResilienceTest < Test::Unit::TestCase
     # Deeply nested bracket syntax
     nested_brackets = "#{"[" * 5000}Red#{"ready" * 1000}"
     assert_redos_resistant("NumberFormatter nested brackets", library_calls: true) do
-      Xlsxrb::NumberFormatter.format(123.45, nested_brackets)
+      Xlsxrb::NumberFormatter.formatted(123.45, nested_brackets)
     end
 
     # Extremely long format code with repeated zeroes and scientific notations
     long_zeros = "0.#{"0" * 20_000}E+00"
     assert_redos_resistant("NumberFormatter long scientific format", library_calls: true) do
-      Xlsxrb::NumberFormatter.format(123.45, long_zeros)
+      Xlsxrb::NumberFormatter.formatted(123.45, long_zeros)
     end
 
     # Repeated escaped characters
     long_escapes = "#{"\\$" * 10_000}#,##0.00"
     assert_redos_resistant("NumberFormatter long escaped prefix", library_calls: true) do
-      Xlsxrb::NumberFormatter.format(42, long_escapes)
+      Xlsxrb::NumberFormatter.formatted(42, long_escapes)
     end
   end
 

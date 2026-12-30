@@ -1493,9 +1493,12 @@ module Xlsxrb
     # Finalizes and writes all streaming sheet contents to the destination target.
     # Closing a writer that is already closed does nothing.
     #
+    # @deprecated {Xlsxrb.write} closes the workbook at the end of its block. It will not be public in 0.5.0.
     # @return [void]
     # @api public
+    # @rbs %a{rbs:test:skip}
     # : () -> untyped
+    %a{rbs:test:skip}
     def close: () -> untyped
 
     # Explicitly cleans up any resources if not already closed.

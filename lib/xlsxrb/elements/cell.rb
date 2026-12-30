@@ -493,7 +493,7 @@ module Xlsxrb
       def formatted_value(custom_format_code = nil)
         return nil if value.nil?
 
-        formatted = NumberFormatter.format(value, custom_format_code || @format_code, date1904: date1904?)
+        formatted = NumberFormatter.formatted(value, custom_format_code || @format_code, date1904: date1904?)
         # A String the caller gave as the value stays the caller's; a String made here is frozen.
         formatted.equal?(value) ? formatted : formatted.freeze
       end

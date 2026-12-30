@@ -43,12 +43,12 @@ Benchmark.ips do |x|
   x.config(time: ips_time, warmup: ips_warmup)
   x.report("NumberFormatter.format (custom pattern)") do
     sample_numbers.each do |num|
-      Xlsxrb::NumberFormatter.format(num, sample_format_code)
+      Xlsxrb::NumberFormatter.formatted(num, sample_format_code)
     end
   end
   x.report("NumberFormatter.format (currency)") do
     sample_numbers.each do |num|
-      Xlsxrb::NumberFormatter.format(num, "$#,##0.00")
+      Xlsxrb::NumberFormatter.formatted(num, "$#,##0.00")
     end
   end
   x.compare!

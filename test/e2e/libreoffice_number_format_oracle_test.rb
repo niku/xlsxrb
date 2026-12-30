@@ -194,7 +194,7 @@ class LibreofficeNumberFormatOracleTest < Test::Unit::TestCase
       lo_strings = run_uno_display(xlsx_path, specs)
 
       cases.each_with_index do |(val, fmt), idx|
-        expected = Xlsxrb::NumberFormatter.format(val, fmt, date1904: date1904)
+        expected = Xlsxrb::NumberFormatter.formatted(val, fmt, date1904: date1904)
         assert_equal(
           expected,
           lo_strings[idx],

@@ -50,26 +50,9 @@ module Xlsxrb
     private_constant :TOKEN_RE, :CONDITION_RE, :ELAPSED_RE, :GENERAL_RE, :CURRENCY_RE, :OPERATORS, :Section, :ERAS, :JAPANESE_WEEKDAYS, :DAY_SECONDS
 
     class << self
-      # Formats a cell value according to an Excel format code string, as the text that Excel shows in a
-      # cell. The result has no spaces at its ends, which a format code uses to align a column, and
-      # no color: +[Red]+ and the like are left out.
+      # Formats a cell value; see {Xlsxrb.format_value}.
       #
-      # It differs from Excel in these:
-      #
-      # - An Integer keeps all its digits, and so does a whole number in the General format, where Excel
-      #   keeps 15 digits, and changes to an exponent from 12 digits in the General format.
-      # - The names of months and weekdays are English (+mmm+, +ddd+), or Japanese (+aaa+, and the eras
-      #   of +ggge+), whatever locale the format code names.
-      # - The days of January and February 1900 are those of the calendar, and not of Excel, which has
-      #   a February 29 in that year.
-      # - A value that Excel fills the cell with "#" for, such as a negative date, is shown in the General
-      #   format.
-      #
-      # @example
-      #   Xlsxrb::NumberFormatter.format(-1234.5, "#,##0.00;[Red](#,##0.00)") #=> "(1,234.50)"
-      #   Xlsxrb::NumberFormatter.format(1_234_567, '0.0,,"M"')              #=> "1.2M"
-      #   Xlsxrb::NumberFormatter.format(45_292, "d-mmm-yy")                 #=> "1-Jan-24"
-      #
+      # @deprecated Use {Xlsxrb.format_value}, which takes the same. It will not be public in 0.5.0.
       # @param value [Object, nil] The cell's raw or typed value.
       # @param format_code [String, Integer, nil] Excel format code pattern, or the number of a built-in format.
       # @param date1904 [Boolean] Whether the 1904 date system is active.
@@ -77,6 +60,15 @@ module Xlsxrb
       # @api public
       #: (untyped value, ?(String | Integer)? format_code, ?date1904: bool) -> String
       def format(value, format_code = nil, date1904: false)
+        Deprecation.warn("NumberFormatter.format will not be public in version 0.5.0. Use Xlsxrb.format_value, which takes the same.")
+        formatted(value, format_code, date1904: date1904)
+      end
+
+      # Returns the text that {Xlsxrb.format_value} describes.
+      #
+      # @api private
+      #: (untyped value, ?(String | Integer)? format_code, ?date1904: bool) -> String
+      def formatted(value, format_code = nil, date1904: false)
         return "" if value.nil?
         return value.code.to_s if value.respond_to?(:code)
         return value ? "TRUE" : "FALSE" if [true, false].include?(value)

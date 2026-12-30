@@ -477,7 +477,25 @@ module Xlsxrb
     Elements::CellError.new(code: resolved_code)
   end
 
-  # Formats a cell value according to an Excel format code string.
+  # Formats a cell value according to an Excel format code string, as the text that Excel shows in a
+  # cell. The result has no spaces at its ends, which a format code uses to align a column, and
+  # no color: +[Red]+ and the like are left out.
+  #
+  # It differs from Excel in these:
+  #
+  # - An Integer keeps all its digits, and so does a whole number in the General format, where Excel
+  #   keeps 15 digits, and changes to an exponent from 12 digits in the General format.
+  # - The names of months and weekdays are English (+mmm+, +ddd+), or Japanese (+aaa+, and the eras
+  #   of +ggge+), whatever locale the format code names.
+  # - The days of January and February 1900 are those of the calendar, and not of Excel, which has
+  #   a February 29 in that year.
+  # - A value that Excel fills the cell with "#" for, such as a negative date, is shown in the General
+  #   format.
+  #
+  # @example
+  #   Xlsxrb.format_value(-1234.5, "#,##0.00;[Red](#,##0.00)") #=> "(1,234.50)"
+  #   Xlsxrb.format_value(1_234_567, '0.0,,"M"')              #=> "1.2M"
+  #   Xlsxrb.format_value(45_292, "d-mmm-yy")                 #=> "1-Jan-24"
   #
   # @param value [Object, nil] Value to format.
   # @param format_code [String, Integer, nil] Excel format code string, or the number of a built-in format as in a style.
@@ -486,7 +504,7 @@ module Xlsxrb
   # @api public
   #: (untyped value, ?(String | Integer)? format_code, ?date1904: bool) -> String
   def self.format_value(value, format_code = nil, date1904: false)
-    NumberFormatter.format(value, format_code, date1904: date1904)
+    NumberFormatter.formatted(value, format_code, date1904: date1904)
   end
 
   # Converts a Date to an Excel integer serial number (1900 or 1904 system).

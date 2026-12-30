@@ -1718,7 +1718,7 @@
       "signatures": [
         "(?(String | Symbol)? sqref, **untyped opts) -> void"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::ConditionalFormatBuilder#italic=": {
       "kind": "method",
@@ -2061,7 +2061,7 @@
       "signatures": [
         "(?(String | Symbol)? sqref, **untyped opts) -> void"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::DataValidationBuilder#list": {
       "kind": "method",
@@ -12495,7 +12495,7 @@
       "signatures": [
         "(untyped value, ?(String | Integer)? format_code, ?date1904: bool) -> String"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::NumberFormatter.format_type": {
       "kind": "method",
@@ -13268,7 +13268,7 @@
       "signatures": [
         "() -> untyped"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::StreamWriter#code_name": {
       "kind": "method",
@@ -14797,7 +14797,7 @@
       "signatures": [
         "(?(String | Symbol)? ref, ?columns: Array[untyped]?, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, **untyped opts) -> void"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::TableBuilder#name": {
       "kind": "method",

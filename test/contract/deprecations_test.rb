@@ -117,6 +117,34 @@ class DeprecationsTest < Test::Unit::TestCase
     end
   end
 
+  test "methods that 0.5.0 does not make public" do
+    message = "NumberFormatter.format will not be public in version 0.5.0. Use Xlsxrb.format_value, which takes the same."
+    assert_deprecated(message) { assert_equal("1.50", Xlsxrb::NumberFormatter.format(1.5, "0.00")) }
+    cell = E::Cell.new(row_index: 0, column_index: 0, value: 1.5, number_format: "0.00")
+    assert_quiet { assert_equal(["1.50"] * 2, [Xlsxrb.format_value(1.5, "0.00"), cell.formatted_value]) }
+
+    writer = Xlsxrb::StreamWriter.new(StringIO.new)
+    assert_quiet { writer.sheet("S") { |sheet| sheet.row([1]) } }
+    assert_deprecated("StreamWriter#close will not be public in version 0.5.0. Xlsxrb.write closes the workbook at the end of its block.") { writer.close }
+
+    { TableBuilder: :table, DataValidationBuilder: :data_validation, ConditionalFormatBuilder: :conditional_format }.each do |name, method|
+      klass = Xlsxrb.const_get(name)
+      assert_deprecated("#{name}.new will not be public in version 0.5.0. The block of #{method} is given one.") { klass.new("A1:A2") }
+    end
+    each_mode do |sheet|
+      assert_quiet do
+        sheet.row(["A"])
+        sheet.table("A1:A3") { |table| table.columns = ["A"] }
+        sheet.data_validation("B1") do |validation|
+          validation.type = :whole
+          validation.formula1 = 1
+          validation.formula2 = 2
+        end
+        sheet.conditional_format("C1", type: :expression, formulas: "TRUE") { |format| format.priority = 1 }
+      end
+    end
+  end
+
   test "a type of a chart besides another one" do
     each_mode do |sheet|
       assert_deprecated("chart is given the type :pie and type: :line, and the second is not used. #{REJECTED}") { sheet.chart(:pie, type: :line) }

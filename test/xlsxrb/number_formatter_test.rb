@@ -6,124 +6,124 @@ class NumberFormatterTest < Test::Unit::TestCase
   cover Xlsxrb::NumberFormatter
 
   test "general and default formatting" do
-    assert_equal("", Xlsxrb::NumberFormatter.format(nil))
-    assert_equal("1042", Xlsxrb::NumberFormatter.format(1042, "General"))
-    assert_equal("1042", Xlsxrb::NumberFormatter.format(1042, "GENERAL"))
-    assert_equal("1042", Xlsxrb::NumberFormatter.format(1042.0, "General"))
-    assert_equal("1042.5", Xlsxrb::NumberFormatter.format(1042.5, "General"))
-    assert_equal("-1042", Xlsxrb::NumberFormatter.format(-1042, "General"))
-    assert_equal("Hello", Xlsxrb::NumberFormatter.format("Hello", "General"))
+    assert_equal("", Xlsxrb::NumberFormatter.formatted(nil))
+    assert_equal("1042", Xlsxrb::NumberFormatter.formatted(1042, "General"))
+    assert_equal("1042", Xlsxrb::NumberFormatter.formatted(1042, "GENERAL"))
+    assert_equal("1042", Xlsxrb::NumberFormatter.formatted(1042.0, "General"))
+    assert_equal("1042.5", Xlsxrb::NumberFormatter.formatted(1042.5, "General"))
+    assert_equal("-1042", Xlsxrb::NumberFormatter.formatted(-1042, "General"))
+    assert_equal("Hello", Xlsxrb::NumberFormatter.formatted("Hello", "General"))
     assert_equal("1042", Xlsxrb.format_value(1042))
-    assert_equal("NaN", Xlsxrb::NumberFormatter.format(Float::NAN))
-    assert_equal("NaN", Xlsxrb::NumberFormatter.format(Float::NAN, "General"))
-    assert_equal("Infinity", Xlsxrb::NumberFormatter.format(Float::INFINITY, "General"))
-    assert_equal("-Infinity", Xlsxrb::NumberFormatter.format(-Float::INFINITY, "0.#{"0" * 2000}"))
-    assert_equal(Encoding::UTF_8, Xlsxrb::NumberFormatter.format("Hello", "@").encoding)
-    assert_equal(Encoding::UTF_8, Xlsxrb::NumberFormatter.format("", "@").encoding)
+    assert_equal("NaN", Xlsxrb::NumberFormatter.formatted(Float::NAN))
+    assert_equal("NaN", Xlsxrb::NumberFormatter.formatted(Float::NAN, "General"))
+    assert_equal("Infinity", Xlsxrb::NumberFormatter.formatted(Float::INFINITY, "General"))
+    assert_equal("-Infinity", Xlsxrb::NumberFormatter.formatted(-Float::INFINITY, "0.#{"0" * 2000}"))
+    assert_equal(Encoding::UTF_8, Xlsxrb::NumberFormatter.formatted("Hello", "@").encoding)
+    assert_equal(Encoding::UTF_8, Xlsxrb::NumberFormatter.formatted("", "@").encoding)
   end
 
   test "boolean formatting" do
-    assert_equal("TRUE", Xlsxrb::NumberFormatter.format(true))
-    assert_equal("FALSE", Xlsxrb::NumberFormatter.format(false))
+    assert_equal("TRUE", Xlsxrb::NumberFormatter.formatted(true))
+    assert_equal("FALSE", Xlsxrb::NumberFormatter.formatted(false))
   end
 
   test "cell error formatting" do
-    assert_equal("#DIV/0!", Xlsxrb::NumberFormatter.format(Xlsxrb::Elements::CellError::DIV0))
-    assert_equal("#N/A", Xlsxrb::NumberFormatter.format("#N/A"))
-    assert_equal("#VALUE!", Xlsxrb::NumberFormatter.format("#VALUE!"))
+    assert_equal("#DIV/0!", Xlsxrb::NumberFormatter.formatted(Xlsxrb::Elements::CellError::DIV0))
+    assert_equal("#N/A", Xlsxrb::NumberFormatter.formatted("#N/A"))
+    assert_equal("#VALUE!", Xlsxrb::NumberFormatter.formatted("#VALUE!"))
   end
 
   test "integer and zero padding" do
-    assert_equal("1042", Xlsxrb::NumberFormatter.format(1042, "0"))
-    assert_equal("001042", Xlsxrb::NumberFormatter.format(1042, "000000"))
-    assert_equal("-001042", Xlsxrb::NumberFormatter.format(-1042, "000000"))
-    assert_equal("05010", Xlsxrb::NumberFormatter.format(5010, "00000"))
+    assert_equal("1042", Xlsxrb::NumberFormatter.formatted(1042, "0"))
+    assert_equal("001042", Xlsxrb::NumberFormatter.formatted(1042, "000000"))
+    assert_equal("-001042", Xlsxrb::NumberFormatter.formatted(-1042, "000000"))
+    assert_equal("05010", Xlsxrb::NumberFormatter.formatted(5010, "00000"))
   end
 
   test "fixed-point decimals and thousand separators" do
-    assert_equal("1042.00", Xlsxrb::NumberFormatter.format(1042, "0.00"))
-    assert_equal("1042.0000", Xlsxrb::NumberFormatter.format(1042, "0.0000"))
-    assert_equal("1042.000000000", Xlsxrb::NumberFormatter.format(1042, "0.000000000"))
-    assert_equal("1,042", Xlsxrb::NumberFormatter.format(1042, "#,##0"))
-    assert_equal("1,042.00", Xlsxrb::NumberFormatter.format(1042, "#,##0.00"))
-    assert_equal("1,042.000", Xlsxrb::NumberFormatter.format(1042, "#,##0.000"))
-    assert_equal("-1,042.50", Xlsxrb::NumberFormatter.format(-1042.5, "#,##0.00"))
+    assert_equal("1042.00", Xlsxrb::NumberFormatter.formatted(1042, "0.00"))
+    assert_equal("1042.0000", Xlsxrb::NumberFormatter.formatted(1042, "0.0000"))
+    assert_equal("1042.000000000", Xlsxrb::NumberFormatter.formatted(1042, "0.000000000"))
+    assert_equal("1,042", Xlsxrb::NumberFormatter.formatted(1042, "#,##0"))
+    assert_equal("1,042.00", Xlsxrb::NumberFormatter.formatted(1042, "#,##0.00"))
+    assert_equal("1,042.000", Xlsxrb::NumberFormatter.formatted(1042, "#,##0.000"))
+    assert_equal("-1,042.50", Xlsxrb::NumberFormatter.formatted(-1042.5, "#,##0.00"))
   end
 
   test "percentages" do
-    assert_equal("104200%", Xlsxrb::NumberFormatter.format(1042, "0%"))
-    assert_equal("57%", Xlsxrb::NumberFormatter.format(0.569999999995, "0%"))
-    assert_equal("12.50%", Xlsxrb::NumberFormatter.format(0.125, "0.00%"))
-    assert_equal("104200.00%", Xlsxrb::NumberFormatter.format(1042, "0.00%"))
+    assert_equal("104200%", Xlsxrb::NumberFormatter.formatted(1042, "0%"))
+    assert_equal("57%", Xlsxrb::NumberFormatter.formatted(0.569999999995, "0%"))
+    assert_equal("12.50%", Xlsxrb::NumberFormatter.formatted(0.125, "0.00%"))
+    assert_equal("104200.00%", Xlsxrb::NumberFormatter.formatted(1042, "0.00%"))
   end
 
   test "scientific notation" do
-    assert_equal("1.04E+03", Xlsxrb::NumberFormatter.format(1042, "0.00E+00"))
-    assert_equal("1.0E+3", Xlsxrb::NumberFormatter.format(1042, "##0.0E+0"))
+    assert_equal("1.04E+03", Xlsxrb::NumberFormatter.formatted(1042, "0.00E+00"))
+    assert_equal("1.0E+3", Xlsxrb::NumberFormatter.formatted(1042, "##0.0E+0"))
   end
 
   test "negative patterns with sections" do
-    assert_equal("1,042", Xlsxrb::NumberFormatter.format(1042, "#,##0 ;(#,##0)"))
-    assert_equal("(1,042)", Xlsxrb::NumberFormatter.format(-1042, "#,##0 ;(#,##0)"))
+    assert_equal("1,042", Xlsxrb::NumberFormatter.formatted(1042, "#,##0 ;(#,##0)"))
+    assert_equal("(1,042)", Xlsxrb::NumberFormatter.formatted(-1042, "#,##0 ;(#,##0)"))
 
-    assert_equal("1,042", Xlsxrb::NumberFormatter.format(1042, "#,##0 ;[Red](#,##0)"))
-    assert_equal("(1,042)", Xlsxrb::NumberFormatter.format(-1042, "#,##0 ;[Red](#,##0)"))
+    assert_equal("1,042", Xlsxrb::NumberFormatter.formatted(1042, "#,##0 ;[Red](#,##0)"))
+    assert_equal("(1,042)", Xlsxrb::NumberFormatter.formatted(-1042, "#,##0 ;[Red](#,##0)"))
 
-    assert_equal("1,042.00", Xlsxrb::NumberFormatter.format(1042, "#,##0.00;(#,##0.00)"))
-    assert_equal("(1,042.00)", Xlsxrb::NumberFormatter.format(-1042, "#,##0.00;(#,##0.00)"))
+    assert_equal("1,042.00", Xlsxrb::NumberFormatter.formatted(1042, "#,##0.00;(#,##0.00)"))
+    assert_equal("(1,042.00)", Xlsxrb::NumberFormatter.formatted(-1042, "#,##0.00;(#,##0.00)"))
 
-    assert_equal("1,042.00", Xlsxrb::NumberFormatter.format(1042, "#,##0.00;[Red](#,##0.00)"))
-    assert_equal("(1,042.00)", Xlsxrb::NumberFormatter.format(-1042, "#,##0.00;[Red](#,##0.00)"))
+    assert_equal("1,042.00", Xlsxrb::NumberFormatter.formatted(1042, "#,##0.00;[Red](#,##0.00)"))
+    assert_equal("(1,042.00)", Xlsxrb::NumberFormatter.formatted(-1042, "#,##0.00;[Red](#,##0.00)"))
 
     acct = "_-* #,##0.00\\ _€_-;\\-* #,##0.00\\ _€_-;_-* \"-\"??\\ _€_-;_-@_-"
-    assert_equal("1,042.00", Xlsxrb::NumberFormatter.format(1042, acct))
-    assert_equal("-1,042.00", Xlsxrb::NumberFormatter.format(-1042, acct))
+    assert_equal("1,042.00", Xlsxrb::NumberFormatter.formatted(1042, acct))
+    assert_equal("-1,042.00", Xlsxrb::NumberFormatter.formatted(-1042, acct))
   end
 
   test "currencies" do
-    assert_equal("$20.51", Xlsxrb::NumberFormatter.format(20.51, "\"$\"#,##0.00"))
-    assert_equal("$20.51", Xlsxrb::NumberFormatter.format(20.51, "$#,##0.00"))
-    assert_equal("$20.51", Xlsxrb::NumberFormatter.format(20.51, "[$$-409]#,##0.00"))
-    assert_equal("€ 20.51", Xlsxrb::NumberFormatter.format(20.51, "[$€-2] #,##0.00"))
-    assert_equal("£20.51", Xlsxrb::NumberFormatter.format(20.51, "[$£-809]#,##0.00"))
-    assert_equal("¥1,042", Xlsxrb::NumberFormatter.format(1042, "[$¥-411]#,##0"))
-    assert_equal("¥1,042", Xlsxrb::NumberFormatter.format(1042, "¥#,##0"))
+    assert_equal("$20.51", Xlsxrb::NumberFormatter.formatted(20.51, "\"$\"#,##0.00"))
+    assert_equal("$20.51", Xlsxrb::NumberFormatter.formatted(20.51, "$#,##0.00"))
+    assert_equal("$20.51", Xlsxrb::NumberFormatter.formatted(20.51, "[$$-409]#,##0.00"))
+    assert_equal("€ 20.51", Xlsxrb::NumberFormatter.formatted(20.51, "[$€-2] #,##0.00"))
+    assert_equal("£20.51", Xlsxrb::NumberFormatter.formatted(20.51, "[$£-809]#,##0.00"))
+    assert_equal("¥1,042", Xlsxrb::NumberFormatter.formatted(1042, "[$¥-411]#,##0"))
+    assert_equal("¥1,042", Xlsxrb::NumberFormatter.formatted(1042, "¥#,##0"))
   end
 
   test "text formats" do
-    assert_equal("1042", Xlsxrb::NumberFormatter.format(1042, "@"))
-    assert_equal("Sample", Xlsxrb::NumberFormatter.format("Sample", "@"))
-    assert_equal("Value: Sample", Xlsxrb::NumberFormatter.format("Sample", "Value: @"))
+    assert_equal("1042", Xlsxrb::NumberFormatter.formatted(1042, "@"))
+    assert_equal("Sample", Xlsxrb::NumberFormatter.formatted("Sample", "@"))
+    assert_equal("Value: Sample", Xlsxrb::NumberFormatter.formatted("Sample", "Value: @"))
   end
 
   test "date and datetime formats" do
     dt = DateTime.new(2015, 1, 25, 8, 15, 0)
-    assert_equal("01-25-15", Xlsxrb::NumberFormatter.format(dt, "mm-dd-yy"))
-    assert_equal("25-Jan-15", Xlsxrb::NumberFormatter.format(dt, "d-mmm-yy"))
-    assert_equal("25-Jan", Xlsxrb::NumberFormatter.format(dt, "d-mmm"))
-    assert_equal("Jan-15", Xlsxrb::NumberFormatter.format(dt, "mmm-yy"))
-    assert_equal("1/25/15 8:15", Xlsxrb::NumberFormatter.format(dt, "m/d/yy h:mm"))
-    assert_equal("8:15", Xlsxrb::NumberFormatter.format(dt, "h:mm"))
-    assert_equal("8:15:00", Xlsxrb::NumberFormatter.format(dt, "h:mm:ss"))
-    assert_equal("8:15 AM", Xlsxrb::NumberFormatter.format(dt, "h:mm AM/PM"))
-    assert_equal("2015/01/25 08:15:00", Xlsxrb::NumberFormatter.format(dt, "yyyy/mm/dd hh:mm:ss"))
-    assert_equal("2015-01-25", Xlsxrb::NumberFormatter.format(dt, "yyyy-mm-dd"))
+    assert_equal("01-25-15", Xlsxrb::NumberFormatter.formatted(dt, "mm-dd-yy"))
+    assert_equal("25-Jan-15", Xlsxrb::NumberFormatter.formatted(dt, "d-mmm-yy"))
+    assert_equal("25-Jan", Xlsxrb::NumberFormatter.formatted(dt, "d-mmm"))
+    assert_equal("Jan-15", Xlsxrb::NumberFormatter.formatted(dt, "mmm-yy"))
+    assert_equal("1/25/15 8:15", Xlsxrb::NumberFormatter.formatted(dt, "m/d/yy h:mm"))
+    assert_equal("8:15", Xlsxrb::NumberFormatter.formatted(dt, "h:mm"))
+    assert_equal("8:15:00", Xlsxrb::NumberFormatter.formatted(dt, "h:mm:ss"))
+    assert_equal("8:15 AM", Xlsxrb::NumberFormatter.formatted(dt, "h:mm AM/PM"))
+    assert_equal("2015/01/25 08:15:00", Xlsxrb::NumberFormatter.formatted(dt, "yyyy/mm/dd hh:mm:ss"))
+    assert_equal("2015-01-25", Xlsxrb::NumberFormatter.formatted(dt, "yyyy-mm-dd"))
 
     d = Date.new(2014, 6, 1)
-    assert_equal("06-01-14", Xlsxrb::NumberFormatter.format(d, "mm-dd-yy"))
-    assert_equal("2014-06-01", Xlsxrb::NumberFormatter.format(d, "yyyy-mm-dd"))
+    assert_equal("06-01-14", Xlsxrb::NumberFormatter.formatted(d, "mm-dd-yy"))
+    assert_equal("2014-06-01", Xlsxrb::NumberFormatter.formatted(d, "yyyy-mm-dd"))
   end
 
   test "numeric serial date conversions" do
-    assert_equal("06-01-14", Xlsxrb::NumberFormatter.format(41_791, "mm-dd-yy"))
-    assert_equal("2014-06-01", Xlsxrb::NumberFormatter.format(41_791, "yyyy-mm-dd"))
-    assert_equal("06-02-18", Xlsxrb::NumberFormatter.format(41_791, "mm-dd-yy", date1904: true))
+    assert_equal("06-01-14", Xlsxrb::NumberFormatter.formatted(41_791, "mm-dd-yy"))
+    assert_equal("2014-06-01", Xlsxrb::NumberFormatter.formatted(41_791, "yyyy-mm-dd"))
+    assert_equal("06-02-18", Xlsxrb::NumberFormatter.formatted(41_791, "mm-dd-yy", date1904: true))
 
     # Time serial 0.0751 (1:48:09)
-    assert_equal("1:48", Xlsxrb::NumberFormatter.format(0.0751, "h:mm"))
-    assert_equal("1:48:09", Xlsxrb::NumberFormatter.format(0.0751, "h:mm:ss"))
-    assert_equal("48:09", Xlsxrb::NumberFormatter.format(0.0751, "mm:ss"))
-    assert_equal("1:48:09", Xlsxrb::NumberFormatter.format(0.0751, "[h]:mm:ss"))
+    assert_equal("1:48", Xlsxrb::NumberFormatter.formatted(0.0751, "h:mm"))
+    assert_equal("1:48:09", Xlsxrb::NumberFormatter.formatted(0.0751, "h:mm:ss"))
+    assert_equal("48:09", Xlsxrb::NumberFormatter.formatted(0.0751, "mm:ss"))
+    assert_equal("1:48:09", Xlsxrb::NumberFormatter.formatted(0.0751, "[h]:mm:ss"))
   end
 
   test "the format code of a style index is resolved from a parsed styles Hash" do
@@ -356,29 +356,29 @@ class NumberFormatterTest < Test::Unit::TestCase
   end
 
   test "quoted literals, backslash escapes, and locale brackets in date formats" do
-    assert_equal("2024年1月15日", Xlsxrb::NumberFormatter.format(45_306, "yyyy\"年\"m\"月\"d\"日\""))
-    assert_equal("2024年01月15日", Xlsxrb::NumberFormatter.format(Date.new(2024, 1, 15), "yyyy\"年\"mm\"月\"dd\"日\""))
-    assert_equal("2024-01-15 at 08:05", Xlsxrb::NumberFormatter.format(DateTime.new(2024, 1, 15, 8, 5, 0), 'yyyy-mm-dd" at "hh:mm'))
-    assert_equal("2024年1月15日 8時5分", Xlsxrb::NumberFormatter.format(DateTime.new(2024, 1, 15, 8, 5, 0), 'yyyy"年"m"月"d"日" h"時"m"分"'))
-    assert_equal("8時05分09秒", Xlsxrb::NumberFormatter.format(DateTime.new(2024, 1, 15, 8, 5, 9), 'h"時"mm"分"ss"秒"'))
-    assert_equal("2024m01d15", Xlsxrb::NumberFormatter.format(Date.new(2024, 1, 15), 'yyyy\mmm\ddd'))
-    assert_equal("2024 %999999d", Xlsxrb::NumberFormatter.format(Date.new(2024, 1, 15), 'yyyy" %999999d"'))
-    assert_equal("15-Jan-2024", Xlsxrb::NumberFormatter.format(Date.new(2024, 1, 15), "[$-409]dd-mmm-yyyy"))
-    assert_equal("2024年1月15日", Xlsxrb::NumberFormatter.format(45_306, '[$-411]yyyy"年"m"月"d"日"'))
+    assert_equal("2024年1月15日", Xlsxrb::NumberFormatter.formatted(45_306, "yyyy\"年\"m\"月\"d\"日\""))
+    assert_equal("2024年01月15日", Xlsxrb::NumberFormatter.formatted(Date.new(2024, 1, 15), "yyyy\"年\"mm\"月\"dd\"日\""))
+    assert_equal("2024-01-15 at 08:05", Xlsxrb::NumberFormatter.formatted(DateTime.new(2024, 1, 15, 8, 5, 0), 'yyyy-mm-dd" at "hh:mm'))
+    assert_equal("2024年1月15日 8時5分", Xlsxrb::NumberFormatter.formatted(DateTime.new(2024, 1, 15, 8, 5, 0), 'yyyy"年"m"月"d"日" h"時"m"分"'))
+    assert_equal("8時05分09秒", Xlsxrb::NumberFormatter.formatted(DateTime.new(2024, 1, 15, 8, 5, 9), 'h"時"mm"分"ss"秒"'))
+    assert_equal("2024m01d15", Xlsxrb::NumberFormatter.formatted(Date.new(2024, 1, 15), 'yyyy\mmm\ddd'))
+    assert_equal("2024 %999999d", Xlsxrb::NumberFormatter.formatted(Date.new(2024, 1, 15), 'yyyy" %999999d"'))
+    assert_equal("15-Jan-2024", Xlsxrb::NumberFormatter.formatted(Date.new(2024, 1, 15), "[$-409]dd-mmm-yyyy"))
+    assert_equal("2024年1月15日", Xlsxrb::NumberFormatter.formatted(45_306, '[$-411]yyyy"年"m"月"d"日"'))
   end
 
   test "elapsed time duration formats compute cumulative hours, minutes, and seconds" do
-    assert_equal("0:00:00", Xlsxrb::NumberFormatter.format(0, "[h]:mm:ss"))
-    assert_equal("01:48:09", Xlsxrb::NumberFormatter.format(0.0751, "[hh]:mm:ss"))
-    assert_equal("108:09", Xlsxrb::NumberFormatter.format(0.0751, "[m]:ss"))
-    assert_equal("6489", Xlsxrb::NumberFormatter.format(0.0751, "[s]"))
-    assert_equal("36:00:00", Xlsxrb::NumberFormatter.format(1.5, "[h]:mm:ss"))
-    assert_equal("36時間00分", Xlsxrb::NumberFormatter.format(1.5, '[h]"時間"mm"分"'))
-    assert_equal("36:00:00.50", Xlsxrb::NumberFormatter.format(1.5 + (0.5 / 86_400.0), "[h]:mm:ss.00"))
-    assert_equal("1087344:00:00", Xlsxrb::NumberFormatter.format(45_306, "[h]:mm:ss"))
-    assert_equal("1087346:57:47", Xlsxrb::NumberFormatter.format(45_306.123456789, "[h]:mm:ss"))
-    assert_equal("24:00:00", Xlsxrb::NumberFormatter.format(Date.new(1900, 1, 1), "[h]:mm:ss"))
-    assert_equal("-1", Xlsxrb::NumberFormatter.format(-1, "[h]:mm:ss"))
+    assert_equal("0:00:00", Xlsxrb::NumberFormatter.formatted(0, "[h]:mm:ss"))
+    assert_equal("01:48:09", Xlsxrb::NumberFormatter.formatted(0.0751, "[hh]:mm:ss"))
+    assert_equal("108:09", Xlsxrb::NumberFormatter.formatted(0.0751, "[m]:ss"))
+    assert_equal("6489", Xlsxrb::NumberFormatter.formatted(0.0751, "[s]"))
+    assert_equal("36:00:00", Xlsxrb::NumberFormatter.formatted(1.5, "[h]:mm:ss"))
+    assert_equal("36時間00分", Xlsxrb::NumberFormatter.formatted(1.5, '[h]"時間"mm"分"'))
+    assert_equal("36:00:00.50", Xlsxrb::NumberFormatter.formatted(1.5 + (0.5 / 86_400.0), "[h]:mm:ss.00"))
+    assert_equal("1087344:00:00", Xlsxrb::NumberFormatter.formatted(45_306, "[h]:mm:ss"))
+    assert_equal("1087346:57:47", Xlsxrb::NumberFormatter.formatted(45_306.123456789, "[h]:mm:ss"))
+    assert_equal("24:00:00", Xlsxrb::NumberFormatter.formatted(Date.new(1900, 1, 1), "[h]:mm:ss"))
+    assert_equal("-1", Xlsxrb::NumberFormatter.formatted(-1, "[h]:mm:ss"))
   end
 
   test "the format category of a style index is resolved from a parsed styles Hash or from an object that answers format_type" do
@@ -411,7 +411,7 @@ class NumberFormatterTest < Test::Unit::TestCase
 
   # Each row is a value, a format code, and the text that Excel shows for them, without the spaces at its ends.
   def assert_shown(*rows)
-    rows.each { |value, code, shown| assert_equal(shown, Xlsxrb::NumberFormatter.format(value, code), "#{value.inspect} with #{code.inspect}") }
+    rows.each { |value, code, shown| assert_equal(shown, Xlsxrb::NumberFormatter.formatted(value, code), "#{value.inspect} with #{code.inspect}") }
   end
 
   test "sections, their conditions, and the sign are shown as in Excel" do
@@ -582,9 +582,9 @@ class NumberFormatterTest < Test::Unit::TestCase
       [Date.new(1850, 3, 4), "yyyy-mm-dd", "1850-03-04"], [Date.new(1850, 3, 4), "0.00", "1850-03-04"], [Date.new(1850, 3, 4), "[h]", "0"], [Date.new(1850, 3, 4), "g", "M"],
       [3_000_000, "yyyy", "3000000"], [-0.5, "h:mm", "-0.5"]
     )
-    assert_equal("1/2/28", Xlsxrb::NumberFormatter.format(45_292, "m/d/yy", date1904: true))
-    assert_equal("45292.00", Xlsxrb::NumberFormatter.format(Date.new(2028, 1, 2), "0.00", date1904: true))
-    assert_equal("45292.50", Xlsxrb::NumberFormatter.format(Time.utc(2028, 1, 2, 12), "0.00", date1904: true))
+    assert_equal("1/2/28", Xlsxrb::NumberFormatter.formatted(45_292, "m/d/yy", date1904: true))
+    assert_equal("45292.00", Xlsxrb::NumberFormatter.formatted(Date.new(2028, 1, 2), "0.00", date1904: true))
+    assert_equal("45292.50", Xlsxrb::NumberFormatter.formatted(Time.utc(2028, 1, 2, 12), "0.00", date1904: true))
   end
 
   test "numbers of other classes, numbers with more digits than Excel keeps, and incomplete format codes are shown" do
@@ -594,8 +594,8 @@ class NumberFormatterTest < Test::Unit::TestCase
       [5, "[", "["], [5, "[X", "[X"], [5, '"abc', "abc"], [5, "0\\", "5\\"], [5, "0;0;0;0;0", "5"], ["x", '0;0;0;"d "@;"e"', "d x"], [70, "[>100]0;[<50]0", "70"],
       [5, "0 kg", "5 kg"], [5, "0 e", "5 e"], [45_292, "e-m", "6-1"], [5, "0/", "5/"], [5, "/0", "/5"], [5, "0*", "5"], [5, "0_", "5"]
     )
-    assert_equal(Encoding::UTF_8, Xlsxrb::NumberFormatter.format(5, "0").encoding)
-    assert_equal(Encoding::UTF_8, Xlsxrb::NumberFormatter.format(5, "yyyy").encoding)
+    assert_equal(Encoding::UTF_8, Xlsxrb::NumberFormatter.formatted(5, "0").encoding)
+    assert_equal(Encoding::UTF_8, Xlsxrb::NumberFormatter.formatted(5, "yyyy").encoding)
   end
 
   test "a fiber keeps the format codes it has parsed, up to a limit" do
@@ -615,7 +615,7 @@ class NumberFormatterTest < Test::Unit::TestCase
     omit "RBS::Test runtime hooks are incompatible with Ractor isolation" if defined?(RBS::Test)
     omit "Ractor#value is new in Ruby 4.0" unless Ractor.method_defined?(:value)
 
-    shown = Ractor.new { Xlsxrb::NumberFormatter.format(45_292, 'ggge"年"m"月"d"日"(aaa) mmm ddd') }.value
+    shown = Ractor.new { Xlsxrb::NumberFormatter.formatted(45_292, 'ggge"年"m"月"d"日"(aaa) mmm ddd') }.value
     assert_equal("令和6年1月1日(月) Jan Mon", shown)
   end
 

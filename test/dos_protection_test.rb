@@ -391,25 +391,25 @@ class DosProtectionTest < Test::Unit::TestCase
 
   test "a percent sign in a date format code is literal text, not a strftime directive" do
     code = "yyyy#{"%999999d" * 100}"
-    formatted = within(5, "format") { Xlsxrb::NumberFormatter.format(45_000.5, code) }
+    formatted = within(5, "format") { Xlsxrb::NumberFormatter.formatted(45_000.5, code) }
     assert_operator formatted.bytesize, :<, 2000
 
-    assert_equal "2023%15", Xlsxrb::NumberFormatter.format(45_000.5, "yyyy%d")
-    assert_equal "2023-03-15 %", Xlsxrb::NumberFormatter.format(45_000, "yyyy-mm-dd %")
-    assert_equal "50%", Xlsxrb::NumberFormatter.format(0.5, "0%")
+    assert_equal "2023%15", Xlsxrb::NumberFormatter.formatted(45_000.5, "yyyy%d")
+    assert_equal "2023-03-15 %", Xlsxrb::NumberFormatter.formatted(45_000, "yyyy-mm-dd %")
+    assert_equal "50%", Xlsxrb::NumberFormatter.formatted(0.5, "0%")
   end
 
   test "format codes and values outside what Excel accepts are formatted as General" do
-    assert_equal "1.5", Xlsxrb::NumberFormatter.format(1.5, "0.#{"0" * 2000}")
-    assert_equal "1.50", Xlsxrb::NumberFormatter.format(1.5, "0.00#{" " * 1000}")
-    assert_equal "1.#{"0" * 1022}", Xlsxrb::NumberFormatter.format(1, "0.#{"0" * 1022}")
+    assert_equal "1.5", Xlsxrb::NumberFormatter.formatted(1.5, "0.#{"0" * 2000}")
+    assert_equal "1.50", Xlsxrb::NumberFormatter.formatted(1.5, "0.00#{" " * 1000}")
+    assert_equal "1.#{"0" * 1022}", Xlsxrb::NumberFormatter.formatted(1, "0.#{"0" * 1022}")
 
-    assert_equal "Infinity", Xlsxrb::NumberFormatter.format(Float::INFINITY, "yyyy-mm-dd")
-    assert_equal "-Infinity", Xlsxrb::NumberFormatter.format(-Float::INFINITY, "0.00")
-    assert_equal "NaN", Xlsxrb::NumberFormatter.format(Float::NAN, "0")
-    assert_equal "1000000000000000", Xlsxrb::NumberFormatter.format(1e15, "yyyy-mm-dd")
-    assert_equal "-5", Xlsxrb::NumberFormatter.format(-5, "yyyy-mm-dd")
-    assert_equal "2023-03-15", Xlsxrb::NumberFormatter.format(45_000, "yyyy-mm-dd")
+    assert_equal "Infinity", Xlsxrb::NumberFormatter.formatted(Float::INFINITY, "yyyy-mm-dd")
+    assert_equal "-Infinity", Xlsxrb::NumberFormatter.formatted(-Float::INFINITY, "0.00")
+    assert_equal "NaN", Xlsxrb::NumberFormatter.formatted(Float::NAN, "0")
+    assert_equal "1000000000000000", Xlsxrb::NumberFormatter.formatted(1e15, "yyyy-mm-dd")
+    assert_equal "-5", Xlsxrb::NumberFormatter.formatted(-5, "yyyy-mm-dd")
+    assert_equal "2023-03-15", Xlsxrb::NumberFormatter.formatted(45_000, "yyyy-mm-dd")
   end
 
   test "style indexes outside the style table are read as unstyled" do
