@@ -482,6 +482,7 @@ module Xlsxrb
       DslHelpers.default_font_options(font_opts, name: (name unless name.is_a?(Hash)), size: size)
       ExcelInput.check_font_name(name.nil? || name.is_a?(Hash) ? font_opts[:name] : name) if @strict_excel_mode
       @style_writer.default_font(name, size, **opts)
+      nil
     end
 
     # Proxy object yielded by the `sheet` method to prevent writing to inactive sheets in streaming mode.
@@ -2362,6 +2363,7 @@ module Xlsxrb
       prop = Elements::CustomProperty.new(name: name, value: value, type: type, link_target: link_target)
       DslHelpers.add_custom_property(@custom_properties, prop)
       @custom_property_names[name.downcase] = name
+      nil
     end
 
     # Returns custom document properties.
@@ -2564,6 +2566,7 @@ module Xlsxrb
         end
       end
       start_sheet_entry if !@sheet_entry_started && @current_row_buffer.bytesize >= 65_536
+      nil
     end
     # rubocop:enable Style/OptionalBooleanParameter
 
@@ -2863,6 +2866,7 @@ module Xlsxrb
       hold_pivot_header(entry)
       @current_pivot_tables ||= []
       @current_pivot_tables << entry
+      nil
     end
 
     def _sheet_comment(cell, text, author: "Author", visible: false,
@@ -3428,6 +3432,7 @@ module Xlsxrb
       entry[:comment] = Ooxml::Utils.utf8_text(comment.to_s) if comment
       @defined_names << entry
       @defined_name_keys[key] = true if key
+      nil
     end
 
     # Raises ArgumentError for any cell style name that has not been defined.

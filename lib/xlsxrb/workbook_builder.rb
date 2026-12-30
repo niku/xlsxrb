@@ -87,6 +87,7 @@ module Xlsxrb
       existing[:name] = name if name
       existing[:size] = size if size
       @default_font = existing.merge(validated)
+      nil
     end
 
     # @return [Hash{String => StyleBuilder}]
@@ -535,6 +536,7 @@ module Xlsxrb
       entry[:comment] = Ooxml::Utils.utf8_text(comment.to_s) if comment
       @defined_names << entry
       @defined_name_keys[key] = true if key
+      nil
     end
 
     # Returns workbook-level defined names.
@@ -679,6 +681,7 @@ module Xlsxrb
       prop = Elements::CustomProperty.new(name: name, value: value, type: type, link_target: link_target)
       DslHelpers.add_custom_property(@custom_properties, prop)
       @custom_property_names[name.downcase] = name
+      nil
     end
 
     # Returns custom document properties.

@@ -536,7 +536,7 @@ class ApiSymmetryTest < Test::Unit::TestCase
     ].pack("C*").freeze
 
     exercise = lambda do |sheet|
-      sheet.row([1, 2, 3, 4])
+      assert_nil(sheet.row([1, 2, 3, 4]))
       sheet.row([5, 6, 7, 8])
       assert_nil(sheet.merge("A1:B1"))
       assert_nil(sheet.hyperlink("A1", "https://example.com"))
@@ -552,9 +552,23 @@ class ApiSymmetryTest < Test::Unit::TestCase
       assert_nil(sheet.ignored_error("A1", number_stored_as_text: true))
       assert_nil(sheet.protected_range("R1", "A1:B1"))
       assert_nil(sheet.cell_watch("A1"))
+      assert_nil(sheet.pivot_table("Data!A1:B3", row_fields: ["k"], data_fields: ["v"], destination: "H1"))
+      assert_nil(sheet.defined_name("local_name", "S!$A$1"))
+    end
+    whole = lambda do |workbook|
+      assert_nil(workbook.default_font("Arial", 12, bold: true))
+      assert_nil(workbook.defined_name("workbook_name", "S!$A$1"))
+      assert_nil(workbook.custom_property("key", "value"))
+      workbook.sheet("Data") { |sheet| [%w[k v], ["a", 1], ["b", 2]].each { |values| sheet.row(values) } }
+      workbook.sheet("S", &exercise)
     end
 
-    Xlsxrb.build { |wb| wb.sheet("S", &exercise) }
-    Xlsxrb.write(StringIO.new) { |wb| wb.sheet("S", &exercise) }
+    # A row that fills the buffer of a stream, which is then written.
+    long = ->(workbook) { workbook.sheet("Long") { |sheet| 3.times { assert_nil(sheet.row(["x" * 30_000] * 2)) } } }
+
+    [whole, long].each do |fill|
+      Xlsxrb.build(&fill)
+      Xlsxrb.write(StringIO.new, &fill)
+    end
   end
 end

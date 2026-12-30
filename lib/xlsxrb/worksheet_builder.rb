@@ -849,6 +849,7 @@ module Xlsxrb
       ExcelInput.check_pivot_table(entry) if @strict_excel_mode
       @pivot_tables ||= []
       @pivot_tables << entry
+      nil
     end
 
     # Adds a cell comment / note.
@@ -1325,6 +1326,7 @@ module Xlsxrb
       entry[:comment] = Ooxml::Utils.utf8_text(comment.to_s) if comment
       @defined_names << entry
       @defined_name_keys[key] = true if key
+      nil
     end
 
     # Returns the print area for the worksheet, or nil if none.
