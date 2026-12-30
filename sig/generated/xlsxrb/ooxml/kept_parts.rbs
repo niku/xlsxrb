@@ -175,6 +175,10 @@ module Xlsxrb
         # : (numbers: Hash[Integer, Integer], written: Hash[Integer, bool], relationship_ids: Hash[String, String]) -> String
         def to_xml: (numbers: Hash[Integer, Integer], written: Hash[Integer, bool], relationship_ids: Hash[String, String]) -> String
 
+        # Returns the text of the anchor as it was read.
+        # : () -> String
+        def source_xml: () -> String
+
         # A shape whose text is that of a cell. The tag has no id, so it is in one of the pieces.
         TEXT_LINK: ::Regexp
 

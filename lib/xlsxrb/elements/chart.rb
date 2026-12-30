@@ -1981,14 +1981,19 @@ module Xlsxrb
       # chart, bars that a new +grouping:+ stacks get the overlap that puts them on each other, and a
       # +title:+ that is a text keeps the look of the title it replaces.
       #
+      # @param discard_unsupported [Boolean] Whether the change may lose what the file has for this chart and the
+      #   class does not hold, such as data labels that are taken from cells, which is otherwise warned about. It discards nothing by
+      #   itself: a call that loses nothing returns the same with it.
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Chart]
       # @raise [ArgumentError] If a value is not one the keyword takes in +chart+.
       # @api public
       # @rbs %a{rbs:test:skip}
-      #: (**untyped changes) -> self
-      def with(**changes)
-        super(**DslHelpers.chart_changes(changes, self))
+      #: (?discard_unsupported: bool, **untyped changes) -> self
+      def with(discard_unsupported: false, **changes)
+        changed = super(**DslHelpers.chart_changes(changes, self))
+        Ooxml::LostFormats.warn(self, changed, allowed: discard_unsupported) unless Deprecation.called_from_library?
+        changed
       end
 
       # Returns whether a chart without a title has none, where Excel would show the name of the only series.

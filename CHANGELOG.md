@@ -1,3 +1,11 @@
+## [Unreleased]
+
+### Added
+- `discard_unsupported:` of `with` of `Elements::Image`, `Elements::Shape`, `Elements::Chart`, and `Elements::PivotTable` says that the change may lose what the loaded file has for the object and the class does not hold ([ADR 0065](docs/adr/0065-with-that-loses-a-format-of-the-file-says-so.md)): `shape.with(rotation: 45, discard_unsupported: true)`.
+
+### Deprecated
+- `with` of an image, a shape, a chart, or a pivot table of a loaded workbook warns through `Xlsxrb::Deprecation` when the changed object is written without a format that the file has and the class does not hold, and names it, such as the theme style of a shape or the data labels of a chart that are taken from cells ([ADR 0065](docs/adr/0065-with-that-loses-a-format-of-the-file-says-so.md)). These calls raise `ArgumentError` in 0.5.0. Give `discard_unsupported: true` if the format may be lost. A change of the place or the size alone loses nothing and does not warn.
+
 ## [0.4.3] - 2026-12-30
 
 ### Added

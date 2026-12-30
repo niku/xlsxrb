@@ -612,14 +612,17 @@ module Xlsxrb
       # Returns a new pivot table with the given attributes replaced. What follows from them follows the
       # change: a field that is moved to an axis gets items, and the values of several data fields a place.
       #
+      # @param discard_unsupported [Boolean] Whether the change may lose what the file has for this pivot table and the
+      #   class does not hold, such as the formats of its cells, which is otherwise warned about. It discards nothing by
+      #   itself: a call that loses nothing returns the same with it.
       # @param changes [Hash{Symbol => Object}] Attribute overrides, as {#initialize} takes them.
       # @return [Elements::PivotTable]
       # @raise [ArgumentError] As for {#initialize}.
       # @api public
       # @rbs %a{rbs:test:skip}
-      # : (**untyped changes) -> self
+      # : (?discard_unsupported: bool, **untyped changes) -> self
       %a{rbs:test:skip}
-      def with: (**untyped changes) -> self
+      def with: (?discard_unsupported: bool, **untyped changes) -> self
 
       # Returns whether several data fields are on the row axis.
       # @return [Boolean]

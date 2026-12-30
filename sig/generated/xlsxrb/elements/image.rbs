@@ -28,6 +28,9 @@ module Xlsxrb
 
       REMOVED_KEYWORDS: untyped
 
+      # The attributes that the writer takes by their names and with their values.
+      WRITTEN_AS_HELD: untyped
+
       # The attributes whose values {.new} checks as +image+ does.
       CHECKED_ATTRIBUTES: untyped
 
@@ -166,6 +169,13 @@ module Xlsxrb
       # : () -> Hash[Symbol, untyped]
       def ooxml_parts: () -> Hash[Symbol, untyped]
 
+      # Returns the image as the writer of a drawing takes it, in the units and tokens of DrawingML.
+      #
+      # @api private
+      # @return [Hash{Symbol => Object}]
+      # : () -> Hash[Symbol, untyped]
+      def to_ooxml: () -> Hash[Symbol, untyped]
+
       # Returns the image with +parts+ as they are.
       #
       # @api private
@@ -175,13 +185,16 @@ module Xlsxrb
       # Returns a new image with the given attributes replaced; nil clears an attribute. The
       # content type follows a new +filename:+, whose extension is what a file is written with.
       #
+      # @param discard_unsupported [Boolean] Whether the change may lose what the file has for this picture and the
+      #   class does not hold, such as its link or its shadow, which is otherwise warned about. It discards nothing by
+      #   itself: a call that loses nothing returns the same with it.
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Image]
       # @api public
       # @rbs %a{rbs:test:skip}
-      # : (**untyped changes) -> self
+      # : (?discard_unsupported: bool, **untyped changes) -> self
       %a{rbs:test:skip}
-      def with: (**untyped changes) -> self
+      def with: (?discard_unsupported: bool, **untyped changes) -> self
 
       # Returns the content type that a file gives an image with this name.
       #

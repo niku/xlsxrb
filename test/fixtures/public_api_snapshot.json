@@ -3508,7 +3508,7 @@
     "Xlsxrb::Elements::Chart#with": {
       "kind": "method",
       "signatures": [
-        "(**untyped changes) -> self"
+        "(?discard_unsupported: bool, **untyped changes) -> self"
       ],
       "deprecated": false
     },
@@ -8107,7 +8107,7 @@
     "Xlsxrb::Elements::Image#with": {
       "kind": "method",
       "signatures": [
-        "(**untyped changes) -> self"
+        "(?discard_unsupported: bool, **untyped changes) -> self"
       ],
       "deprecated": false
     },
@@ -9143,7 +9143,7 @@
     "Xlsxrb::Elements::PivotTable#with": {
       "kind": "method",
       "signatures": [
-        "(**untyped changes) -> self"
+        "(?discard_unsupported: bool, **untyped changes) -> self"
       ],
       "deprecated": false
     },
@@ -9890,7 +9890,7 @@
     "Xlsxrb::Elements::Shape#with": {
       "kind": "method",
       "signatures": [
-        "(**untyped changes) -> self"
+        "(?discard_unsupported: bool, **untyped changes) -> self"
       ],
       "deprecated": false
     },

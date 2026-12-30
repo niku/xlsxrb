@@ -275,6 +275,12 @@ module Xlsxrb
           @pieces.map { |piece| text_of(piece, numbers, written, relationship_ids) }.join
         end
 
+        # Returns the text of the anchor as it was read.
+        #: () -> String
+        def source_xml
+          @pieces.map { |piece| piece.is_a?(String) ? piece : "#{piece.before}#{piece.value}#{piece.after}" }.join
+        end
+
         # A shape whose text is that of a cell. The tag has no id, so it is in one of the pieces.
         TEXT_LINK = /(<(?:[\w.-]++:)?sp\s(?:[^<>"']|"[^"]*+"|'[^']*+')*?\stextlink\s*+=\s*+)(["'])(.*?)\2/m
         private_constant :TEXT_LINK

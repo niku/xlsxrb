@@ -170,7 +170,7 @@ class KeptPartsTest < Test::Unit::TestCase
     bytes = with_drawing(anchor(shape(3, "One")), anchor(connector(9, 3, 5)), anchor(shape(5, "Two")))
     workbook = read(bytes)
     first, second = workbook[0].shapes
-    written = drawing_of(with_sheet(workbook, shapes: [first.with(name: "New"), second]))
+    written = drawing_of(with_sheet(workbook, shapes: [first.with(name: "New", discard_unsupported: true), second]))
     assert_equal ["New", "Line 9", "Two"], written.scan(/<xdr:cNvPr [^>]*name="([^"]*)"/).flatten
     assert_equal 2, written.scan("<xdr:style>").size
     assert_include written, '<a:stCxn id="3" idx="3"/><a:endCxn id="5" idx="1"/>'
@@ -191,7 +191,7 @@ class KeptPartsTest < Test::Unit::TestCase
 
     assert_same image, image.with(name: image.name)
     assert_include drawing_of(with_sheet(workbook, images: [image.with(line: image.line)])), '<a:prstDash val="dash"/>'
-    changed = image.with(name: "New")
+    changed = image.with(name: "New", discard_unsupported: true)
     assert_equal [image.line, image.source_rect, 50.0], [changed.line, changed.source_rect, changed.alpha_modulation]
     assert_not_include drawing_of(with_sheet(workbook, images: [changed])), "prstDash"
   end
@@ -214,7 +214,7 @@ class KeptPartsTest < Test::Unit::TestCase
     workbook = read(with_drawing(anchor(group(6, shape(7, "A"), shape(8, "B")))))
     assert_include drawing_of(workbook), "<xdr:grpSp>"
     one, two = workbook[0].shapes
-    [[one.with(name: "C"), two], [one]].each do |shapes|
+    [[one.with(name: "C", discard_unsupported: true), two], [one]].each do |shapes|
       written = drawing_of(with_sheet(workbook, shapes: shapes))
       assert_not_include written, "grpSp"
       assert_equal shapes.map(&:name), written.scan(/<xdr:cNvPr [^>]*name="([^"]*)"/).flatten
@@ -225,7 +225,7 @@ class KeptPartsTest < Test::Unit::TestCase
     workbook = read(with_drawing(anchor(shape(3, "One")), anchor(connector(9, 6, 3)), anchor(group(6, shape(7, "A"), shape(8, "B")))))
     assert_include drawing_of(workbook), '<a:stCxn id="6" idx="3"/>'
     one, first, second = workbook[0].shapes
-    written = drawing_of(with_sheet(workbook, shapes: [one, first.with(name: "C"), second]))
+    written = drawing_of(with_sheet(workbook, shapes: [one, first.with(name: "C", discard_unsupported: true), second]))
     assert_not_include written, "stCxn"
     assert_equal %w[3 9 7 8], written.scan(/<xdr:cNvPr id="(\d+)"/).flatten
   end
@@ -311,7 +311,7 @@ class KeptPartsTest < Test::Unit::TestCase
   test "a loaded shape that is given another number is written with it" do
     workbook = read(with_drawing(anchor(shape(3, "One")), anchor(shape(4, "Two"))))
     one, two = workbook[0].shapes
-    assert_equal %w[50 4], drawing_of(with_sheet(workbook, shapes: [one.with(id: 50), two])).scan(/<xdr:cNvPr id="(\d+)"/).flatten
+    assert_equal %w[50 4], drawing_of(with_sheet(workbook, shapes: [one.with(id: 50, discard_unsupported: true), two])).scan(/<xdr:cNvPr id="(\d+)"/).flatten
   end
 
   test "the frame and the content of a chart are changed apart" do
@@ -750,7 +750,7 @@ class KeptPartsTest < Test::Unit::TestCase
     assert_include parts_of(Xlsxrb.write(elsewhere))["xl/drawings/drawing2.xml"], content
 
     # Another change, before or after, and another workbook give an object that is written from its attributes.
-    [moved.with(name: "New"), shape.with(name: "New").with(from_column: 0), shape.with(from_column: 0, name: "New")].each do |other|
+    [moved.with(name: "New", discard_unsupported: true), shape.with(name: "New", discard_unsupported: true).with(from_column: 0), shape.with(from_column: 0, name: "New", discard_unsupported: true)].each do |other|
       assert_not_include drawing_of(with_sheet(workbook, shapes: [other])), "a16:creationId"
     end
     assert_not_include drawing_of(plain(changed)), "a16:creationId"
@@ -779,7 +779,7 @@ class KeptPartsTest < Test::Unit::TestCase
     image = workbook[0].images.first
     assert_nil image.width_emu
     { { from_column: 0 } => true, { width_emu: 5, height_emu: 6 } => true, { width_emu: 5, height_emu: 6, to_column: 7 } => false }.each do |changes, kept|
-      moved = image.with(**changes)
+      moved = image.with(discard_unsupported: true, **changes)
       changed = with_sheet(workbook, images: [moved])
       assert_equal kept, first_anchor(changed).include?("prstDash"), changes.inspect
       result = read(Xlsxrb.write(changed))[0].images.first
@@ -834,7 +834,7 @@ class KeptPartsTest < Test::Unit::TestCase
     workbook = read(with_drawing(anchor(picture(21, "rId3")), anchor(connector(9, 21, 22)), anchor(frame(22, "rId7")), anchor(shape(3, "S")),
                                  rels: [["rId3", "image", "../media/image1.png"], ["rId7", "chart", "../charts/chart1.xml"]], parts: { "xl/media/image1.png" => PNG, "xl/charts/chart1.xml" => chart_part }))
     sheet = workbook[0]
-    changed = with_sheet(workbook, images: [sheet.images[0].with(to_column: 9)], charts: [sheet.charts[0].with(to_column: 8)], shapes: [sheet.shapes[0].with(preset: "ellipse")])
+    changed = with_sheet(workbook, images: [sheet.images[0].with(to_column: 9)], charts: [sheet.charts[0].with(to_column: 8)], shapes: [sheet.shapes[0].with(preset: "ellipse", discard_unsupported: true)])
     drawing = drawing_of(changed)
     assert_equal %w[21 9 22 3], drawing.scan(/<xdr:cNvPr id="(\d+)"/).flatten
     assert_include drawing, '<a:stCxn id="21" idx="3"/><a:endCxn id="22" idx="1"/>'
@@ -844,7 +844,7 @@ class KeptPartsTest < Test::Unit::TestCase
 
   test "an object that moves to a sheet with a drawing goes behind its objects, and the lines of another file stay out" do
     workbook = read(with_drawing(anchor(shape(3, "One")), anchor(shape(4, "Two"))))
-    parts = Xlsxrb::Ooxml::ZipReader.open(Xlsxrb.write(with_sheet(workbook, 1, shapes: [workbook[0].shapes[1].with(name: "Three")]))) { |zip| zip.entry_names.to_h { |name| [name, zip.read_entry(name)] } }
+    parts = Xlsxrb::Ooxml::ZipReader.open(Xlsxrb.write(with_sheet(workbook, 1, shapes: [workbook[0].shapes[1].with(name: "Three", discard_unsupported: true)]))) { |zip| zip.entry_names.to_h { |name| [name, zip.read_entry(name)] } }
     both = read(rewrite(Xlsxrb.write(with_sheet(workbook, 1, shapes: workbook[0].shapes.last(1))), { "xl/drawings/drawing2.xml" => parts["xl/drawings/drawing2.xml"] }))
     moved = parts_of(Xlsxrb.write(with_sheet(both, 1, shapes: [both[0].shapes[0], *both[1].shapes])))["xl/drawings/drawing2.xml"]
     assert_equal %w[Three One], moved.scan(/<xdr:cNvPr [^>]*name="([^"]*)"/).flatten

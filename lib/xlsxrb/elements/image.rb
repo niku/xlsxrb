@@ -33,9 +33,13 @@ module Xlsxrb
         src_rect: "use source_rect: in percent", alpha_mod_fix: "use alpha_modulation: in percent"
       }.freeze # :nodoc:
 
+      # The attributes that the writer takes by their names and with their values.
+      WRITTEN_AS_HELD = %i[
+        description title hidden macro no_change_aspect no_crop rotation edit_as locks_with_sheet prints_with_sheet published
+      ].freeze
       # The attributes whose values {.new} checks as +image+ does.
       CHECKED_ATTRIBUTES = %i[line source_rect alpha_modulation].freeze
-      private_constant :CHECKED_ATTRIBUTES
+      private_constant :WRITTEN_AS_HELD, :CHECKED_ATTRIBUTES
 
       value_attributes(
         :name, :filename, :content_type, :data,
@@ -228,6 +232,21 @@ module Xlsxrb
         held
       end
 
+      # Returns the image as the writer of a drawing takes it, in the units and tokens of DrawingML.
+      #
+      # @api private
+      # @return [Hash{Symbol => Object}]
+      #: () -> Hash[Symbol, untyped]
+      def to_ooxml
+        place = {
+          from_column: from_column, from_row: from_row, to_column: to_column, to_row: to_row,
+          from_col_off: from_column_offset, from_row_off: from_row_offset, to_col_off: to_column_offset, to_row_off: to_row_offset
+        }
+        held = { **to_h.slice(*WRITTEN_AS_HELD), **place, name: name, width_emu: width_emu, height_emu: height_emu }.compact
+        extension = filename ? File.extname(filename.to_s).delete_prefix(".").downcase : "png"
+        { **unmapped_data.to_h, **held, **ooxml_parts, file_data: data, ext: extension }
+      end
+
       # Returns the image with +parts+ as they are.
       #
       # @api private
@@ -241,12 +260,15 @@ module Xlsxrb
       # Returns a new image with the given attributes replaced; nil clears an attribute. The
       # content type follows a new +filename:+, whose extension is what a file is written with.
       #
+      # @param discard_unsupported [Boolean] Whether the change may lose what the file has for this picture and the
+      #   class does not hold, such as its link or its shadow, which is otherwise warned about. It discards nothing by
+      #   itself: a call that loses nothing returns the same with it.
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Image]
       # @api public
       # @rbs %a{rbs:test:skip}
-      #: (**untyped changes) -> self
-      def with(**changes)
+      #: (?discard_unsupported: bool, **untyped changes) -> self
+      def with(discard_unsupported: false, **changes)
         return self if changes.empty?
 
         # What a file gave is kept as it is, and only what is given is checked.
@@ -260,7 +282,9 @@ module Xlsxrb
 
         changed = super(**cleared, **DslHelpers.resized_drawing(changes, to_h), **changes).holding(kept)
         # What a loaded image keeps of its file depends on the attributes of the result, which has the parts that super was not given.
-        @kept ? @kept.carry(self, changed) : changed
+        changed = @kept.carry(self, changed) if @kept
+        Ooxml::LostFormats.warn(self, changed, allowed: discard_unsupported) unless Deprecation.called_from_library?
+        changed
       end
 
       # Returns the content type that a file gives an image with this name.

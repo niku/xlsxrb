@@ -104,6 +104,7 @@ lib/
       formula_template.rb            #   Formulas of the cells of a shared formula
       sheet_references.rb            #   Names of sheets in formulas and in the elements of a workbook (ADR 0064)
       kept_parts.rb                  #   Source of unchanged drawings, charts, and pivot tables (ADR 0063)
+      lost_formats.rb                #   Names what a changed drawing, chart, or pivot table loses of its source (ADR 0065)
       plain_markup.rb                #   Brings the markup of a sheet to the spelling that the scanners read
       zlib_stream.rb                 #   Deflate and inflate in a process that receives signals
       crypto.rb                      #   Password encryption and agile/standard crypto
@@ -431,7 +432,7 @@ When the Ooxml layer encounters an XML element or attribute not in its recognize
 
 Note: `unmapped_data` is reserved for unknown XML preservation; internal `:facade` build state is no longer stored there ([docs/UPGRADING-0.3.md](UPGRADING-0.3.md)).
 
-The images, shapes, charts, and pivot tables of a loaded workbook have no `unmapped_data` for what their classes do not hold. `Ooxml::KeptParts` keeps their source next to the attributes, and `Ooxml::WorkbookWriter` writes it for those that are not changed. An image or a shape that is only moved keeps the content of its anchor in a new one ([ADR 0063](adr/0063-a-loaded-drawing-that-is-only-moved-keeps-what-was-read.md)). The source is no attribute: `==`, `to_h`, and `inspect` do not show it.
+The images, shapes, charts, and pivot tables of a loaded workbook have no `unmapped_data` for what their classes do not hold. `Ooxml::KeptParts` keeps their source next to the attributes, and `Ooxml::WorkbookWriter` writes it for those that are not changed. An image or a shape that is only moved keeps the content of its anchor in a new one ([ADR 0063](adr/0063-a-loaded-drawing-that-is-only-moved-keeps-what-was-read.md)). The source is no attribute: `==`, `to_h`, and `inspect` do not show it. `Ooxml::LostFormats` compares it with what the writer makes of the attributes when `with` changes the object, and names the formats that are lost ([ADR 0065](adr/0065-with-that-loses-a-format-of-the-file-says-so.md)). A class that learns to hold one of them needs its entry there and in `test/xlsxrb/ooxml/lost_formats_test.rb` taken out.
 
 ---
 

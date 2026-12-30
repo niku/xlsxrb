@@ -282,17 +282,23 @@ module Xlsxrb
       #   shape = Elements::Shape.new(text: "Total", line: { color: "000000", width: 1.5 })
       #   shape.with(line: shape.line.with(width: 3)).line.width #=> 3.0
       #
+      # @param discard_unsupported [Boolean] Whether the change may lose what the file has for this shape and the
+      #   class does not hold, such as the theme style, which is otherwise warned about. It discards nothing by
+      #   itself: a call that loses nothing returns the same with it.
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Shape]
       # @raise [ArgumentError] If a keyword is unknown, or a value is not what its keyword takes.
       # @api public
       # @rbs %a{rbs:test:skip}
-      #: (**untyped changes) -> self
-      def with(**changes)
-        changes = OptionKeywords.held(self.class, changes, self) unless Deprecation.called_from_library?(through: "with")
+      #: (?discard_unsupported: bool, **untyped changes) -> self
+      def with(discard_unsupported: false, **changes)
+        by_caller = !Deprecation.called_from_library?(through: "with")
+        changes = OptionKeywords.held(self.class, changes, self) if by_caller
         return self if changes.empty?
 
-        super(**DslHelpers.resized_drawing(changes, to_h), **changes, **changed_text(changes))
+        changed = super(**DslHelpers.resized_drawing(changes, to_h), **changes, **changed_text(changes))
+        Ooxml::LostFormats.warn(self, changed, allowed: discard_unsupported) if by_caller
+        changed
       end
 
       private

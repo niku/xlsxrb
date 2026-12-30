@@ -1,0 +1,82 @@
+# Generated from lib/xlsxrb/ooxml/lost_formats.rb with RBS::Inline
+
+module Xlsxrb
+  module Ooxml
+    # Names what a loaded image, shape, chart, or pivot table loses when it is written from its attributes and
+    # no longer as it was read: the formats of its source that its class does not hold (ADR 0065).
+    #
+    # The source is compared with what the writer makes of the same attributes, so a format that a class learns
+    # to hold is no longer named without a change here. Only the formats of the tables below are named. What
+    # changes neither the look nor the behavior, such as the ids that Excel gives to objects, is not in them:
+    # test/xlsxrb/ooxml/lost_formats_test.rb lists it with the reason, and fails for a loss that is in neither.
+    #
+    # @api private
+    module LostFormats
+      # A format: how it is named to the caller, and what finds it. The pattern is matched with the end of the
+      # path of an element, as "sp/spPr/ln", and of an attribute, as "sp/spPr/ln@w=9525". A format with +given+
+      # is not lost by a change of one of these attributes, which replaces it. One with +only+ needs a text that
+      # is found by it elsewhere in the source, without which the format has no effect.
+      class Format
+        attr_reader name: String
+
+        attr_reader pattern: Regexp
+
+        attr_reader given: Array[Symbol]
+
+        attr_reader only: Regexp?
+
+        # : (String name, Regexp pattern, ?given: Array[Symbol], ?only: Regexp?) -> void
+        def initialize: (String name, Regexp pattern, ?given: Array[Symbol], ?only: Regexp?) -> void
+      end
+
+      # How many elements up a path goes.
+      DEPTH: ::Integer
+
+      FRAME: untyped
+
+      # What a picture, a shape, and the parts of a chart have in common.
+      LOOK: untyped
+
+      DRAWING: untyped
+
+      # A series that has no data labels of its own, for which those of its type stand.
+      UNLABELED_SERIES: ::Regexp
+
+      CHART: untyped
+
+      PIVOT: untyped
+
+      KINDS: untyped
+
+      # Warns the caller of +with+ about the formats that are lost, unless they said that this is wanted.
+      # : (untyped original, untyped changed, allowed: untyped) -> void
+      def self.warn: (untyped original, untyped changed, allowed: untyped) -> void
+
+      # Returns the names of the formats that +original+, a loaded object, has in its file and +changed+, which
+      # +with+ made of it, will not be written with.
+      # : (untyped original, untyped changed) -> Array[String]
+      def self.names: (untyped original, untyped changed) -> Array[String]
+
+      # : (Elements::Chart original, Elements::Chart changed, KeptParts::ObjectSource source) -> Array[String]
+      private def self.chart: (Elements::Chart original, Elements::Chart changed, KeptParts::ObjectSource source) -> Array[String]
+
+      # Yields the writer that the text to compare with is made by, if the source has one of the formats.
+      # : (Array[Format] formats, untyped original, untyped changed, String xml, ?moved: bool) { (Writer) -> String } -> Array[String]
+      private def self.lost: (Array[Format] formats, untyped original, untyped changed, String xml, ?moved: bool) { (Writer) -> String } -> Array[String]
+
+      # Returns how often each format is in a part, by the text that its pattern finds.
+      # : (Array[Format] formats, String xml) -> Hash[Format, Hash[String, Integer]]
+      private def self.found: (Array[Format] formats, String xml) -> Hash[Format, Hash[String, Integer]]
+
+      # Yields the path of each element, and with it each attribute and its value.
+      # : (String xml) { (String) -> void } -> void
+      private def self.each_path: (String xml) { (String) -> void } -> void
+
+      # : (Writer writer, Elements::Image | Elements::Shape drawing) -> String
+      private def self.drawing_xml: (Writer writer, Elements::Image | Elements::Shape drawing) -> String
+
+      # : (Writer writer, Elements::PivotTable pivot_table) -> String
+      private def self.pivot_xml: (Writer writer, Elements::PivotTable pivot_table) -> String
+    end
+  end
+end
