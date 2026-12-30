@@ -365,8 +365,8 @@ module Xlsxrb
               vml_anchor = if c.respond_to?(:vml_anchor)
                              c.vml_anchor
                            elsif c.is_a?(Hash) && !c[:from_column].nil?
-                             [c[:from_column], c[:from_column_offset] || 0, c[:from_row] || 0, c[:from_row_offset] || 0,
-                              c[:to_column] || 0, c[:to_column_offset] || 0, c[:to_row] || 0, c[:to_row_offset] || 0]
+                             place = %i[from_column from_column_offset from_row from_row_offset to_column to_column_offset to_row to_row_offset]
+                             Elements::Comment.new(**place.to_h { |name| [name, c[name] || 0] }).vml_anchor
                            elsif c.is_a?(Hash)
                              c[:anchor]
                            end

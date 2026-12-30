@@ -19,13 +19,13 @@ Xlsxrb.write(output_path) do |wb|
       author: "Auditor",
       visible: true,
       from_column: 3,
-      from_column_offset: 15,
+      from_column_offset: 11.25,
       from_row: 0,
-      from_row_offset: 10,
+      from_row_offset: 7.5,
       to_column: 5,
-      to_column_offset: 15,
+      to_column_offset: 11.25,
       to_row: 4,
-      to_row_offset: 4
+      to_row_offset: 3
     )
   end
 end

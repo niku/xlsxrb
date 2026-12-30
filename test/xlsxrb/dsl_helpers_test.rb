@@ -2179,9 +2179,7 @@ class DslHelpersTest < Test::Unit::TestCase
     end
     %i[from_column_offset from_row_offset to_column_offset to_row_offset].each do |name|
       [-1, -0.5, "1", false, Float::NAN].each { |value| assert_equal("Invalid image #{name}: #{value.inspect} (expected a non-negative number of points)", check.call(name => value)) }
-      # The box of a comment is in pixels.
-      [-1, 1.5, "1"].each { |value| assert_equal("Invalid comment #{name}: #{value.inspect} (expected non-negative Integer)", check.call(name => value, context: "comment")) }
-      assert_nil(check.call(name => 3, context: "comment"))
+      assert_equal([nil, nil], [3, 1.5].map { |value| check.call(name => value, context: "comment") })
     end
     %i[from_column from_row].each { |name| assert_equal("Invalid image #{name}: nil (expected non-negative Integer)", check.call(name => nil)) }
     [16_384, 16_385].each do |value|
@@ -7355,7 +7353,7 @@ class DslHelpersSheetPartsTest < Test::Unit::TestCase
     other = @elements::Comment.new(ref: "B2", text: "t", author: "X", visible: true)
     rich = @elements::RichText.new(runs: [{ text: "a" }])
     comment = ->(**given) { @elements::Comment.new(ref: "A1", **plain, **given) }
-    box = { from_column: 1, from_column_offset: 15, from_row: 0, from_row_offset: 10, to_column: 5, to_column_offset: 0, to_row: 4, to_row_offset: 4 }
+    box = { from_column: 1, from_column_offset: 11.25, from_row: 0, from_row_offset: 7.5, to_column: 5, to_column_offset: 0, to_row: 4, to_row_offset: 3 }
     assert_results(:comment_entry, {
                      ["A1", "hi", plain] => comment.call(text: "hi"), ["A1", 5, plain] => comment.call(text: "5"), ["A1", rich, plain] => comment.call(text: rich), ["A1", "x", { author: :Me, visible: true }] => comment.call(text: "x", author: "Me", visible: true),
                      ["A1", other, plain] => comment.call(text: "t", author: "X", visible: true), ["A1", other, { **plain, author: "X" }] => comment.call(text: "t", author: "X", visible: true),
@@ -7366,14 +7364,16 @@ class DslHelpersSheetPartsTest < Test::Unit::TestCase
   end
 
   test "the box of a comment keeps its size where one end is given, and ends in the sheet" do
-    box = { from_column: 2, from_column_offset: 15, from_row: 1, from_row_offset: 10, to_column: 4, to_column_offset: 15, to_row: 5, to_row_offset: 4 }
+    box = { from_column: 2, from_column_offset: 11.25, from_row: 1, from_row_offset: 7.5, to_column: 4, to_column_offset: 11.25, to_row: 5, to_row_offset: 3.0 }
     assert_results(:comment_box, {
                      ["B2", {}] => {}, ["B2", { to_column: nil }] => {}, ["B2", { from_column: 3 }] => { **box, from_column: 3, from_column_offset: 0, to_column: 5 }, ["B2", { from_row: 3 }] => { **box, from_row: 3, from_row_offset: 0, to_row: 7 },
-                     ["B2", { from_column: 3, from_column_offset: 2 }] => { **box, from_column: 3, from_column_offset: 2, to_column: 5 }, ["B2", { from_row: 3, from_row_offset: 2 }] => { **box, from_row: 3, from_row_offset: 2, to_row: 7 },
-                     ["B2", { from_column_offset: 1, from_row_offset: 2 }] => { **box, from_column_offset: 1, from_row_offset: 2 },
-                     ["B2", { to_column: 9 }] => { **box, to_column: 9, to_column_offset: 0 }, ["B2", { to_row: 9 }] => { **box, to_row: 9, to_row_offset: 0 }, ["B2", { to_column: 9, to_column_offset: 1 }] => { **box, to_column: 9, to_column_offset: 1 },
+                     ["B2", { from_column: 3, from_column_offset: 2 }] => { **box, from_column: 3, from_column_offset: 2.25, to_column: 5 }, ["B2", { from_row: 3, from_row_offset: 409.5 }] => { **box, from_row: 3, from_row_offset: 409.5, to_row: 7 },
+                     ["B2", { from_column_offset: 1.5, from_row_offset: 3 }] => { **box, from_column_offset: 1.5, from_row_offset: 3.0 },
+                     ["B2", { to_column: 9 }] => { **box, to_column: 9, to_column_offset: 0 }, ["B2", { to_row: 9 }] => { **box, to_row: 9, to_row_offset: 0 }, ["B2", { to_column: 9, to_column_offset: 1584 }] => { **box, to_column: 9, to_column_offset: 1584.0 },
                      ["B2", { from_column: 16_383 }] => { **box, from_column: 16_383, from_column_offset: 0, to_column: 16_383 }, ["B2", { from_row: 1_048_575 }] => { **box, from_row: 1_048_575, from_row_offset: 0, to_row: 1_048_575 },
-                     ["B2", { from_column: 9, to_column: 2 }] => "Invalid comment anchor: to_column (2) must be >= from_column (9)"
+                     ["B2", { from_column: 9, to_column: 2 }] => "Invalid comment anchor: to_column (2) must be >= from_column (9)",
+                     ["B2", { from_column_offset: 1585 }] => "Invalid comment from_column_offset: 1585 (expected a number from 0 to 1584, in points)", ["B2", { to_row_offset: -1 }] => "Invalid comment to_row_offset: -1 (expected a number from 0 to 409.5, in points)",
+                     ["B2", { to_column_offset: "1" }] => "Invalid comment to_column_offset: \"1\" (expected a number from 0 to 1584, in points)"
                    })
   end
 

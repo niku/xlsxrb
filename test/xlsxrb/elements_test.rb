@@ -8628,12 +8628,12 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(errors, Xlsxrb::Elements::Column.new(index: 0, errors: ["e"]).errors)
   end
 
-  test "Comment requires all four cell positions and Integer offsets once one coordinate is given" do
+  test "Comment requires all four cell positions and offsets in points once one coordinate is given" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     comment = Xlsxrb::Elements::Comment
     position = { from_column: 1, from_row: 2, to_column: 3, to_row: 4 }
-    offsets = { from_column_offset: 5, from_row_offset: 6, to_column_offset: 7, to_row_offset: 8 }
+    offsets = { from_column_offset: 3.75, from_row_offset: 4.5, to_column_offset: 5.25, to_row_offset: 6 }
     position.each_key do |key|
       missing = position.keys.find { |other| other != key }
       assert_raise(ArgumentError.new("comment #{missing} must be an Integer when positioning a comment, got nil")) { comment.new(key => 1) }
@@ -8641,12 +8641,14 @@ class ElementsTest < Test::Unit::TestCase
     end
     offsets.each_key do |key|
       assert_raise(ArgumentError.new("comment from_column must be an Integer when positioning a comment, got nil")) { comment.new(key => 1) }
-      assert_raise(ArgumentError.new("comment #{key} must be an Integer, got \"1\"")) { comment.new(**position, key => "1") }
+      ["1", Float::NAN, :a].each { |value| assert_raise(ArgumentError.new("comment #{key} must be a number of points, got #{value.inspect}")) { comment.new(**position, key => value) } }
     end
     assert_equal([1, 0, 2, 0, 3, 0, 4, 0], comment.new(**position).vml_anchor)
     assert_equal([1, 5, 2, 6, 3, 7, 4, 8], comment.new(**position, **offsets).vml_anchor)
     assert_nil(comment.new(ref: "A1").vml_anchor)
     assert_equal([6, 15, 7, 10, 8, 15, 11, 4], comment.default_anchor(5, 7))
+    assert_equal([6, 11.25, 7, 7.5, 8, 11.25, 11, 3.0], comment.anchor_in_points(comment.default_anchor(5, 7)))
+    assert_equal([0.0, 0.0, 0.75, 9.75, 12.0], [0, 0.3, 0.4, 10, 12].map { |points| comment.whole_pixels(points) })
   end
 
   test "ConditionalFormat takes and holds its thresholds under spelled-out names" do
@@ -9741,12 +9743,14 @@ class ElementsTest < Test::Unit::TestCase
 
     anchored = Xlsxrb::Elements::Comment.new(ref: "B2", text: "t", from_column: 1, from_row: 2, to_column: 3, to_row: 4)
     assert_equal(
-      { ref: "B2", text: "t", visible: false, from_column: 1, from_column_offset: 0, from_row: 2, from_row_offset: 0, to_column: 3, to_column_offset: 0, to_row: 4, to_row_offset: 0 },
+      { ref: "B2", text: "t", visible: false, from_column: 1, from_column_offset: 0.0, from_row: 2, from_row_offset: 0.0, to_column: 3, to_column_offset: 0.0, to_row: 4, to_row_offset: 0.0 },
       anchored.to_h
     )
     assert_equal([1, 0, 2, 0, 3, 0, 4, 0], anchored.vml_anchor)
-    offsets = Xlsxrb::Elements::Comment.new(ref: "B2", from_column: 1, from_column_offset: 5, from_row: 2, from_row_offset: 6, to_column: 3, to_column_offset: 7, to_row: 4, to_row_offset: 8)
+    offsets = Xlsxrb::Elements::Comment.new(ref: "B2", from_column: 1, from_column_offset: 3.75, from_row: 2, from_row_offset: 4.5, to_column: 3, to_column_offset: 5, to_row: 4, to_row_offset: 6)
+    # The offsets are in points, and a file has whole pixels.
     assert_equal([1, 5, 2, 6, 3, 7, 4, 8], offsets.vml_anchor)
+    assert_equal([3.75, 4.5, 5.0, 6.0], [offsets.from_column_offset, offsets.from_row_offset, offsets.to_column_offset, offsets.to_row_offset])
     unanchored = Xlsxrb::Elements::Comment.new(ref: "B2")
     assert_nil(unanchored.vml_anchor)
     assert_equal({ ref: "B2", visible: false }, unanchored.to_h)
@@ -9756,7 +9760,7 @@ class ElementsTest < Test::Unit::TestCase
       assert_raise(ArgumentError.new("comment #{key} must be an Integer when positioning a comment, got \"1\"")) { Xlsxrb::Elements::Comment.new(ref: "A1", **corners, key => "1") }
     end
     %i[from_column_offset from_row_offset to_column_offset to_row_offset].each do |key|
-      assert_raise(ArgumentError.new("comment #{key} must be an Integer, got 1.5")) { Xlsxrb::Elements::Comment.new(ref: "A1", **corners, key => 1.5) }
+      assert_raise(ArgumentError.new("comment #{key} must be a number of points, got \"1\"")) { Xlsxrb::Elements::Comment.new(ref: "A1", **corners, key => "1") }
       assert_raise(ArgumentError.new("comment from_column must be an Integer when positioning a comment, got nil")) { Xlsxrb::Elements::Comment.new(ref: "A1", key => 3) }
     end
   end

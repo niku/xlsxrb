@@ -6,13 +6,16 @@ module Xlsxrb
     #
     # +anchor+ places the comment box: the eight integers of the VML note's <x:Anchor>, that is
     # the left column, x offset, top row, y offset, right column, x offset, bottom row, and
-    # y offset (0-based columns and rows, offsets in pixels). Without it, the box is placed
+    # y offset (0-based columns and rows, offsets in points). Without it, the box is placed
     # next to the cell.
     # @api public
     class Comment
       include MetadataRecord
 
       KEY_ALIASES: untyped
+
+      # A file has the offsets of a comment box in pixels, of which there are 96 to an inch.
+      POINTS_PER_PIXEL: ::Float
 
       # Target cell coordinate reference (e.g. "A1").
       attr_reader ref: String?
@@ -29,29 +32,29 @@ module Xlsxrb
       # Starting column index of the comment box (0-based), or nil for default placement.
       attr_reader from_column: Integer?
 
-      # Starting column offset in pixels, or nil.
-      attr_reader from_column_offset: Integer?
+      # Starting column offset in points, or nil.
+      attr_reader from_column_offset: Float?
 
       # Starting row index of the comment box (0-based), or nil for default placement.
       attr_reader from_row: Integer?
 
-      # Starting row offset in pixels, or nil.
-      attr_reader from_row_offset: Integer?
+      # Starting row offset in points, or nil.
+      attr_reader from_row_offset: Float?
 
       # Ending column index of the comment box (0-based), or nil for default placement.
       attr_reader to_column: Integer?
 
-      # Ending column offset in pixels, or nil.
-      attr_reader to_column_offset: Integer?
+      # Ending column offset in points, or nil.
+      attr_reader to_column_offset: Float?
 
       # Ending row index of the comment box (0-based), or nil for default placement.
       attr_reader to_row: Integer?
 
-      # Ending row offset in pixels, or nil.
-      attr_reader to_row_offset: Integer?
+      # Ending row offset in points, or nil.
+      attr_reader to_row_offset: Float?
 
-      # : (?ref: String?, ?text: untyped, ?author: String?, ?author_id: Integer?, ?visible: bool?, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
-      def initialize: (?ref: String?, ?text: untyped, ?author: String?, ?author_id: Integer?, ?visible: bool?, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+      # : (?ref: String?, ?text: untyped, ?author: String?, ?author_id: Integer?, ?visible: bool?, ?from_column: Integer?, ?from_column_offset: Numeric?, ?from_row: Integer?, ?from_row_offset: Numeric?, ?to_column: Integer?, ?to_column_offset: Numeric?, ?to_row: Integer?, ?to_row_offset: Numeric?) -> void
+      def initialize: (?ref: String?, ?text: untyped, ?author: String?, ?author_id: Integer?, ?visible: bool?, ?from_column: Integer?, ?from_column_offset: Numeric?, ?from_row: Integer?, ?from_row_offset: Numeric?, ?to_column: Integer?, ?to_column_offset: Numeric?, ?to_row: Integer?, ?to_row_offset: Numeric?) -> void
 
       # Raises ArgumentError unless the anchor coordinate +value+ is an Integer.
       #
@@ -59,7 +62,26 @@ module Xlsxrb
       # : (Symbol name, untyped value, ?String? context) -> void
       def self.check_integer!: (Symbol name, untyped value, ?String? context) -> void
 
-      # Returns the 8-integer VML `<x:Anchor>` array when positioned, or nil.
+      # Returns the offset +value+ as a Float.
+      #
+      # @raise [ArgumentError] If it is no number of points.
+      # @api private
+      # : (Symbol name, untyped value) -> Float
+      def self.offset!: (Symbol name, untyped value) -> Float
+
+      # Returns the box +anchor+ of a file, whose offsets are whole pixels, with its offsets in points.
+      #
+      # @api private
+      # : (Array[Integer] anchor) -> Array[Integer | Float]
+      def self.anchor_in_points: (Array[Integer] anchor) -> Array[Integer | Float]
+
+      # Returns an offset in points as that of the nearest whole pixel, which is what a file holds.
+      #
+      # @api private
+      # : (Numeric points) -> Float
+      def self.whole_pixels: (Numeric points) -> Float
+
+      # Returns the 8-integer VML `<x:Anchor>` array when positioned, or nil. Its offsets are in pixels.
       #
       # @api private
       # : () -> Array[Integer]?
@@ -74,6 +96,7 @@ module Xlsxrb
       # The anchor of a comment box without an explicit anchor: next to the cell at the
       # 0-based +column+ and +row+, two columns wide and four rows high. Next to the last cells of
       # a sheet it starts so much earlier that it ends in the sheet, as Excel opens no other file.
+      # Its offsets are in pixels, as in a file.
       #
       # @param column [Integer]
       # @param row [Integer]

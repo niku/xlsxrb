@@ -378,17 +378,17 @@ module Xlsxrb
     # @param author [String] Author name.
     # @param visible [Boolean] Whether the comment is always shown instead of on hover.
     # @param from_column [Integer, nil] Starting column index of the comment box (0-based).
-    # @param from_column_offset [Integer, nil] Starting column offset in pixels.
+    # @param from_column_offset [Integer, Float, nil] Starting column offset in points.
     # @param from_row [Integer, nil] Starting row index of the comment box (0-based).
-    # @param from_row_offset [Integer, nil] Starting row offset in pixels.
+    # @param from_row_offset [Integer, Float, nil] Starting row offset in points.
     # @param to_column [Integer, nil] Ending column index of the comment box (0-based).
-    # @param to_column_offset [Integer, nil] Ending column offset in pixels.
+    # @param to_column_offset [Integer, Float, nil] Ending column offset in points.
     # @param to_row [Integer, nil] Ending row index of the comment box (0-based).
-    # @param to_row_offset [Integer, nil] Ending row offset in pixels.
+    # @param to_row_offset [Integer, Float, nil] Ending row offset in points.
     # @return [void]
     # @api public
-    # : (String | Symbol cell, String | Symbol | Numeric | Elements::RichText | Elements::Comment text, ?author: String | Symbol, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
-    def comment: (String | Symbol cell, String | Symbol | Numeric | Elements::RichText | Elements::Comment text, ?author: String | Symbol, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+    # : (String | Symbol cell, String | Symbol | Numeric | Elements::RichText | Elements::Comment text, ?author: String | Symbol, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Numeric?, ?from_row: Integer?, ?from_row_offset: Numeric?, ?to_column: Integer?, ?to_column_offset: Numeric?, ?to_row: Integer?, ?to_row_offset: Numeric?) -> void
+    def comment: (String | Symbol cell, String | Symbol | Numeric | Elements::RichText | Elements::Comment text, ?author: String | Symbol, ?visible: bool, ?from_column: Integer?, ?from_column_offset: Numeric?, ?from_row: Integer?, ?from_row_offset: Numeric?, ?to_column: Integer?, ?to_column_offset: Numeric?, ?to_row: Integer?, ?to_row_offset: Numeric?) -> void
 
     # Adds a threaded comment to a cell.
     #

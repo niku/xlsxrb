@@ -8,13 +8,16 @@ module Xlsxrb
     #
     # +anchor+ places the comment box: the eight integers of the VML note's <x:Anchor>, that is
     # the left column, x offset, top row, y offset, right column, x offset, bottom row, and
-    # y offset (0-based columns and rows, offsets in pixels). Without it, the box is placed
+    # y offset (0-based columns and rows, offsets in points). Without it, the box is placed
     # next to the cell.
     # @api public
     class Comment
       include MetadataRecord
 
       KEY_ALIASES = { anchor: :from_column }.freeze
+      # A file has the offsets of a comment box in pixels, of which there are 96 to an inch.
+      POINTS_PER_PIXEL = 0.75
+      private_constant :POINTS_PER_PIXEL
 
       value_attributes(
         :ref, :text, :author, :author_id, :visible,
@@ -32,22 +35,22 @@ module Xlsxrb
       attr_reader :author_id #: Integer?
       # Starting column index of the comment box (0-based), or nil for default placement.
       attr_reader :from_column #: Integer?
-      # Starting column offset in pixels, or nil.
-      attr_reader :from_column_offset #: Integer?
+      # Starting column offset in points, or nil.
+      attr_reader :from_column_offset #: Float?
       # Starting row index of the comment box (0-based), or nil for default placement.
       attr_reader :from_row #: Integer?
-      # Starting row offset in pixels, or nil.
-      attr_reader :from_row_offset #: Integer?
+      # Starting row offset in points, or nil.
+      attr_reader :from_row_offset #: Float?
       # Ending column index of the comment box (0-based), or nil for default placement.
       attr_reader :to_column #: Integer?
-      # Ending column offset in pixels, or nil.
-      attr_reader :to_column_offset #: Integer?
+      # Ending column offset in points, or nil.
+      attr_reader :to_column_offset #: Float?
       # Ending row index of the comment box (0-based), or nil for default placement.
       attr_reader :to_row #: Integer?
-      # Ending row offset in pixels, or nil.
-      attr_reader :to_row_offset #: Integer?
+      # Ending row offset in points, or nil.
+      attr_reader :to_row_offset #: Float?
 
-      #: (?ref: String?, ?text: untyped, ?author: String?, ?author_id: Integer?, ?visible: bool?, ?from_column: Integer?, ?from_column_offset: Integer?, ?from_row: Integer?, ?from_row_offset: Integer?, ?to_column: Integer?, ?to_column_offset: Integer?, ?to_row: Integer?, ?to_row_offset: Integer?) -> void
+      #: (?ref: String?, ?text: untyped, ?author: String?, ?author_id: Integer?, ?visible: bool?, ?from_column: Integer?, ?from_column_offset: Numeric?, ?from_row: Integer?, ?from_row_offset: Numeric?, ?to_column: Integer?, ?to_column_offset: Numeric?, ?to_row: Integer?, ?to_row_offset: Numeric?) -> void
       def initialize(ref: nil, text: nil, author: nil, author_id: nil, visible: false,
                      from_column: nil, from_column_offset: nil, from_row: nil, from_row_offset: nil,
                      to_column: nil, to_column_offset: nil, to_row: nil, to_row_offset: nil)
@@ -55,16 +58,8 @@ module Xlsxrb
         unless anchor_coords.all?(&:nil?)
           required = { from_column: from_column, from_row: from_row, to_column: to_column, to_row: to_row }
           required.each { |k, v| self.class.check_integer!(k, v, " when positioning a comment") }
-          from_column_offset = 0 if from_column_offset.nil?
-          from_row_offset = 0 if from_row_offset.nil?
-          to_column_offset = 0 if to_column_offset.nil?
-          to_row_offset = 0 if to_row_offset.nil?
-          {
-            from_column_offset: from_column_offset,
-            from_row_offset: from_row_offset,
-            to_column_offset: to_column_offset,
-            to_row_offset: to_row_offset
-          }.each { |k, v| self.class.check_integer!(k, v) }
+          offsets = { from_column_offset: from_column_offset, from_row_offset: from_row_offset, to_column_offset: to_column_offset, to_row_offset: to_row_offset }
+          from_column_offset, from_row_offset, to_column_offset, to_row_offset = offsets.map { |name, value| self.class.offset!(name, value || 0) }
         end
 
         @ref = ref
@@ -94,7 +89,34 @@ module Xlsxrb
         end
       end
 
-      # Returns the 8-integer VML `<x:Anchor>` array when positioned, or nil.
+      # Returns the offset +value+ as a Float.
+      #
+      # @raise [ArgumentError] If it is no number of points.
+      # @api private
+      #: (Symbol name, untyped value) -> Float
+      def self.offset!(name, value)
+        return value.to_f if AttributeTypes.number?(value)
+
+        raise ArgumentError, "comment #{name} must be a number of points, got #{value.inspect}"
+      end
+
+      # Returns the box +anchor+ of a file, whose offsets are whole pixels, with its offsets in points.
+      #
+      # @api private
+      #: (Array[Integer] anchor) -> Array[Integer | Float]
+      def self.anchor_in_points(anchor)
+        anchor.each_with_index.map { |number, index| index.odd? ? number * POINTS_PER_PIXEL : number }
+      end
+
+      # Returns an offset in points as that of the nearest whole pixel, which is what a file holds.
+      #
+      # @api private
+      #: (Numeric points) -> Float
+      def self.whole_pixels(points)
+        (points / POINTS_PER_PIXEL).round * POINTS_PER_PIXEL
+      end
+
+      # Returns the 8-integer VML `<x:Anchor>` array when positioned, or nil. Its offsets are in pixels.
       #
       # @api private
       #: () -> Array[Integer]?
@@ -102,7 +124,7 @@ module Xlsxrb
         # The constructor sets either all eight coordinates or none.
         anchor = [@from_column, @from_column_offset, @from_row, @from_row_offset,
                   @to_column, @to_column_offset, @to_row, @to_row_offset].compact
-        anchor unless anchor.empty?
+        anchor.each_with_index.map { |number, index| index.odd? ? (number / POINTS_PER_PIXEL).round : number.to_i } unless anchor.empty?
       end
 
       # Returns whether the comment is visible by default.
@@ -116,6 +138,7 @@ module Xlsxrb
       # The anchor of a comment box without an explicit anchor: next to the cell at the
       # 0-based +column+ and +row+, two columns wide and four rows high. Next to the last cells of
       # a sheet it starts so much earlier that it ends in the sheet, as Excel opens no other file.
+      # Its offsets are in pixels, as in a file.
       #
       # @param column [Integer]
       # @param row [Integer]

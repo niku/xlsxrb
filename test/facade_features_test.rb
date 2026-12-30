@@ -7059,13 +7059,15 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   test "the box of a comment takes the place and the size of the default box for what is not given" do
     {
       {} => "2, 15, 1, 10, 4, 15, 5, 4", { from_row: 20 } => "2, 15, 20, 0, 4, 15, 24, 4", { from_column: 3 } => "3, 0, 1, 10, 5, 15, 5, 4",
-      { from_column: 3, from_row: 2, from_row_offset: 7 } => "3, 0, 2, 7, 5, 15, 6, 4", { to_row: 9 } => "2, 15, 1, 10, 4, 15, 9, 0",
-      { to_column: 6, to_column_offset: 3, from_column_offset: 5 } => "2, 5, 1, 10, 6, 3, 5, 4",
+      { from_column: 3, from_row: 2, from_row_offset: 12 } => "3, 0, 2, 16, 5, 15, 6, 4", { to_row: 9 } => "2, 15, 1, 10, 4, 15, 9, 0",
+      { to_column: 6, to_column_offset: 3, from_column_offset: 10 } => "2, 13, 1, 10, 6, 4, 5, 4",
       { from_column: 3, from_row: 2, to_column: 6, to_row: 8 } => "3, 0, 2, 0, 6, 0, 8, 0", { from_row: 1_048_574 } => "2, 15, 1048574, 0, 4, 15, 1048575, 4"
     }.each do |box, written|
       definition = ->(w) { w.sheet("S") { |s| s.comment("B2", "t", **box) } }
       [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
         assert_include(zip_entry(bytes, "xl/drawings/vmlDrawing1.vml"), "<x:Anchor>#{written}</x:Anchor>", box.inspect)
+        # What is read is what was built, in points.
+        assert_equal(Xlsxrb.build(&definition).sheet(0).comments, Xlsxrb.load(StringIO.new(bytes)).sheet(0).comments)
       end
     end
     assert_nil(Xlsxrb.build { |w| w.sheet("S") { |s| s.comment("B2", "t") } }.sheet(0).comments.first.from_row)

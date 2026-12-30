@@ -412,8 +412,9 @@ module Xlsxrb
     #
     # @param cell [String] The cell, as {cell_ref!} returns it.
     # @param box [Hash{Symbol => Object}] The eight keywords of the box.
-    # @return [Hash{Symbol => Integer}]
-    # @raise [ArgumentError] If a value is no Integer of a sheet, or the end is before the start.
+    # @return [Hash{Symbol => Integer, Float}]
+    # @raise [ArgumentError] If a value is no Integer of a sheet, an offset is no number of points in a cell, or the
+    #   end is before the start.
     # @api private
     #: (String cell, Hash[Symbol, untyped] box) -> Hash[Symbol, untyped]
     def self.comment_box(cell, box)
@@ -421,7 +422,8 @@ module Xlsxrb
       return {} if box.empty?
 
       row, column = Elements::Cell._parse_ref(cell)
-      default = Elements::Comment.default_anchor(column, row)
+      default = Elements::Comment.anchor_in_points(Elements::Comment.default_anchor(column, row))
+      box = box.to_h { |name, value| [name, comment_offset(name, value)] }
       starts = { from_column: default[0], from_column_offset: default[1], from_row: default[2], from_row_offset: default[3], **box }
       starts[:from_column_offset] = 0 if box[:from_column] && !box[:from_column_offset]
       starts[:from_row_offset] = 0 if box[:from_row] && !box[:from_row_offset]
@@ -433,6 +435,18 @@ module Xlsxrb
       box
     end
 
+    # Returns +value+, or for an offset of the box of a comment, the one of whole pixels that a file holds.
+    #
+    # @raise [ArgumentError] If an offset is not in the range of DRAWING_NUMBERS.
+    # @api private
+    #: (Symbol name, untyped value) -> untyped
+    def self.comment_offset(name, value)
+      spec = DRAWING_NUMBERS[name] or return value
+      drawing_number(value, spec, [name], "comment")
+      Elements::Comment.whole_pixels(value)
+    end
+    private_class_method :comment_offset
+
     # Returns the end of a box of +size+ columns or rows from +start+, of which a sheet has +limit+.
     #
     # @api private
@@ -441,8 +455,7 @@ module Xlsxrb
       start.is_a?(Integer) ? [start + size, limit - 1].min : start
     end
 
-    # Validates two-cell drawing anchor coordinates and optional offsets: Integers of pixels for a comment,
-    # and numbers of points for any other drawing.
+    # Validates two-cell drawing anchor coordinates and optional offsets in points.
     #
     # @raise [ArgumentError] If coordinates are negative, non-Integer, or inverted (from > to), or an offset is
     #   negative or no such number.
@@ -462,8 +475,6 @@ module Xlsxrb
       raise ArgumentError, "Invalid #{context} anchor: to_row (#{to_row}) must be >= from_row (#{from_row})" if to_row < from_row
 
       { from_column_offset: from_column_offset, from_row_offset: from_row_offset, to_column_offset: to_column_offset, to_row_offset: to_row_offset }.compact.each do |name, value|
-        next validate_anchor_number!(name, value, context) if context == "comment"
-
         valid = Elements::AttributeTypes.number?(value) && !value.negative?
         raise ArgumentError, "Invalid #{context} #{name}: #{value.inspect} (expected a non-negative number of points)" unless valid
       end

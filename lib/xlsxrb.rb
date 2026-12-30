@@ -2286,7 +2286,7 @@ module Xlsxrb
           c[:visible] = true if note[:visible]
           if (anc = note[:anchor])
             c[:from_column], c[:from_column_offset], c[:from_row], c[:from_row_offset],
-              c[:to_column], c[:to_column_offset], c[:to_row], c[:to_row_offset] = anc
+              c[:to_column], c[:to_column_offset], c[:to_row], c[:to_row_offset] = Elements::Comment.anchor_in_points(anc)
           end
         end
       end

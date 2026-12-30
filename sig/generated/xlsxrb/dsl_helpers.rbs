@@ -253,11 +253,19 @@ module Xlsxrb
     #
     # @param cell [String] The cell, as {cell_ref!} returns it.
     # @param box [Hash{Symbol => Object}] The eight keywords of the box.
-    # @return [Hash{Symbol => Integer}]
-    # @raise [ArgumentError] If a value is no Integer of a sheet, or the end is before the start.
+    # @return [Hash{Symbol => Integer, Float}]
+    # @raise [ArgumentError] If a value is no Integer of a sheet, an offset is no number of points in a cell, or the
+    #   end is before the start.
     # @api private
     # : (String cell, Hash[Symbol, untyped] box) -> Hash[Symbol, untyped]
     def self.comment_box: (String cell, Hash[Symbol, untyped] box) -> Hash[Symbol, untyped]
+
+    # Returns +value+, or for an offset of the box of a comment, the one of whole pixels that a file holds.
+    #
+    # @raise [ArgumentError] If an offset is not in the range of DRAWING_NUMBERS.
+    # @api private
+    # : (Symbol name, untyped value) -> untyped
+    def self.comment_offset: (Symbol name, untyped value) -> untyped
 
     # Returns the end of a box of +size+ columns or rows from +start+, of which a sheet has +limit+.
     #
@@ -265,8 +273,7 @@ module Xlsxrb
     # : (untyped start, Integer size, Integer limit) -> untyped
     def self.comment_end: (untyped start, Integer size, Integer limit) -> untyped
 
-    # Validates two-cell drawing anchor coordinates and optional offsets: Integers of pixels for a comment,
-    # and numbers of points for any other drawing.
+    # Validates two-cell drawing anchor coordinates and optional offsets in points.
     #
     # @raise [ArgumentError] If coordinates are negative, non-Integer, or inverted (from > to), or an offset is
     #   negative or no such number.

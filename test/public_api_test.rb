@@ -8222,7 +8222,7 @@ class PublicApiTest < Test::Unit::TestCase
         cm = ws.comments.first
         assert_equal("Custom anchored note", cm.text)
         assert_true(cm.visible?)
-        assert_equal(anchor, cm.vml_anchor)
+        assert_equal(anchor.map(&:to_i), [cm.from_column, cm.from_column_offset, cm.from_row, cm.from_row_offset, cm.to_column, cm.to_column_offset, cm.to_row, cm.to_row_offset].map(&:round))
 
         tbl = ws.tables.first
         assert_equal(0, tbl.header_row_count)
