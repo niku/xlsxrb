@@ -154,6 +154,14 @@ class DeprecationsTest < Test::Unit::TestCase
     assert_deprecated(message) { assert_equal([[1]], held.each_row.map(&:values)) }
   end
 
+  test "a limit of nil for the size of an entry" do
+    file = Xlsxrb.write { |workbook| workbook.sheet("S") { |sheet| sheet.row([1]) } }
+    message = "max_uncompressed_size: nil is taken for the default of 500 MiB. Version 0.5.0 will take it for no limit; leave it out for the default."
+    assert_deprecated(message) { Xlsxrb.load(StringIO.new(file), max_uncompressed_size: nil) }
+    assert_deprecated(message) { Xlsxrb.read(StringIO.new(file), max_uncompressed_size: nil) { |sheet| sheet } }
+    assert_quiet { [{}, { max_uncompressed_size: 10_000 }].each { |options| Xlsxrb.load(StringIO.new(file), **options) } }
+  end
+
   test "the field of view of a chart in three dimensions" do
     each_mode do |sheet|
       { 30 => 15, 45 => 22.5 }.each do |half, degrees|

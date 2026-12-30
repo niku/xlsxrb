@@ -555,7 +555,8 @@ module Xlsxrb
   #
   # @param source [String, Pathname, IO, StringIO, Enumerable<String>] Path to the .xlsx file, readable IO-like stream, or chunk-yielding enumerable.
   # @param password [String, nil] Password for decrypting password-protected (ECMA-376 Standard/Agile) workbooks.
-  # @param max_uncompressed_size [Integer, nil] Maximum allowed uncompressed size in bytes per entry (ZIP bomb defense).
+  # @param max_uncompressed_size [Integer, nil] Maximum allowed uncompressed size in bytes per entry (ZIP bomb defense). Defaults
+  #   to 500 MiB. +nil+ is taken for the default, and turns the limit off from 0.5.0 on.
   # @param max_total_uncompressed_size [Integer, nil] Maximum cumulative uncompressed size in bytes across the archive entries
   #   that are read, counting an entry again each time it is read. Defaults to 1 GiB; +nil+ turns the limit off.
   # @param max_cells [Integer, nil] Maximum total parsed cell count across all worksheets in the workbook.
@@ -596,6 +597,7 @@ module Xlsxrb
   # @param source [String, Pathname, IO, StringIO, Enumerable<String>] Path to the .xlsx file, readable IO-like stream, or chunk-yielding enumerable.
   # @param password [String, nil] Password for decrypting password-protected (ECMA-376 Standard/Agile) workbooks.
   # @param max_uncompressed_size [Integer, nil] Maximum uncompressed file size threshold in bytes for zip bomb protection.
+  #   Defaults to 500 MiB. +nil+ is taken for the default, and turns the limit off from 0.5.0 on.
   # @param max_total_uncompressed_size [Integer, nil] Maximum cumulative uncompressed size in bytes across all archive entries,
   #   with the text that shared formulas get in their cells. Defaults to 1 GiB; +nil+ turns the limit off.
   # @param max_cells [Integer, nil] Maximum total parsed cell count across all worksheets in the workbook.
@@ -746,6 +748,9 @@ module Xlsxrb
 
   # : (untyped limit, String name) -> Integer?
   private def self.validate_positive_limit!: (untyped limit, String name) -> Integer?
+
+  # : () -> void
+  private def self.warn_unset_entry_limit: () -> void
 
   # : (untyped target) -> untyped
   private def self.normalize_write_target: (untyped target) -> untyped

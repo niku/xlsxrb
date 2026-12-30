@@ -27,6 +27,7 @@
   - `new` of `TableBuilder`, `DataValidationBuilder`, and `ConditionalFormatBuilder`. The blocks of `table`, `data_validation`, and `conditional_format` are given one.
 - `perspective:` in `view_3d:` of `chart` warns: the value is in half degrees, as in the file, and 0.5.0 takes and returns degrees, as Excel shows them. The warning gives the value for the same view.
 - A sheet of `Xlsxrb.read` that is used after the block warns when it still reads from the file. It raises `Xlsxrb::Error` in 0.5.0.
+- `max_uncompressed_size: nil` of `Xlsxrb.read` and `Xlsxrb.load` warns. It is taken for the default of 500 MiB, and turns the limit off in 0.5.0, as nil does for the other limits.
 
 ### Changed
 - `Xlsxrb.parse_ref`, `Xlsxrb.parse_range`, and `sheet["A1"]` read a reference without `$` with fewer steps: `parse_ref` allocates 3 objects for one, not 9, and takes less than half of the time. They had taken longer since 0.3.3.
