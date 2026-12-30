@@ -611,6 +611,20 @@ task doc: %i[wasm fetch_assets] do
             "snippet" => "<p>Calls removed or changed in 0.3.0, their replacements, and the changes without warnings.</p>"
           },
           {
+            "name" => "Upgrading to 0.4.0",
+            "full_name" => "Upgrading from 0.3.x to 0.4.0",
+            "type" => "page",
+            "path" => "docs/UPGRADING-0_4_md.html",
+            "snippet" => "<p>Calls removed or changed in 0.4.0, their replacements, and the changes without warnings.</p>"
+          },
+          {
+            "name" => "Upgrading to 0.5.0",
+            "full_name" => "Upgrading from 0.4.x to 0.5.0",
+            "type" => "page",
+            "path" => "docs/UPGRADING-0_5_md.html",
+            "snippet" => "<p>Calls that raise, names that were removed, and results that changed in 0.5.0.</p>"
+          },
+          {
             "name" => "Changelog",
             "full_name" => "Release Changelog",
             "type" => "page",
@@ -637,6 +651,8 @@ task doc: %i[wasm fetch_assets] do
     "SPEC_SOURCES" => "Specification Sources",
     "UPGRADING-0.2" => "Upgrading to 0.2.0",
     "UPGRADING-0.3" => "Upgrading to 0.3.0",
+    "UPGRADING-0.4" => "Upgrading to 0.4.0",
+    "UPGRADING-0.5" => "Upgrading to 0.5.0",
     "VisualGallery" => "Visual Gallery",
     "CHANGELOG" => "Changelog",
     "CODE_OF_CONDUCT" => "Code of Conduct"
