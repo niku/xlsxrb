@@ -6744,7 +6744,7 @@ class ReaderTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     view_3d: { rotation_x: 15, rotation_y: 20, right_angle_axes: true, perspective: 30,
+                     view_3d: { rotation_x: 15, rotation_y: 20, right_angle_axes: true, perspective: 15,
                                 height_percent: 150, depth_percent: 200 })
     writer.write(xlsx_path)
 
@@ -6754,7 +6754,7 @@ class ReaderTest < Test::Unit::TestCase
     assert_equal(15, v3d[:rotation_x])
     assert_equal(20, v3d[:rotation_y])
     assert_equal(true, v3d[:right_angle_axes])
-    assert_equal(30, v3d[:perspective])
+    assert_equal(15.0, v3d[:perspective])
     assert_equal(150, v3d[:height_percent])
     assert_equal(200, v3d[:depth_percent])
   ensure

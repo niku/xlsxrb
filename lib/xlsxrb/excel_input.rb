@@ -52,7 +52,7 @@ module Xlsxrb
       series_axis: category.slice(:tick_label_skip, :tick_mark_skip).freeze,
       marker: { size: marker }.freeze, pivot_marker: { size: marker }.freeze,
       trendline: { order: (2..6), period: (2..255) }.freeze,
-      view_3d: { rotation_x: (-90..90), rotation_y: (0..360), height_percent: (5..500), depth_percent: (20..2000), perspective: (0..240) }.freeze
+      view_3d: { rotation_x: (-90..90), rotation_y: (0..360), height_percent: (5..500), depth_percent: (20..2000), perspective: (0..120) }.freeze
     }.freeze
     # The sizes of a font in points.
     FONT_SIZES = (1..4000)

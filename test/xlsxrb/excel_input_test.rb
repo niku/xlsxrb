@@ -564,7 +564,7 @@ class ExcelInputTest < Test::Unit::TestCase
   test "check_chart finds the numbers of a chart that Excel does not open" do
     ranges = {
       [{}, "chart"] => { gap_width: 0..500, gap_depth: 0..500, overlap: -100..100, first_slice_angle: 0..360, hole_size: 0..90, bubble_scale: 0..300, style: 1..48 },
-      [{ part: :view_3d }, "chart view_3d"] => { rotation_x: -90..90, rotation_y: 0..360, height_percent: 5..500, depth_percent: 20..2000, perspective: 0..240 },
+      [{ part: :view_3d }, "chart view_3d"] => { rotation_x: -90..90, rotation_y: 0..360, height_percent: 5..500, depth_percent: 20..2000, perspective: 0..120 },
       [{ part: :value_axis }, "chart value_axis"] => { log_base: 2..1000, major_unit: 0.., minor_unit: 0.. },
       [{ part: :category_axis }, "chart category_axis"] => { log_base: 2..1000, label_offset: 0..1000, tick_label_skip: 1.., tick_mark_skip: 1.. },
       [{ part: :series_axis }, "chart series_axis"] => { tick_label_skip: 1.., tick_mark_skip: 1.. }
@@ -785,7 +785,7 @@ class ExcelInputTest < Test::Unit::TestCase
       "The order 1 of a chart series is the one of another series, where a series without order: has its index" => { type: :column, series: [{ **cells, order: 1 }, cells] },
       "The position :best_fit of a data label is none of a chart of type :bar, which has :center, :in_base, :in_end, :out_end" =>
         { type: :column, series: [{ **cells, data_labels: { show_value: true, position: :best_fit } }] },
-      "chart view_3d perspective: 241 is not in 0..240" => { type: :column3d, view_3d: { perspective: 241 }, series: [cells] }
+      "chart view_3d perspective: 120.5 is not in 0..120" => { type: :column3d, view_3d: { perspective: 120.5 }, series: [cells] }
     }.each { |problem, chart| assert_told([problem]) { |s, _w| s.chart(**chart) } }
     # The labels that a series is without are not the ones of the chart.
     assert_told([]) { |s, _w| s.chart(type: :pie, data_labels: { show_value: true, position: :best_fit }, series: [cells, { **cells, data_labels: false }]) }

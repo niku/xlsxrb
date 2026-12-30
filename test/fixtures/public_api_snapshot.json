@@ -4848,7 +4848,7 @@
     "Xlsxrb::Elements::ChartView3D#perspective": {
       "kind": "attr_reader",
       "signatures": [
-        "Integer?"
+        "Float?"
       ],
       "deprecated": false
     },

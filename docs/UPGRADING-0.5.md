@@ -48,3 +48,9 @@ These methods are not public:
 | `NumberFormatter.format` | `Xlsxrb.format_value`, which takes the same. Raises `NoMethodError` | 0.4.1 |
 | `StreamWriter#close` | Nothing: `Xlsxrb.write` closes the workbook at the end of its block | 0.4.1 |
 | `new` of `TableBuilder`, `DataValidationBuilder`, and `ConditionalFormatBuilder` | The object that the block of `table`, `data_validation`, or `conditional_format` is given | 0.4.1 |
+
+## Changed results
+
+| 0.4.x | 0.5.0 | Notice |
+| :--- | :--- | :--- |
+| `perspective:` in `view_3d:` of `chart`, and `Elements::ChartView3D#perspective`, in half degrees, as in the file | In degrees, as Excel shows them: divide a number that is given by 2, and leave out a division of one that is read. `perspective` returns a Float | Giving it warns since 0.4.1. No warning for reading it |

@@ -1592,17 +1592,17 @@ module Xlsxrb
       attr_reader :height_percent #: Integer?
       # Depth in percent of the width, or nil.
       attr_reader :depth_percent #: Integer?
-      # Field of view in half degrees, or nil.
-      attr_reader :perspective #: Integer?
+      # Field of view in degrees, or nil. A file holds half degrees.
+      attr_reader :perspective #: Float?
 
       # @param rotation_x [Integer, nil] Rotation about the horizontal axis in degrees.
       # @param rotation_y [Integer, nil] Rotation about the vertical axis in degrees.
       # @param height_percent [Integer, nil] Height in percent of the width.
       # @param depth_percent [Integer, nil] Depth in percent of the width.
       # @param right_angle_axes [Boolean, nil] Whether the axes are at right angles.
-      # @param perspective [Integer, nil] Field of view in half degrees.
+      # @param perspective [Numeric, nil] Field of view in degrees, up to 120.
       # @raise [ArgumentError] If a value is not one the keyword takes in +chart+.
-      #: (?rotation_x: Integer?, ?rotation_y: Integer?, ?height_percent: Integer?, ?depth_percent: Integer?, ?right_angle_axes: bool?, ?perspective: Integer?) -> void
+      #: (?rotation_x: Integer?, ?rotation_y: Integer?, ?height_percent: Integer?, ?depth_percent: Integer?, ?right_angle_axes: bool?, ?perspective: Numeric?) -> void
       def initialize(rotation_x: nil, rotation_y: nil, height_percent: nil, depth_percent: nil, right_angle_axes: nil, perspective: nil)
         hold_given(
           rotation_x: rotation_x, rotation_y: rotation_y, height_percent: height_percent,

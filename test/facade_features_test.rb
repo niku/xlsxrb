@@ -4415,6 +4415,27 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "the field of view of a chart is given and read in degrees, and written in half degrees" do
+    views = { 15 => 30, 22.5 => 45, 0 => 0, 120 => 240, 0.3 => 1 }
+    definition = lambda do |w|
+      w.sheet("S") do |s|
+        s.row([1])
+        views.each_key { |degrees| s.chart(:column3d, view_3d: { perspective: degrees }, series: [{ values: "S!$A$1:$A$1" }]) }
+      end
+    end
+    [Xlsxrb.write(Xlsxrb.build(&definition)), Xlsxrb.write(&definition)].each do |bytes|
+      parts = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes), &:read_all)
+      assert_equal(views.values.map(&:to_s), (1..views.size).map { |number| parts["xl/charts/chart#{number}.xml"][/<c:perspective val="([^"]*)"/, 1] })
+      loaded = Xlsxrb.load(StringIO.new(bytes))
+      read = loaded.sheet(0).charts.map(&:view_3d)
+      assert_equal([15.0, 22.5, 0.0, 120.0, 0.5], read.map(&:perspective))
+      # A changed chart is written from its attributes.
+      sheet = loaded.sheet(0)
+      changed = loaded.with(sheets: [sheet.with(charts: sheet.charts.map { |chart| chart.with(gap_width: 7) })])
+      assert_equal(read, Xlsxrb.load(StringIO.new(Xlsxrb.write(changed))).sheet(0).charts.map(&:view_3d))
+    end
+  end
+
   test "chart options set through plot_area, chart_space, view_3d, and plot_visible_only are written in build and stream" do
     series = [{ categories: "S!$A$1:$A$1", values: "S!$B$1:$B$1" }]
     layout = { x: 0.1, y: 0.1, width: 0.5, height: 0.5 }

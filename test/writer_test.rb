@@ -5098,7 +5098,7 @@ class WriterTest < Test::Unit::TestCase
     writer.set_cell("A1", 1)
     writer.add_chart(type: :bar,
                      series: [{ values: "Sheet1!$A$1" }],
-                     view_3d: { rotation_x: 15, rotation_y: 20, right_angle_axes: true, perspective: 30,
+                     view_3d: { rotation_x: 15, rotation_y: 20, right_angle_axes: true, perspective: 15,
                                 height_percent: 150, depth_percent: 200 })
     xlsx_path = File.join(Dir.tmpdir, "view3d_#{Process.pid}.xlsx")
     writer.write(xlsx_path)

@@ -1362,7 +1362,7 @@ module Xlsxrb
           },
           view_3d: {
             rotation_x: ["rotX", :integer], height_percent: ["hPercent", :integer], rotation_y: ["rotY", :integer], depth_percent: ["depthPercent", :integer],
-            right_angle_axes: ["rAngAx", :flag], perspective: ["perspective", :integer]
+            right_angle_axes: ["rAngAx", :flag], perspective: ["perspective", :half_degrees]
           },
           protection: {
             chart_object: ["chartObject", :flag], data: ["data", :flag], formatting: ["formatting", :flag], selection: ["selection", :flag], user_interface: ["userInterface", :flag]
@@ -1509,6 +1509,7 @@ module Xlsxrb
           when :flag then !Utils.false_text?(value)
           when :integer then value&.to_i
           when :number then value&.to_f
+          when :half_degrees then value&.then { |angle| angle.to_i / 2.0 }
           else Elements::Enums.from_xml(type, value) if value
           end
         end

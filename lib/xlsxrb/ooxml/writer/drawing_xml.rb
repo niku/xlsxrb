@@ -1314,7 +1314,8 @@ module Xlsxrb
             write_val_xml(xml, "c:rotY", view[:rotation_y])
             write_val_xml(xml, "c:depthPercent", view[:depth_percent])
             write_flag_xml(xml, "c:rAngAx", view[:right_angle_axes])
-            write_val_xml(xml, "c:perspective", view[:perspective])
+            # A file has the angle in half degrees.
+            write_val_xml(xml, "c:perspective", view[:perspective]&.then { |angle| (angle * 2).round })
           end
         end
 
