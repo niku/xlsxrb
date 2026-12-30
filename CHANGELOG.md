@@ -1,4 +1,4 @@
-## [Unreleased]
+## [0.4.1] - 2026-12-30
 
 ### Added
 - `differential_format:` of `conditional_format`, also in its block, is the format of a rule with more than a font and a fill. It is the new name of `dxf:` ([ADR 0060](docs/adr/0060-names-spell-out-shortened-words-and-say-what-a-part-holds.md)). `to_h` of a rule of a workbook that is being built has the new name too.
