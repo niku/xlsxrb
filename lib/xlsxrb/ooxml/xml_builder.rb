@@ -92,6 +92,14 @@ module Xlsxrb
         close_tag(name)
       end
 
+      # Writes a point of a cache of a chart, which has one for each cell that the chart names.
+      #: (Integer index, String text) -> self
+      def chart_point(index, text)
+        open_tag("c:pt", { idx: index })
+        text_tag("c:v", text)
+        close_tag("c:pt")
+      end
+
       # Writes ST_Xstring-encoded and XML-escaped text content.
       #: (untyped content) -> self
       def xstring_text(content)
@@ -309,7 +317,7 @@ module Xlsxrb
           @io << " "
           @io << k.to_s
           @io << '="'
-          @io << self.class.escape_attribute(v)
+          @io << (v.is_a?(Integer) ? v.to_s : self.class.escape_attribute(v))
           @io << '"'
         end
       end

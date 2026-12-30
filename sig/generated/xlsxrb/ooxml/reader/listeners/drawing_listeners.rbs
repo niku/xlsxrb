@@ -157,6 +157,14 @@ module Xlsxrb
           # : (String name) -> Array[Node]
           def all: (String name) -> Array[Node]
 
+          # Adds a point of a cache, as {each_point} yields it.
+          # : (Integer index, String text) -> void
+          def add_point: (Integer index, String text) -> void
+
+          # Yields the place and the text of each point of a cache.
+          # : () { (Integer?, String?) -> void } -> void
+          def each_point: () { (Integer?, String?) -> void } -> void
+
           # Returns the attribute +val+ of the element with the given name in this one, or nil.
           # : (String name) -> String?
           def value: (String name) -> String?
@@ -177,6 +185,9 @@ module Xlsxrb
 
           # : (String name, untyped text, ?Hash[untyped, untyped] attributes) -> self
           def text_tag: (String name, untyped text, ?Hash[untyped, untyped] attributes) -> self
+
+          # : (Integer index, String text) -> self
+          def chart_point: (Integer index, String text) -> self
 
           # Returns +text+ as a parser gives it, with one character for each end of a line.
           # : (String text) -> String

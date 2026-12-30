@@ -5957,8 +5957,8 @@ module Xlsxrb
     #: (Symbol type, Hash[Symbol, untyped] chart, Hash[Symbol, untyped] series) -> [Hash[Symbol, untyped], Hash[Symbol, untyped]]
     def self.chart_options_of_type(type, chart, series)
       [
-        chart.select { |key, _value| CHART_TYPE_KEYWORDS.fetch(key, [type]).include?(type) },
-        series.select { |key, _value| CHART_SERIES_TYPE_KEYWORDS.fetch(key, [type]).include?(type) }
+        chart.reject { |key, _value| CHART_TYPE_KEYWORDS[key]&.include?(type) == false },
+        series.reject { |key, _value| CHART_SERIES_TYPE_KEYWORDS[key]&.include?(type) == false }
       ]
     end
 

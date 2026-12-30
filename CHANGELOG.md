@@ -40,6 +40,7 @@
 
 ### Changed
 - `Xlsxrb.parse_ref`, `Xlsxrb.parse_range`, and `sheet["A1"]` read a reference without `$` with fewer steps: `parse_ref` allocates 3 objects for one, not 9, and takes less than half of the time. They had taken longer since 0.3.3.
+- A chart takes less time to build and to write: a fifth less for four series of 50 cells each. A workbook with charts that `Xlsxrb.build` makes still takes longer than with 0.3.8, about 0.2 ms for each chart with two series of 10 cells, because since 0.4.0 each chart of the result holds what a loaded one does ([ADR 0010](docs/adr/0010-one-dsl-for-built-and-streamed-workbooks.md)). `Xlsxrb.write` with a block does not take this time.
 
 ### Fixed
 - An image with a line, a source rectangle, or an opacity that was loaded is written as it was read after `with` with the attributes that it has ([ADR 0056](docs/adr/0056-unchanged-drawings-charts-and-pivot-tables-are-written-as-read.md)). It was written from its attributes, without the dash of its line, for example.

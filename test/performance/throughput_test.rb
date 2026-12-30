@@ -70,6 +70,42 @@ class ThroughputTest < Test::Unit::TestCase
     end
   end
 
+  # Builds and writes 40 charts of two series over a small table, and returns the file.
+  def self.chart_workbook
+    workbook = Xlsxrb.build do |w|
+      w.sheet("S") do |sheet|
+        10.times { |i| sheet.row([i, i * 2]) }
+        40.times do |i|
+          series = Array.new(2) { { name: "a", values: "S!$B$1:$B$10", categories: "S!$A$1:$A$10" } }
+          sheet.chart(:line, title: "T#{i}", value_axis: { number_format: "0.0" }, series: series)
+        end
+      end
+    end
+    Xlsxrb.write(workbook)
+  end
+
+  def self.load_charts(bytes)
+    Xlsxrb.load(StringIO.new(bytes)).sheet(0).charts.size
+  end
+
+  def test_deterministic_allocation_bounds_charts
+    baseline = JSON.parse(File.read(BASELINE_PATH, encoding: Encoding::UTF_8))
+    ratio = Float(baseline.fetch("max_regression_ratio"))
+    bytes = nil
+    count = nil
+    { "chart_write_alloc_total" => -> { bytes = self.class.chart_workbook }, "chart_read_alloc_total" => -> { count = self.class.load_charts(bytes) } }.each do |name, work|
+      2.times { work.call }
+      GC.start
+      before = GC.stat(:total_allocated_objects)
+      work.call
+      allocated = GC.stat(:total_allocated_objects) - before
+      limit = (baseline.fetch(name) * ratio).ceil
+
+      assert_operator allocated, :<=, limit, "#{name} is #{allocated}, exceeding #{ratio}x of the baseline #{baseline[name]} (refresh with `bundle exec rake perf:baseline` if intentional)"
+    end
+    assert_equal 40, count
+  end
+
   def test_scaling_ratio_complexity_order_linear_growth
     measure_pipeline = lambda do |n|
       Tempfile.create(["scaling_ratio_#{n}", ".xlsx"]) do |f|

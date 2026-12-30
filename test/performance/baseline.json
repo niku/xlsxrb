@@ -1,9 +1,11 @@
 {
   "rows": 10000,
-  "write_alloc_total": 201823,
-  "write_alloc_per_row": 20.18,
-  "read_alloc_total": 55465,
-  "read_alloc_per_row": 5.55,
+  "write_alloc_total": 241320,
+  "write_alloc_per_row": 24.13,
+  "read_alloc_total": 53954,
+  "read_alloc_per_row": 5.4,
+  "chart_write_alloc_total": 124604,
+  "chart_read_alloc_total": 520817,
   "max_regression_ratio": 1.2,
-  "ruby_version": "4.0.5"
+  "ruby_version": "4.0.9"
 }

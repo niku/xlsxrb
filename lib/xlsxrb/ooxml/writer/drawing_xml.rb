@@ -1113,7 +1113,7 @@ module Xlsxrb
             values.each do |index, value|
               next unless value.is_a?(Numeric) || (value.equal?(cached&.at(index)) && value.is_a?(String) && value.match?(CACHED_NUMBER))
 
-              xml.tag("c:pt", { idx: index }) { xml.text_tag("c:v", value.to_s) }
+              xml.chart_point(index, value.to_s)
             end
           end
         end
@@ -1129,9 +1129,7 @@ module Xlsxrb
 
           xml.tag("c:strCache") do
             xml.empty_tag("c:ptCount", { val: count })
-            values.each do |index, value|
-              xml.tag("c:pt", { idx: index }) { xml.text_tag("c:v", value.to_s) } if value
-            end
+            values.each { |index, value| xml.chart_point(index, value.to_s) if value }
           end
         end
 

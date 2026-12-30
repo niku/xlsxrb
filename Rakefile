@@ -1513,6 +1513,7 @@ namespace :perf do
     require "json"
     require "tempfile"
     require "test_helper"
+    require_relative "test/performance/throughput_test"
     Test::Unit::AutoRunner.need_auto_run = false if defined?(Test::Unit::AutoRunner)
 
     rows = 10_000
@@ -1552,17 +1553,30 @@ namespace :perf do
       read_allocated = alloc_after_read - alloc_before_read
     end
 
+    source = nil
+    allocated = lambda do |&work|
+      2.times { work.call }
+      GC.start
+      before = GC.stat(:total_allocated_objects)
+      work.call
+      GC.stat(:total_allocated_objects) - before
+    end
+    chart_write_allocated = allocated.call { source = ThroughputTest.chart_workbook }
+    chart_read_allocated = allocated.call { ThroughputTest.load_charts(source) }
+
     baseline = {
       rows: rows,
       write_alloc_total: write_allocated,
       write_alloc_per_row: (write_allocated.to_f / rows).round(2),
       read_alloc_total: read_allocated,
       read_alloc_per_row: (read_allocated.to_f / rows).round(2),
+      chart_write_alloc_total: chart_write_allocated,
+      chart_read_alloc_total: chart_read_allocated,
       max_regression_ratio: 1.20,
       ruby_version: RUBY_VERSION
     }
     baseline_path = File.expand_path("test/performance/baseline.json", __dir__)
     File.write(baseline_path, "#{JSON.pretty_generate(baseline)}\n")
-    puts "Wrote #{baseline_path}: write=#{write_allocated} (#{baseline[:write_alloc_per_row]}/row), read=#{read_allocated} (#{baseline[:read_alloc_per_row]}/row)"
+    puts "Wrote #{baseline_path}: write=#{write_allocated} (#{baseline[:write_alloc_per_row]}/row), read=#{read_allocated} (#{baseline[:read_alloc_per_row]}/row), 40 charts write=#{chart_write_allocated} read=#{chart_read_allocated}"
   end
 end

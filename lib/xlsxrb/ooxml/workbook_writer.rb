@@ -1535,15 +1535,21 @@ module Xlsxrb
           @rows = rows
           @cells = cells || {}
           @convert = convert
-          @held = {} #: Hash[Integer, Hash[String, untyped]]
+          @held = {} #: Hash[String, untyped]
+          @read = {} #: Hash[Integer, bool]
         end
 
         #: (String address) -> untyped
         def [](address)
           return @convert.call(@cells[address]) if @cells.key?(address)
+          return @held[address] if @held.key?(address)
 
           number = address[/\d+\z/].to_i
-          (@held[number] ||= places.fetch(number, []).reduce({}) { |held, row| held.update(values_of(row)) })[address]
+          return if @read.key?(number)
+
+          @read[number] = true
+          places[number]&.each { |row| cells_of(row).each { |cell| @held[address_of(cell)] = @convert.call(cell.is_a?(Hash) ? cell[:value] : cell.value) } }
+          @held[address]
         end
 
         #: () -> Integer

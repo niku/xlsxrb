@@ -1206,6 +1206,19 @@ module Xlsxrb
             @children.select { |child| child.name == name }
           end
 
+          # Adds a point of a cache, as {each_point} yields it.
+          #: (Integer index, String text) -> void
+          def add_point(index, text)
+            (@points ||= []) << index << text
+          end
+
+          # Yields the place and the text of each point of a cache.
+          #: () { (Integer?, String?) -> void } -> void
+          def each_point(&)
+            @points&.each_slice(2, &)
+            @children.each { |child| yield child.attributes["idx"]&.to_i, child.child("v")&.text if child.name == "pt" }
+          end
+
           # Returns the attribute +val+ of the element with the given name in this one, or nil.
           #: (String name) -> String?
           def value(name)
@@ -1239,6 +1252,12 @@ module Xlsxrb
           #: (String name, untyped text, ?Hash[untyped, untyped] attributes) -> self
           def text_tag(name, text, attributes = XmlBuilder::EMPTY_HASH)
             add(name, attributes, Builder.parsed(text.to_s))
+            self
+          end
+
+          #: (Integer index, String text) -> self
+          def chart_point(index, text)
+            @open.last&.add_point(index, Builder.parsed(text))
             self
           end
 
@@ -1824,9 +1843,7 @@ module Xlsxrb
           node&.children&.each do |child|
             next if kind && child.name != kind
 
-            (child.child("numCache") || child.child("strCache"))&.all("pt")&.each do |point|
-              index = point.attributes["idx"]&.to_i
-              value = point.child("v")
+            (child.child("numCache") || child.child("strCache"))&.each_point do |index, value|
               next if index.nil? || index.negative? || value.nil?
 
               gap = [index - held.size, 0].max
@@ -1834,7 +1851,7 @@ module Xlsxrb
 
               @cache_gaps += gap
               @cache_points += 1
-              held[index] = value.text
+              held[index] = value
             end
           end
           held.freeze if held.any?
