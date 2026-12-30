@@ -1,6 +1,6 @@
 # ADR 0057: `to_h` of a Value Object Is Taken by the Method That Makes It
 
-* Status: Accepted
+* Status: Superseded by [ADR 0061](0061-to-h-of-a-value-object-is-taken-by-the-method-that-makes-it.md)
 * Date: 2026-12-29
 * Deciders: xlsxrb maintainers
 * Supersedes: [ADR 0044](0044-structured-attributes-are-value-objects-and-their-collections-are-arrays.md)
