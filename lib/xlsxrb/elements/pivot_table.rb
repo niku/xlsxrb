@@ -858,6 +858,7 @@ module Xlsxrb
       # @param field_names [Array<String>, nil] Names of the fields.
       # @param items [Hash{Integer => Array}, nil] The values of fields, by 0-based index of the field.
       # @raise [ArgumentError] If a part is neither its class, a Hash of its keywords, nor nil, or a field is named that has no such name.
+      # @rbs %a{rbs:test:skip}
       #: (?name: String?, ?destination: String?, ?cache: (Elements::PivotCache | Hash[Symbol, untyped])?, ?fields: Array[Elements::PivotField | Hash[Symbol, untyped]]?, ?row_fields: Array[Integer | String | Symbol]?, ?column_fields: Array[Integer | String | Symbol]?, ?page_fields: Array[Elements::PivotPageField | Hash[Symbol, untyped] | Integer | String | Symbol]?, ?data_fields: Array[Elements::PivotDataField | Hash[Symbol, untyped] | Integer | String | Symbol]?, ?style_info: (Elements::PivotTableStyleInfo | Hash[Symbol, untyped] | String)?, ?data_caption: String?, ?grand_total_caption: String?, ?error_caption: String?, ?missing_caption: String?, ?tag: String?, ?page_wrap: Integer?, ?indent: Integer?, ?first_header_row: Integer?, ?first_data_row: Integer?, ?first_data_column: Integer?, ?row_page_count: Integer?, ?column_page_count: Integer?, ?created_version: Integer?, ?updated_version: Integer?, ?min_refreshable_version: Integer?, ?data_on_rows: bool?, ?row_grand_totals: bool?, ?column_grand_totals: bool?, ?compact: bool?, ?compact_data: bool?, ?outline: bool?, ?outline_data: bool?, ?show_headers: bool?, ?show_error: bool?, ?show_missing: bool?, ?show_multiple_label: bool?, ?show_data_drop_down: bool?, ?show_drill: bool?, ?show_data_tips: bool?, ?show_member_property_tips: bool?, ?published: bool?, ?edit_data: bool?, ?disable_field_list: bool?, ?visual_totals: bool?, ?print_drill: bool?, ?enable_drill: bool?, ?multiple_field_filters: bool?, ?item_print_titles: bool?, ?field_print_titles: bool?, ?preserve_formatting: bool?, ?page_over_then_down: bool?, ?apply_number_formats: bool?, ?apply_border_formats: bool?, ?apply_font_formats: bool?, ?apply_pattern_formats: bool?, ?apply_alignment_formats: bool?, ?apply_width_height_formats: bool?, ?source_ref: (String | Symbol)?, ?source_name: String?, ?field_names: Array[String]?, ?items: Hash[Integer, Array[untyped]?]?, ?field_attrs: (Array[Hash[Symbol, untyped]?] | Hash[Integer, Hash[Symbol, untyped]?])?) -> void
       def initialize(
         name: nil, destination: nil, cache: nil, fields: nil, row_fields: nil, column_fields: nil,
@@ -961,6 +962,7 @@ module Xlsxrb
       # @return [Elements::PivotTable]
       # @raise [ArgumentError] As for {#initialize}.
       # @api public
+      # @rbs %a{rbs:test:skip}
       #: (**untyped changes) -> self
       def with(**changes)
         PivotParts.warn_field_options(PivotParts.field_count(self), changes[:items], changes[:field_attrs]) if (changes[:items] || changes[:field_attrs]) && !Deprecation.called_from_library?

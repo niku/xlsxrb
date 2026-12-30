@@ -2493,7 +2493,7 @@
     "Xlsxrb::Elements::Cell#==": {
       "kind": "method",
       "signatures": [
-        "(untyped other) -> untyped"
+        "(untyped other) -> bool"
       ],
       "deprecated": false
     },
@@ -2570,7 +2570,7 @@
     "Xlsxrb::Elements::Cell#eql?": {
       "kind": "method",
       "signatures": [
-        "(untyped other) -> untyped"
+        "(untyped other) -> bool"
       ],
       "deprecated": false
     },
@@ -2619,7 +2619,7 @@
     "Xlsxrb::Elements::Cell#hash": {
       "kind": "method",
       "signatures": [
-        "() -> untyped"
+        "() -> Integer"
       ],
       "deprecated": false
     },
@@ -2794,7 +2794,7 @@
     "Xlsxrb::Elements::Cell#with": {
       "kind": "method",
       "signatures": [
-        "(**untyped changes) -> untyped"
+        "(**untyped changes) -> Elements::Cell"
       ],
       "deprecated": false
     },
@@ -12380,7 +12380,6 @@
     "Xlsxrb::Elements::Worksheet#tab_color": {
       "kind": "method",
       "signatures": [
-        "() -> (String | Hash[Symbol, untyped])?",
         "() -> Elements::Color?"
       ],
       "deprecated": false
@@ -13130,7 +13129,6 @@
     "Xlsxrb::StreamSheet#tab_color": {
       "kind": "method",
       "signatures": [
-        "() -> (String | Hash[Symbol, untyped])?",
         "() -> Elements::Color?"
       ],
       "deprecated": false

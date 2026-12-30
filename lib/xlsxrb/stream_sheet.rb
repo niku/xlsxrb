@@ -800,9 +800,8 @@ module Xlsxrb
 
     # Returns the worksheet tab color specification, or nil if not set.
     #
-    # @return [String, Hash, nil] RGB hex string (e.g. "FFFF0000") or color hash (e.g. { theme: 3, tint: -0.5 }).
+    # @return [Elements::Color, nil]
     # @api public
-    #: () -> (String | Hash[Symbol, untyped])?
     #: () -> Elements::Color?
     def tab_color
       sheet_properties.tab_color

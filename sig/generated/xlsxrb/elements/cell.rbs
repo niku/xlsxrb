@@ -97,18 +97,21 @@ module Xlsxrb
       #
       # @param other [Object]
       # @return [Boolean]
-      def ==: (untyped other) -> untyped
+      # : (untyped other) -> bool
+      def ==: (untyped other) -> bool
 
       # Compares as Hash keys are compared: 1 and 1.0 are equal values, and different keys.
       #
       # @param other [Object]
       # @return [Boolean]
-      def eql?: (untyped other) -> untyped
+      # : (untyped other) -> bool
+      def eql?: (untyped other) -> bool
 
       # Computes hash code based on all cell attributes.
       #
       # @return [Integer]
-      def hash: () -> untyped
+      # : () -> Integer
+      def hash: () -> Integer
 
       # The attributes that make two cells the same key. The raw value is how a file spells the value, as
       # 1E-3 for 0.001, and makes no other cell.
@@ -159,8 +162,9 @@ module Xlsxrb
       # @return [Elements::Cell]
       # @raise [ArgumentError] If a key is not an attribute of the cell.
       # @rbs %a{rbs:test:skip}
+      # : (**untyped changes) -> Elements::Cell
       %a{rbs:test:skip}
-      def with: (**untyped changes) -> untyped
+      def with: (**untyped changes) -> Elements::Cell
 
       # The attributes of a cell that its worksheet holds, by the attribute of the worksheet.
       SHEET_ATTRIBUTES: untyped

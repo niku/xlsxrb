@@ -190,6 +190,7 @@ module Xlsxrb
       #
       # @param other [Object]
       # @return [Boolean]
+      #: (untyped other) -> bool
       def ==(other)
         other.is_a?(Cell) &&
           row_index == other.row_index &&
@@ -209,6 +210,7 @@ module Xlsxrb
       #
       # @param other [Object]
       # @return [Boolean]
+      #: (untyped other) -> bool
       def eql?(other)
         other.is_a?(Cell) && compared_attributes.eql?(other.compared_attributes)
       end
@@ -216,6 +218,7 @@ module Xlsxrb
       # Computes hash code based on all cell attributes.
       #
       # @return [Integer]
+      #: () -> Integer
       def hash
         compared_attributes.hash
       end
@@ -306,6 +309,7 @@ module Xlsxrb
       # @return [Elements::Cell]
       # @raise [ArgumentError] If a key is not an attribute of the cell.
       # @rbs %a{rbs:test:skip}
+      #: (**untyped changes) -> Elements::Cell
       def with(**changes)
         raise ArgumentError, "unknown keyword: :format_code for Xlsxrb::Elements::Cell#with; use :number_format" if changes.key?(:format_code)
         raise ArgumentError, "unknown keyword: :style for #{self.class}; #{REMOVED_KEYWORDS[:style]}" if changes.key?(:style)

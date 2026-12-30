@@ -465,12 +465,10 @@ module Xlsxrb
 
     # Returns the worksheet tab color specification, or nil if not set.
     #
-    # @return [String, Hash, nil] RGB hex string (e.g. "FFFF0000") or color hash (e.g. { theme: 3, tint: -0.5 }).
+    # @return [Elements::Color, nil]
     # @api public
-    # : () -> (String | Hash[Symbol, untyped])?
     # : () -> Elements::Color?
-    def tab_color: () -> (String | Hash[Symbol, untyped])?
-                 | () -> Elements::Color?
+    def tab_color: () -> Elements::Color?
 
     # Returns the outline settings of the worksheet: where the summary rows and columns of grouped
     # rows and columns sit, and whether outline symbols and outline styles are used.
