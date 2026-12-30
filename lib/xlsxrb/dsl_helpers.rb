@@ -1943,7 +1943,7 @@ module Xlsxrb
       columns = case columns when Array then columns else [columns] end
       {
         ref: ref,
-        columns: columns.map { |column| normalize_table_column(column) },
+        columns: columns.map { |column| normalize_table_column(column) }.each { |column| check_characters(column) },
         name: name && Ooxml::Utils.utf8_text(name.to_s),
         display_name: display_name && Ooxml::Utils.utf8_text(display_name.to_s)
       }.compact.merge(opts)
@@ -8153,13 +8153,14 @@ module Xlsxrb
     ESCAPED_TEXTS = %i[comment rich_text].freeze
     private_constant :ESCAPED_TEXTS
 
-    # @raise [ArgumentError] If +value+, or a text in the Hashes and Arrays that it holds, has characters that XML cannot hold.
+    # @raise [ArgumentError] If +value+, or a text in the Hashes, Arrays, and value objects that it holds, has characters that XML cannot hold.
     # @api private
     #: (untyped value) -> void
     def self.check_characters(value)
       case value
       when Hash then value.each_value { |item| check_characters(item) }
       when Array then value.each { |item| check_characters(item) }
+      when Elements::MetadataRecord then check_characters(value.to_h)
       when String
         return if value.encoding.equal?(Encoding::BINARY)
 

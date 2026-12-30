@@ -8533,8 +8533,12 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     ]
     charts.each { |options| assert_rejected(message.call('"a\\u0001b"', "U+0001")) { |s, _w| s.chart(:bar, series: [series], **options) } }
     pivot = { row_fields: [0], data_fields: [1], field_names: %w[a b] }
-    [{ name: text }, { field_names: [text, "b"] }, { items: { 0 => [text] } }, { data_fields: [{ field: 1, name: text }] }].each do |options|
+    style = Xlsxrb::Elements::PivotTableStyleInfo.new(name: text)
+    [{ name: text }, { field_names: [text, "b"] }, { items: { 0 => [text] } }, { data_fields: [{ field: 1, name: text }] }, { style_info: { name: text } }, { style_info: text }, { style_info: style }].each do |options|
       assert_rejected(message.call('"a\\u0001b"', "U+0001")) { |s, _w| s.pivot_table("S!A1:B2", **pivot, **options) }
+    end
+    [text, { name: text }, { name: "a", calculated_column_formula: text }, { name: "a", data_cell_style: text }].each do |column|
+      assert_rejected(message.call('"a\\u0001b"', "U+0001")) { |s, _w| s.table("A1:B2", columns: [column, "b"]) }
     end
     [[text], { type: :custom, operator: :equal, value: text }].each do |criteria|
       assert_rejected(message.call('"a\\u0001b"', "U+0001"), before: ->(s, _w) { s.auto_filter = "A1:A2" }) { |s, _w| s.filter_column(0, criteria) }

@@ -155,6 +155,7 @@
 - `page_setup=` and `sheet_format=` of a sheet raise `ArgumentError` with what they take when they are given something else, such as a number, and `app_properties=` for a key that is neither a Symbol nor a String. They raised `NoMethodError` or `TypeError` from inside the library.
 - `Elements::Workbook#errors` finds `true` in the place of an enumeration value, such as `Elements::PageSetup.new(orientation: true)`. It said nothing, and `orientation="true"` was written, which is no value of that attribute.
 - The name of a style, a custom property, or a protected range given as a Symbol raises `ArgumentError` for a character that XML cannot hold when it is given, as a String does. `Xlsxrb.write` raised for the two latter, and the style was taken.
+- The name of the style of a pivot table, the name and the formula of a table column, and the texts of a value object, such as an `Elements::TableStyleInfo`, raise `ArgumentError` for a character that XML cannot hold when they are given, as the other texts do. They raised when the workbook was written.
 
 ## [0.3.8] - 2026-12-29
 
