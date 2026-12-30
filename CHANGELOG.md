@@ -18,6 +18,7 @@
   - `dxf:` of `conditional_format`, and `dxf` and `dxf=` in its block. Use `differential_format`.
   - `Elements::FilterColumn#blank?`. Use `blanks?`.
   - `Elements::Cell#deconstruct`, which returns the attributes by their order. Match them by name, as in `cell => { value: }`.
+  - `:num`, `:str`, and other values than `:number` and nil as `category_ref_type:` of a chart series ([ADR 0024](docs/adr/0024-canonical-snake-case-symbols-for-ooxml-enums.md)).
 
 ### Changed
 - `Xlsxrb.parse_ref`, `Xlsxrb.parse_range`, and `sheet["A1"]` read a reference without `$` with fewer steps: `parse_ref` allocates 3 objects for one, not 9, and takes less than half of the time. They had taken longer since 0.3.3.

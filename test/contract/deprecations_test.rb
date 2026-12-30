@@ -31,6 +31,18 @@ class DeprecationsTest < Test::Unit::TestCase
     end
   end
 
+  test "a kind of the categories of a chart that is not :number" do
+    [:num, :str, false].each do |type|
+      message = "chart series category_ref_type: takes :number, or nil for texts, got #{type.inspect}. #{REJECTED}"
+      series = { values: "A1:A2", categories: "B1:B2" }
+      each_mode do |sheet|
+        assert_deprecated(message) { sheet.chart(:line, series: [{ **series, category_ref_type: type }]) }
+        assert_quiet { [:number, nil].each { |known| sheet.chart(:line, series: [{ **series, category_ref_type: known }]) } }
+      end
+      assert_deprecated(message) { E::ChartSeries.new(**series, category_ref_type: type) }
+    end
+  end
+
   test "the old name of the format of a rule" do
     message = "dxf: of a conditional format will be rejected in version 0.5.0. Use differential_format:."
     rule = { type: :expression, formulas: "A1>0" }

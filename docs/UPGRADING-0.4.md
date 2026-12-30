@@ -287,7 +287,7 @@ The options of the title, of an axis, of the plot area, and of the chart space a
 | `cat_ref:` of `chart` | `series: [{ categories: }]` | Raises |
 | `val_ref:` of `chart` | `series: [{ values: }]` | Raises |
 | `cat_ref_type:` of a chart series | `category_ref_type:` | Raises |
-| `:num` as `category_ref_type:` of a chart series, and as what `Elements::ChartSeries#category_ref_type` returns | `:number` | `:num` is still taken; the reader returns `:number`, without a notice in 0.3.x |
+| `:num` as `category_ref_type:` of a chart series, and as what `Elements::ChartSeries#category_ref_type` returns | `:number` | `:num` is taken, and warns from 0.4.1 on; the reader returns `:number`, without a notice in 0.3.x |
 | `bubble_size_ref:` of a chart series | `bubble_sizes:` | Raises |
 | `cat_cache:` of a chart series | `categories_cache:` | Raises |
 | `val_cache:` of a chart series | `values_cache:` | Raises |

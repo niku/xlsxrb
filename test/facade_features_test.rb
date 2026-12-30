@@ -1761,7 +1761,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   test "category_ref_type of a series raises for a value that is not written" do
     series = { categories: "S!$A$1:$B$1", values: "S!$A$2:$B$2" }
-    { nil => "strRef", :str => "strRef", :number => "numRef", :num => "numRef", false => "strRef" }.each do |type, tag|
+    { nil => "strRef", :number => "numRef" }.each do |type, tag|
       results = built_and_streamed("xl/charts/chart1.xml") { |s| s.chart(type: :line, series: [{ **series, category_ref_type: type }]) }
       results.each do |xml, warnings|
         assert_include(xml, "<c:cat><c:#{tag}>")
@@ -1769,11 +1769,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       end
     end
     assert_rejected("chart series category_ref_type: takes :number, or nil for texts, got :numbers") { |s, _w| s.chart(type: :line, series: [{ **series, category_ref_type: :numbers }]) }
-    # :num, which was the only name in 0.3.x, is taken, and the readers return :number.
-    %i[number num].each do |type|
-      book = Xlsxrb.build { |w| w.sheet("S") { |s| s.chart(type: :line, series: [{ **series, category_ref_type: type }]) } }
-      assert_equal([:number] * 2, [book, Xlsxrb.load(StringIO.new(Xlsxrb.write(book)))].map { |made| made.sheet(0).charts[0].series[0].category_ref_type })
-    end
+    book = Xlsxrb.build { |w| w.sheet("S") { |s| s.chart(type: :line, series: [{ **series, category_ref_type: :number }]) } }
+    assert_equal([:number] * 2, [book, Xlsxrb.load(StringIO.new(Xlsxrb.write(book)))].map { |made| made.sheet(0).charts[0].series[0].category_ref_type })
   end
 
   test "a page setup given to Worksheet#with sets the scaling that Excel uses" do

@@ -5146,7 +5146,10 @@ module Xlsxrb
         reject_value("#{chart_context(path)} #{key}", form, value) if form
       end
       # What a file has no element for is its default.
-      return (:number if CHART_NUMBERS.include?(value)) if type.equal?(:numbers)
+      if type.equal?(:numbers)
+        warn_rejected_value("#{chart_context(path)} #{key}: takes :number, or nil for texts, got #{value.inspect}") unless value.nil? || value.equal?(:number)
+        return (:number if CHART_NUMBERS.include?(value))
+      end
       return value if type.equal?(:date)
 
       # A Symbol stands for its text, which is what a file has.
