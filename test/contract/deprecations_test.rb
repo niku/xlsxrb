@@ -32,7 +32,7 @@ class DeprecationsTest < Test::Unit::TestCase
   end
 
   test "a kind of the categories of a chart that is not :number" do
-    [:num, :str, false].each do |type|
+    [:num, :str, *(false unless defined?(RBS::Test))].each do |type|
       message = "chart series category_ref_type: takes :number, or nil for texts, got #{type.inspect}. #{REJECTED}"
       series = { values: "A1:A2", categories: "B1:B2" }
       each_mode do |sheet|
@@ -87,7 +87,7 @@ class DeprecationsTest < Test::Unit::TestCase
   test "the old name of the format of a rule" do
     message = "dxf: of a conditional format will be rejected in version 0.5.0. Use differential_format:."
     rule = { type: :expression, formulas: "A1>0" }
-    border = { border: { top: :thin } }
+    border = { border: { top: { style: :thin } } }
     each_mode do |sheet|
       assert_deprecated(message) { sheet.conditional_format("A1:A2", **rule, dxf: border) }
       assert_deprecated(message) { sheet.conditional_format("A1:A2", **rule, dxf: border) { |format| format.priority = 9 } }
@@ -212,6 +212,7 @@ class DeprecationsTest < Test::Unit::TestCase
   end
 
   test "number formats of the styles in a form that is not read" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     message = "Elements::Styles number_formats: takes a Hash of format codes by their id, such as { 164 => \"0.000\" }, and %s is not written. #{REJECTED}"
     assert_deprecated(format(message, { id: 164, code: "0.0" }.inspect)) { E::Styles.new({ number_formats: [{ id: 164, code: "0.0" }] }) }
     assert_deprecated(format(message, '"0.0"')) { E::Styles.new({ number_formats: ["0.0"] }) }
@@ -231,7 +232,7 @@ class DeprecationsTest < Test::Unit::TestCase
       assert_deprecated(format(attributes, "2")) { sheet.pivot_table("Data!A1:B2", **given, destination: "D11", field_attrs: [nil, {}, {}]) }
       items = "pivot_table items: takes the index of a field, from 0 to 1, and what it has for 9 is not written. #{REJECTED}"
       assert_deprecated(items) { sheet.pivot_table("Data!A1:B2", **given, destination: "D21", items: { 0 => ["North"], 9 => ["x"] }) }
-      assert_quiet { sheet.pivot_table("Data!A1:B2", **given, destination: "D31", items: { 0 => ["North"], 9 => nil }, field_attrs: { 0 => { sort_type: :ascending } }) }
+      assert_quiet { sheet.pivot_table("Data!A1:B2", **given, destination: "D31", items: { 0 => ["North"], **(defined?(RBS::Test) ? {} : { 9 => nil }) }, field_attrs: { 0 => { sort_type: :ascending } }) }
       assert_deprecated(items) { E::PivotTable.new(source_ref: "Data!A1:B2", **given, items: { 9 => ["x"] }) }
       assert_deprecated(items) { E::PivotTable.new(source_ref: "Data!A1:B2", **given).with(items: { 9 => ["x"] }) }
     end

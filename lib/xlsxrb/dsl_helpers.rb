@@ -6954,10 +6954,10 @@ module Xlsxrb
     # was given. The others, also the later ones of two with the same number, get the one of their place if it is
     # free, and the first free one otherwise.
     #
-    # @param given [Array<Integer, nil>]
+    # @param given [Array] A positive Integer is a number, and anything else none.
     # @return [Array<Integer>]
     # @api private
-    #: (Array[Integer?] given) -> Array[Integer]
+    #: (Array[untyped] given) -> Array[Integer]
     def self.own_numbers(given)
       taken = {} #: Hash[Integer, bool]
       kept = given.map { |number| number if number.is_a?(Integer) && number.positive? && !taken.key?(number) && (taken[number] = true) }

@@ -1214,8 +1214,8 @@ module Xlsxrb
 
           # Yields the place and the text of each point of a cache.
           #: () { (Integer?, String?) -> void } -> void
-          def each_point(&)
-            @points&.each_slice(2, &)
+          def each_point
+            @points&.each_slice(2) { |point| yield point[0], point[1] }
             @children.each { |child| yield child.attributes["idx"]&.to_i, child.child("v")&.text if child.name == "pt" }
           end
 
