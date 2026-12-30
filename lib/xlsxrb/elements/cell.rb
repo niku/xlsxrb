@@ -410,7 +410,7 @@ module Xlsxrb
         text unless text.empty?
       end
 
-      # Returns whether the cell contains a hyperlink.
+      # Returns whether the cell contains a hyperlink. One on a range is not of the cell; see {#url}.
       #
       # @return [Boolean]
       # @api public

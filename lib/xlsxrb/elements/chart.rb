@@ -967,7 +967,7 @@ module Xlsxrb
       attr_reader :values #: String?
       # Reference to the cells with the sizes of the bubbles, or nil.
       attr_reader :bubble_sizes #: String?
-      # +:num+ for categories that are numbers, or nil for texts.
+      # +:number+ for categories that are numbers, or nil for texts.
       attr_reader :category_ref_type #: (Symbol | String)?
       # Type of the series in a combination chart, or nil.
       attr_reader :type #: (Symbol | String)?

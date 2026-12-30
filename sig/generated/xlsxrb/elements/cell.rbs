@@ -203,7 +203,7 @@ module Xlsxrb
       # : () -> String?
       def formula_expression: () -> String?
 
-      # Returns whether the cell contains a hyperlink.
+      # Returns whether the cell contains a hyperlink. One on a range is not of the cell; see {#url}.
       #
       # @return [Boolean]
       # @api public
