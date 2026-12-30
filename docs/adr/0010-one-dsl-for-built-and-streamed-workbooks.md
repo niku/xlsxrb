@@ -1,6 +1,6 @@
 # ADR 0010: One DSL for Built and Streamed Workbooks
 
-* Status: Accepted
+* Status: Superseded by [ADR 0058](0058-one-dsl-for-built-and-streamed-workbooks.md)
 * Date: 2026-11-16
 * Deciders: xlsxrb maintainers
 * Supersedes: [ADR 0005](0005-dsl-command-void-return-and-property-accessors.md)
