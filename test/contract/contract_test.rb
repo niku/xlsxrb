@@ -786,14 +786,14 @@ class ContractTest < Test::Unit::TestCase
         s.row(%w[Name Score])
         s.row(["Alice", 95])
         s.auto_filter = "A1:B2"
-        s.merge("A1:A1")
+        s.merge("A1:B1")
         s.page_margins(left: 1.0, right: 1.0)
         s.data_validation("B2", type: :whole, formula1: "0", formula2: "100")
       end
     end
 
     assert_equal("A1:B2", reader.auto_filter)
-    assert_equal(["A1:A1"], reader.merged_cells)
+    assert_equal(["A1:B1"], reader.merged_cells)
     assert_not_nil(reader.freeze_pane)
     assert_not_nil(reader.page_margins)
     assert_equal(1, reader.data_validations.size)
@@ -971,7 +971,7 @@ class ContractTest < Test::Unit::TestCase
       w.sheet("Sheet1") do |s|
         s.row(["Data"])
         s.auto_filter = "A1:A10"
-        s.filter_column(0, type: :filters, values: ["Data"])
+        s.filter_column(0, filters: ["Data"])
       end
     end
 

@@ -2,8 +2,9 @@
 
 require "test_helper"
 
-# The names that 0.3.x deprecated and 0.4.0 removes: a keyword raises ArgumentError with the name to
-# use, and a method or a constant does not exist. docs/UPGRADING-0.4.md lists them.
+# What a minor release removed after the one before warned about it: a keyword raises ArgumentError with the name to
+# use, a value raises ArgumentError, and a method or a constant does not exist. docs/UPGRADING-0.4.md and
+# docs/UPGRADING-0.5.md list them.
 class RemovedNamesTest < Test::Unit::TestCase
   E = Xlsxrb::Elements
 
@@ -222,6 +223,25 @@ class RemovedNamesTest < Test::Unit::TestCase
 
   setup { omit "Passes names the signatures do not have, which RBS runtime checks reject first" if defined?(RBS::Test) }
 
+  # Yields a sheet of a built workbook and one of a stream.
+  def each_mode(&)
+    Xlsxrb.build { |workbook| workbook.sheet("Data", &) }
+    Xlsxrb.write(StringIO.new) { |workbook| workbook.sheet("Data", &) }
+  end
+
+  # Returns the workbook with one sheet that a file gives.
+  def loaded(&)
+    Xlsxrb.load(StringIO.new(Xlsxrb.write(Xlsxrb.build { |workbook| workbook.sheet("Data", &) })))
+  end
+
+  def assert_argument_error(message, &)
+    assert_raise(ArgumentError.new(message), &)
+  end
+
+  def assert_quiet(&)
+    assert_equal("", capture_warnings(&))
+  end
+
   test "a value object rejects a removed keyword in new and in with, and names the one to use" do
     CLASS_KEYWORDS.each do |klass, given, removed|
       object = klass.new(**given)
@@ -282,6 +302,195 @@ class RemovedNamesTest < Test::Unit::TestCase
                   end
           assert_equal([format(rest, named)] * 2, errors)
         end
+      end
+    end
+  end
+
+  test "criteria of a second kind for one column of a filter" do
+    message = "filter_column has filters: and custom_filters:, and a column has criteria of one kind"
+    both = { filters: ["a"], custom_filters: [{ operator: :equal, value: "b" }] }
+    each_mode do |sheet|
+      sheet.auto_filter = "A1:C3"
+      assert_argument_error(message) { sheet.filter_column(0, both) }
+      assert_quiet do
+        sheet.filter_column(2, { filters: ["a"], blank: true, custom_filters: [], top10: nil })
+        sheet.filter_column(2, { type: :custom, operator: :equal, value: "b" })
+      end
+    end
+  end
+
+  test "criteria of a second kind in a value object" do
+    message = "Elements::FilterColumn has filters: and custom_filters:, and a column has criteria of one kind"
+    conditions = [{ operator: :equal, value: "b" }]
+    both = { filters: ["a"], custom_filters: conditions }
+    book = loaded { |sheet| (sheet.auto_filter = "A1:C3") && sheet.filter_column(0, ["a"]) }
+    sheet = book.sheets.first
+    column = sheet.filter_columns.fetch(0)
+    assert_argument_error(message) { E::FilterColumn.new(column_id: 1, **both) }
+    assert_argument_error(message) { column.with(custom_filters: conditions) }
+    assert_argument_error(message) { sheet.with(filter_columns: { 0 => both }) }
+    assert_argument_error(message) { sheet.with(auto_filter: { ref: "A1:C3", filter_columns: { 0 => both } }) }
+    assert_argument_error(message) { E::AutoFilter.new(ref: "A1:C3", filter_columns: { 0 => both }) }
+    assert_argument_error(message) { E::Table.new(name: "T", ref: "A1:C3", filter_columns: { 0 => both }) }
+    assert_quiet do
+      E::FilterColumn.new(filters: ["a"], blank: true, calendar_type: :gregorian, custom_filters: [])
+      changed = column.with(filters: nil, custom_filters: conditions)
+      column.with(blank: true)
+      changed.with(hidden_button: true)
+      sheet.with(filter_columns: { 1 => changed })
+      sheet.with(name: "Other")
+      Xlsxrb.load(StringIO.new(Xlsxrb.write(book)))
+    end
+  end
+
+  test "a type of a chart besides another one" do
+    each_mode do |sheet|
+      assert_argument_error("chart is given the type :pie and type: :line") { sheet.chart(:pie, type: :line) }
+      column = Xlsxrb.build { |workbook| workbook.sheet("S") { |other| other.chart(:column, series: [{ values: "A1:A2" }]) } }[0].charts.first
+      assert_quiet do
+        sheet.chart(:pie, type: "pie")
+        sheet.chart(:column, **column.to_h)
+        sheet.chart(nil, type: :line)
+      end
+    end
+  end
+
+  test "a formula of a table column under two keys" do
+    each_mode do |sheet|
+      column = { name: "A", calculated_column_formula: "1+1" }
+      message = "a table column is given calculated_column_formula: \"1+1\" and formula: \"2+2\", which name the same"
+      assert_argument_error(message) { sheet.table("A1:A3", columns: [{ **column, formula: "2+2" }], header_row_count: 0) }
+      assert_quiet { sheet.table("C1:C3", columns: [{ **column, formula: "1+1" }], header_row_count: 0) }
+    end
+  end
+
+  test "a merge of one cell" do
+    each_mode do |sheet|
+      assert_argument_error("merge(\"A1\") merges a cell with no other") { sheet.merge("A1") }
+      assert_argument_error("merge(\"$B$2:B2\") merges a cell with no other") { sheet.merge("$B$2:B2") }
+      assert_quiet { ["A3:B3", "A4:A5"].each { |range| sheet.merge(range) } }
+    end
+  end
+
+  test "a merge of one cell and a pane that freezes nothing in a value object" do
+    merge = "Elements::Worksheet merged_cells: %s merges a cell with no other"
+    pane = "Elements::Worksheet freeze_pane: without a row: or a column: above 0 freezes nothing"
+    sheet = loaded { |s| s.merge("C1:D1") }.sheets.first
+    assert_argument_error(format(merge, '"A1"')) { sheet.with(merged_cells: ["C1:D1", "A1"]) }
+    assert_argument_error(format(merge, '"B2:B2"')) { E::Worksheet.new(name: "S", merged_cells: ["B2:B2", "A1:B1"]) }
+    [{}, { row: 0 }, { column: "a" }].each { |given| assert_argument_error(pane) { sheet.with(freeze_pane: E::FreezePane.new(**given)) } }
+    assert_argument_error(pane) { sheet.with(freeze_pane: { row: 0, column: 0 }) }
+    assert_argument_error(pane) { E::Worksheet.new(name: "S", freeze_pane: { column: 0 }) }
+    # What a file has is held as it is, and is not what the caller gives.
+    entries = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(Xlsxrb.write(Xlsxrb.build { |w| w.sheet("S") { |s| s.merge("A1:B1") } }))).read_all
+    file = StringIO.new
+    Xlsxrb::Ooxml::ZipWriter.open(file) { |zip| entries.each { |name, data| zip.add_binary_entry(name, data.sub('ref="A1:B1"', 'ref="A1"')) } }
+    held = Xlsxrb.load(file.tap(&:rewind)).sheets.first
+    assert_equal(["A1"], held.merged_cells)
+    assert_quiet do
+      assert_equal(%w[A1 E1:F1], held.with(merged_cells: ["A1", "E1:F1"]).merged_cells)
+      held.with(name: "Other", freeze_pane: { row: 1 })
+      held.with(merged_cells: nil, freeze_pane: nil)
+      [{ row: 1 }, { column: 1 }, { row: 0, column: "B" }, { row: 2, column: 0 }].each { |given| sheet.with(freeze_pane: given) }
+    end
+  end
+
+  test "a frozen pane that freezes nothing" do
+    message = "freeze_pane without a row: or a column: above 0 freezes nothing"
+    each_mode do |sheet|
+      assert_argument_error(message) { sheet.freeze_pane(row: 0) }
+      assert_argument_error(message) { sheet.freeze_pane = { row: 0, column: 0 } }
+      assert_quiet { [{ row: 1 }, { column: 1 }, { row: 2, column: "B" }, nil].each { |pane| sheet.freeze_pane = pane } }
+    end
+  end
+
+  test "number formats of the styles in a form that is not read" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    message = "Elements::Styles number_formats: takes a Hash of format codes by their id, such as { 164 => \"0.000\" }, got %s"
+    assert_argument_error(format(message, { id: 164, code: "0.0" }.inspect)) { E::Styles.new({ number_formats: [{ id: 164, code: "0.0" }] }) }
+    assert_argument_error(format(message, '"0.0"')) { E::Styles.new({ number_formats: ["0.0"] }) }
+    assert_argument_error(format(message, "nil")) { E::Styles.new({ number_formats: [nil] }) }
+    assert_quiet do
+      E::Styles.new({ number_formats: [{ number_format_id: 164, format_code: "0.0" }, { "number_format_id" => 165, "format_code" => "0" }] })
+      E::Styles.new({ number_formats: { 164 => "0.0" } })
+    end
+  end
+
+  test "attributes and items of a pivot table for a field that it does not have" do
+    given = { row_fields: [0], data_fields: [1] }
+    each_mode do |sheet|
+      sheet.row(%w[Region Amount])
+      sheet.row(["North", 1])
+      attributes = "pivot_table field_attrs: takes the index of a field, from 0 to 1, got %s"
+      assert_argument_error(format(attributes, '"Region", :Amount, 2')) { sheet.pivot_table("Data!A1:B2", **given, destination: "D1", field_attrs: { 0 => {}, "Region" => {}, Amount: {}, 2 => {} }) }
+      assert_argument_error(format(attributes, "2")) { sheet.pivot_table("Data!A1:B2", **given, destination: "D11", field_attrs: [nil, {}, {}]) }
+      items = "pivot_table items: takes the index of a field, from 0 to 1, got 9"
+      assert_argument_error(items) { sheet.pivot_table("Data!A1:B2", **given, destination: "D21", items: { 0 => ["North"], 9 => ["x"] }) }
+      assert_quiet { sheet.pivot_table("Data!A1:B2", **given, destination: "D31", items: { 0 => ["North"], **(defined?(RBS::Test) ? {} : { 9 => nil }) }, field_attrs: { 0 => { sort_type: :ascending } }) }
+      assert_argument_error(items) { E::PivotTable.new(source_ref: "Data!A1:B2", **given, items: { 9 => ["x"] }) }
+      assert_argument_error(items) { E::PivotTable.new(source_ref: "Data!A1:B2", **given).with(items: { 9 => ["x"] }) }
+    end
+  end
+
+  test "a value of field_attrs that fields does not take" do
+    given = { row_fields: [0], data_fields: [1] }
+    each_mode do |sheet|
+      sheet.row(%w[Region Amount])
+      sheet.row(["North", 1])
+      assert_raise_message(/sort_type.*:asc/) { sheet.pivot_table("Data!A1:B2", **given, destination: "D1", field_attrs: { 0 => { sort_type: :asc } }) }
+      assert_quiet { sheet.pivot_table("Data!A1:B2", **given, destination: "D9", field_attrs: { 0 => { sort_type: :descending, cache_caption: "C", default_subtotal: false } }) }
+    end
+  end
+
+  test "a kind of the categories of a chart that is not :number" do
+    [:num, :str, *(false unless defined?(RBS::Test))].each do |type|
+      message = "chart series category_ref_type: takes :number, or nil for texts, got #{type.inspect}"
+      series = { values: "A1:A2", categories: "B1:B2" }
+      each_mode do |sheet|
+        assert_argument_error(message) { sheet.chart(:line, series: [{ **series, category_ref_type: type }]) }
+        assert_quiet { [:number, nil].each { |known| sheet.chart(:line, series: [{ **series, category_ref_type: known }]) } }
+      end
+      assert_argument_error(message) { E::ChartSeries.new(**series, category_ref_type: type) }
+    end
+  end
+
+  test "a word of a file as a value of a filter or of a sort condition" do
+    each_mode do |sheet|
+      sheet.auto_filter = "A1:D3"
+      {
+        { type: :custom, operator: "lessThan", value: 1 } => 'filter_column type: :custom operator: takes :less_than, got "lessThan"',
+        { custom_filters: [{ operator: :lessThan, value: 1 }] } => "filter_column custom_filters operator: takes :less_than, got :lessThan",
+        { dynamic_filter: { type: "aboveAverage" } } => 'filter_column dynamic_filter type: takes :above_average, got "aboveAverage"',
+        { type: :icon_filter, icon_set: "3Arrows", icon_id: 0 } => 'filter_column type: :icon_filter icon_set: takes :three_arrows, got "3Arrows"',
+        { icon_filter: { icon_set: "3Arrows", icon_id: 0 } } => 'filter_column icon_filter icon_set: takes :three_arrows, got "3Arrows"',
+        { filters: [], date_group_items: [{ date_time_grouping: "year", year: 2026 }] } => 'filter_column date_group_items date_time_grouping: takes :year, got "year"'
+      }.each { |filter, message| assert_argument_error(message) { sheet.filter_column(0, filter) } }
+      sort = 'sort_state conditions sort_by: takes :cell_color, got "cellColor"'
+      assert_argument_error(sort) { sheet.sort_state("A2:D3", conditions: [{ ref: "A2:A3", sort_by: "cellColor" }]) }
+      assert_quiet do
+        sheet.filter_column(1, { type: "custom", operator: :less_than, value: 1 })
+        sheet.filter_column(2, { icon_filter: { icon_set: :three_arrows, icon_id: 0 } })
+        sheet.filter_column(3, E::FilterColumn.new(column_id: 3, custom_filters: [{ operator: "lessThan", value: 1 }]))
+      end
+    end
+  end
+
+  test "the keys of a filter with a type that no attribute has" do
+    each_mode do |sheet|
+      sheet.auto_filter = "A1:D3"
+      {
+        { type: :filters, values: ["a"] } => ["filters is given values:", "filters:"],
+        { type: :custom, filters: [{ operator: :equal, value: 1 }], and: false } => ["custom is given filters: and and:", "custom_filters:, custom_filters_and:"],
+        { type: :dynamic, dynamic_type: :today } => ["dynamic is given dynamic_type:", "dynamic_filter: { type: }"]
+      }.each do |filter, (given, names)|
+        message = "filter_column type: :#{given}; leave out type: and use the names of Elements::FilterColumn: #{names}"
+        assert_argument_error(message) { sheet.filter_column(0, filter) }
+      end
+      assert_quiet do
+        sheet.filter_column(0, { filters: ["a"] })
+        sheet.filter_column(1, { custom_filters: [{ operator: :equal, value: 1 }], custom_filters_and: true })
+        sheet.filter_column(2, { dynamic_filter: { type: :today } })
+        sheet.filter_column(3, { type: :top10, value: 3 })
       end
     end
   end

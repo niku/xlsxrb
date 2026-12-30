@@ -972,8 +972,12 @@ class InteropAndUtilitiesPbtTest < Test::Unit::TestCase
         single_ref = "#{c1_l}#{r1 + 1}"
         range_ref = "#{c1_l}#{r1 + 1}:#{c2_l}#{r2 + 1}"
         given = ->(ref) { tc[:lowercase] ? ref.downcase : ref }
-        assert_equal(single_ref, Xlsxrb::DslHelpers.normalize_merge_range(given.call(single_ref), strict_excel_mode: true))
-        assert_equal(range_ref, Xlsxrb::DslHelpers.normalize_merge_range(given.call(range_ref), strict_excel_mode: true))
+        assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_merge_range(given.call(single_ref), strict_excel_mode: true) }
+        if [r1, c1] == [r2, c2]
+          assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_merge_range(given.call(range_ref), strict_excel_mode: true) }
+        else
+          assert_equal(range_ref, Xlsxrb::DslHelpers.normalize_merge_range(given.call(range_ref), strict_excel_mode: true))
+        end
         assert_raise(ArgumentError) { Xlsxrb::DslHelpers.normalize_merge_range(tc[:bad_range], strict_excel_mode: true) }
         assert_equal(tc[:bad_range], Xlsxrb::DslHelpers.normalize_merge_range(tc[:bad_range], strict_excel_mode: false))
 

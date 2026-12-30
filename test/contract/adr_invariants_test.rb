@@ -391,9 +391,9 @@ class AdrInvariantsTest < Test::Unit::TestCase
       :auto_filter=, :auto_filter,
       { ref: "A1:F9" },
       { ref: "A1:F9", filter_columns: { 0 => %w[x y], "B" => { type: :filters, blank: true, calendar_type: :japan, date_group_items: [{ date_time_grouping: :second, year: 2026, month: 3, day: 9, hour: 8, minute: 7, second: 6 }] } } },
-      { ref: "A1:F9", filter_columns: { 0 => { type: :custom, operator: :greater_than, value: 5 }, 1 => { type: :custom, and: true, filters: [{ operator: :not_equal, value: "a" }, { value: 1.5 }] } } },
-      { ref: "A1:F9", filter_columns: { 0 => { type: :custom, and: false, filters: [{ value: true }, { value: "b*" }] }, 1 => { type: :filters, values: [1], blank: false }, 2 => { hidden_button: true }, 3 => {} } },
-      { ref: "A1:F9", filter_columns: { 0 => { type: :dynamic, dynamic_type: :this_month, value: 5, max_value: 9.5, value_iso: "2026-01-01T00:00:00", max_value_iso: "2026-02-01T00:00:00" } } },
+      { ref: "A1:F9", filter_columns: { 0 => { type: :custom, operator: :greater_than, value: 5 }, 1 => { custom_filters_and: true, custom_filters: [{ operator: :not_equal, value: "a" }, { value: 1.5 }] } } },
+      { ref: "A1:F9", filter_columns: { 0 => { custom_filters_and: false, custom_filters: [{ value: true }, { value: "b*" }] }, 1 => { filters: [1], blank: false }, 2 => { hidden_button: true }, 3 => {} } },
+      { ref: "A1:F9", filter_columns: { 0 => { dynamic_filter: { type: :this_month, value: 5, max_value: 9.5, value_iso: "2026-01-01T00:00:00", max_value_iso: "2026-02-01T00:00:00" } } } },
       { ref: "A1:F9", filter_columns: { 0 => { type: :top10, value: 5 }, 1 => { type: :top10, top: false, percent: true, value: 12.5, filter_value: 3 }, 2 => { type: :top10, top: true, percent: false, value: 1 } } },
       { ref: "A1:F9", filter_columns: { 0 => { type: :color_filter, cell_color: true }, 1 => { type: :color_filter, cell_color: false }, 2 => { type: :icon_filter, icon_set: :three_arrows, icon_id: 2 } } },
       { ref: "A1:F9", filter_columns: { 0 => ["x"] }, sort_state: { ref: "A2:F9", conditions: [{ ref: "A2:A9", descending: true }] } },
@@ -1147,13 +1147,13 @@ class AdrInvariantsTest < Test::Unit::TestCase
         s.row(%w[a b c])
         s.row([1, 2, 3])
         s.conditional_format("E1", type: :duplicate_values, bold: true)
-        s.sort_state("A1:C3", [{ ref: "A1:C1", descending: true }, { ref: "A2:C2", descending: false, sort_by: "icon", icon_set: :three_arrows, icon_id: 1 },
-                               { ref: "A3:C3", sort_by: "cellColor", differential_format_id: 0, custom_list: "x,y" }], column_sort: true, case_sensitive: false)
+        s.sort_state("A1:C3", [{ ref: "A1:C1", descending: true }, { ref: "A2:C2", descending: false, sort_by: :icon, icon_set: :three_arrows, icon_id: 1 },
+                               { ref: "A3:C3", sort_by: :cell_color, differential_format_id: 0, custom_list: "x,y" }], column_sort: true, case_sensitive: false)
       end
     end
     condition = Xlsxrb::Elements::SortCondition
-    conditions = [condition.new(ref: "A1:C1", descending: true), condition.new(ref: "A2:C2", sort_by: "icon", icon_set: :three_arrows, icon_id: 1),
-                  condition.new(ref: "A3:C3", sort_by: "cellColor", differential_format_id: 0, custom_list: "x,y")]
+    conditions = [condition.new(ref: "A1:C1", descending: true), condition.new(ref: "A2:C2", sort_by: :icon, icon_set: :three_arrows, icon_id: 1),
+                  condition.new(ref: "A3:C3", sort_by: :cell_color, differential_format_id: 0, custom_list: "x,y")]
     holder = ->(workbook) { workbook.sheet(0).sort_state }
     assert_adr_0037_part(conditions, :conditions, dsl, holder: holder, read: lambda(&:conditions))
     # Whether the sort orders columns, and what a condition orders by, is kept by a built sheet, a loaded one, and a streamed one.

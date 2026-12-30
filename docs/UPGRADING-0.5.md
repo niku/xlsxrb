@@ -1,0 +1,39 @@
+# Upgrading from 0.4.x to 0.5.0
+
+This guide lists the breaking changes in 0.5.0. "Calls that raise" and "Removed names" list what 0.4.x warns about. "Changed results" lists what stays and returns or takes something else.
+
+To upgrade:
+
+1. Move to the last 0.4.x and resolve every `[Xlsxrb DEPRECATION]` warning the test suite prints (written with `Kernel.warn` by `Xlsxrb::Deprecation.warn`). The third column says since which version a call warns.
+2. Search the program for what is in "Changed results". No call warns about a row that is marked "no warning".
+3. Move to 0.5.0, and change what is in "Changed results" in the same step.
+
+"Raises" means `ArgumentError`, unless another class is named.
+
+## Calls that raise
+
+A value that would not be written, or would do nothing, is rejected ([ADR 0053](adr/0053-a-value-that-is-given-is-written-or-rejected.md)).
+
+| 0.4.x | 0.5.0 | Warns since |
+| :--- | :--- | :--- |
+| `filter_column` with criteria of two kinds, such as `filters:` and `custom_filters:` | One kind for a column. 0.4.x writes the first and leaves out the other | 0.4.1 |
+| `Elements::FilterColumn.new` and its `with`, and a Hash in `filter_columns:`, with criteria of two kinds | One kind for a column. To change the kind: `column.with(filters: nil, custom_filters: [...])` | 0.4.6 |
+| `chart(:pie, type: :line)`, with two types that differ | One type. 0.4.x uses the first | 0.4.1 |
+| `formula:` and `calculated_column_formula:` of one column of `table`, when they differ | One of them. 0.4.x uses `calculated_column_formula:` | 0.4.1 |
+| `items:` and `field_attrs:` of `pivot_table` and `Elements::PivotTable` for something that is not the index of a field, such as its name | The index of the field, or `fields:`. 0.4.x writes nothing for it | 0.4.1 |
+| `field_attrs:` of `pivot_table` with a value that `fields:` does not take, such as `sort_type: :asc` | The value that `fields:` takes, such as `sort_type: :ascending` | 0.4.1 |
+| `Elements::Styles.new` with a list of `number_formats` that has an entry without `number_format_id` or `format_code` | `number_formats: { 164 => "0.000" }`. 0.4.x does not write the entry | 0.4.1 |
+| `merge("A1")` and `merge("A1:A1")` | No call: a cell is merged with others | 0.4.1 |
+| `freeze_pane(row: 0)`, `freeze_pane(column: 0)`, and `freeze_pane` without both | No call, or a row or a column above 0 | 0.4.1 |
+| `merged_cells: ["A1"]` and `freeze_pane: { row: 0 }` of `Elements::Worksheet.new` and `with` | Leave them out. A worksheet that a file gives keeps what it has | 0.4.6 |
+| A formula with which Excel does not open the file, such as `)SUM(`, `1 2`, `1..2`, `A1,,B1`, `@@`, and `{A1}` ([ADR 0051](adr/0051-input-excel-cannot-open-is-rejected-where-it-is-given.md)) | A formula that Excel takes: with an operator between two values, with brackets in order, and with constants only in an array. `strict_excel_mode: false` writes it as before | 0.4.10 |
+
+## Names that raise or are removed
+
+| 0.4.x | 0.5.0 | Warns since |
+| :--- | :--- | :--- |
+| `category_ref_type:` of a chart series as `:num`, `:str`, or false | `:number`, or nil for texts ([ADR 0024](adr/0024-canonical-snake-case-symbols-for-ooxml-enums.md)) | 0.4.1 |
+| The words of the file in `filter_column`, `sort_state`, and the objects that a filter or a conditional format holds, such as `Elements::CustomFilter`, `Elements::IconSet`, and `Elements::ConditionalFormatThreshold`, as in `operator: "greaterThan"`, `icon_set: "3Arrows"`, and `sort_by: "cellColor"` | The Symbols that the readers return: `:greater_than`, `:three_arrows`, and `:cell_color` ([ADR 0024](adr/0024-canonical-snake-case-symbols-for-ooxml-enums.md)) | 0.4.1 |
+| `filter_column(0, type: :filters, values: ["East"])` | `filter_column(0, filters: ["East"])`, or `filter_column(0, ["East"])` | 0.4.1 |
+| `filter_column(0, type: :custom, filters: [...], and: true)` | `filter_column(0, custom_filters: [...], custom_filters_and: true)`. `type: :custom, operator:, value:` for one condition stays | 0.4.1 |
+| `filter_column(0, type: :dynamic, dynamic_type: :today)` | `filter_column(0, dynamic_filter: { type: :today })` | 0.4.1 |

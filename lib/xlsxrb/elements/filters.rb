@@ -180,8 +180,7 @@ module Xlsxrb
 
       value_attributes :type, :value, :value_iso, :max_value, :max_value_iso
 
-      # What the filter shows, such as +:above_average+ or +:this_month+. {WorksheetBuilder#filter_column} takes it as
-      # +dynamic_type:+ next to +type: :dynamic+. A name that is not in the schema is kept as the String a file gave.
+      # What the filter shows, such as +:above_average+ or +:this_month+. A name that is not in the schema is kept as the String a file gave.
       attr_reader :type #: (Symbol | String)?
       # The value that the filter compares with, or the first one of a period, as the application computed it, or nil.
       attr_reader :value #: Numeric?
@@ -192,7 +191,7 @@ module Xlsxrb
       # The end of a period as text, or nil.
       attr_reader :max_value_iso #: String?
 
-      # @param type [Symbol, String, nil] What the filter shows; an OOXML name such as "aboveAverage" becomes its Symbol.
+      # @param type [Symbol, String, nil] What the filter shows, by the names that {#type} has.
       # @param value [Numeric, nil] The value that the filter compares with, or the first one of a period.
       # @param value_iso [String, nil] The first date of a period as text.
       # @param max_value [Numeric, nil] The end of a period.
@@ -264,7 +263,7 @@ module Xlsxrb
       # Index of the icon in the icon set, or nil for the cells without an icon.
       attr_reader :icon_id #: Integer?
 
-      # @param icon_set [Symbol, String, nil] Icon set that has the icon; an OOXML name such as "3Arrows" becomes its Symbol.
+      # @param icon_set [Symbol, String, nil] Icon set that has the icon, by the names that {#icon_set} has.
       # @param icon_id [Integer, nil] Index of the icon in the icon set.
       # @raise [ArgumentError] If a value is not of its type.
       #: (?icon_set: (Symbol | String)?, ?icon_id: Integer?) -> void
@@ -296,7 +295,7 @@ module Xlsxrb
       # The value that the cells are compared with, as text.
       attr_reader :value #: String?
 
-      # @param operator [Symbol, String, nil] How the cells are compared; an OOXML name such as "greaterThan" becomes its Symbol.
+      # @param operator [Symbol, String, nil] How the cells are compared, by the names that {#operator} has.
       # @param value [String, Numeric, Boolean, nil] The value that the cells are compared with; kept as a String.
       # @raise [ArgumentError] If a value is not of its type.
       #: (?operator: (Symbol | String)?, ?value: untyped) -> void
@@ -386,7 +385,7 @@ module Xlsxrb
       # @param filters [Array<String, Numeric, Boolean>, nil] Texts of the cells that are shown; kept as Strings.
       # @param custom_filters [Array<Elements::CustomFilter, Hash>, nil] Conditions that the cells are compared with.
       # @param dynamic_filter [Elements::DynamicFilter, Hash, nil] Filter that follows the date of today or the cells of the
-      #   column. A Hash takes its type as +dynamic_type:+ too, as {WorksheetBuilder#filter_column} does.
+      #   column. A Hash takes its type as +dynamic_type:+ too.
       # @param top10 [Elements::Top10Filter, Hash, nil] Filter of the largest or smallest values.
       # @param color_filter [Elements::ColorFilter, Hash, nil] Filter by a color.
       # @param icon_filter [Elements::IconFilter, Hash, nil] Filter by an icon.
@@ -396,7 +395,7 @@ module Xlsxrb
       # @param custom_filters_and [Boolean, nil] Whether both conditions have to match.
       # @param calendar_type [Symbol, String, nil] Calendar of the texts and the periods.
       # @param date_group_items [Array<Elements::DateGroupItem, Hash>, nil] Periods whose dates are shown.
-      # @raise [ArgumentError] If a part is of another kind, or a Hash has an unknown key.
+      # @raise [ArgumentError] If a part is of another kind, a Hash has an unknown key, or there are criteria of two kinds.
       # @rbs %a{rbs:test:skip}
       #: (?column_id: Integer?, ?filters: Array[untyped]?, ?custom_filters: Array[Elements::CustomFilter | Hash[Symbol, untyped]]?, ?dynamic_filter: (Elements::DynamicFilter | Hash[Symbol, untyped])?, ?top10: (Elements::Top10Filter | Hash[Symbol, untyped])?, ?color_filter: (Elements::ColorFilter | Hash[Symbol, untyped])?, ?icon_filter: (Elements::IconFilter | Hash[Symbol, untyped])?, ?hidden_button: bool?, ?show_button: bool?, ?blank: bool?, ?custom_filters_and: bool?, ?calendar_type: (String | Symbol)?, ?date_group_items: Array[Elements::DateGroupItem | Hash[Symbol, untyped]]?) -> void
       def initialize(column_id: nil, filters: nil, custom_filters: nil, dynamic_filter: nil, top10: nil, color_filter: nil, icon_filter: nil, hidden_button: false, show_button: true, blank: nil, custom_filters_and: nil, calendar_type: nil, date_group_items: nil)
@@ -418,7 +417,7 @@ module Xlsxrb
         @calendar_type = Enums.from_xml(:calendar_type, calendar_type)
         @date_group_items = MetadataRecord.parts(DateGroupItem, :date_group_items, date_group_items)
         freeze
-        DslHelpers.warn_filter_kinds(self, "Elements::FilterColumn") unless Deprecation.called_from_library?(through: "new")
+        DslHelpers.check_filter_kinds(self, "Elements::FilterColumn") unless Deprecation.called_from_library?(through: "new")
       end
 
       # The attributes that hold criteria.
@@ -436,7 +435,7 @@ module Xlsxrb
       #: (**untyped changes) -> self
       def with(**changes)
         changed = super
-        DslHelpers.warn_filter_kinds(changed, "Elements::FilterColumn") if changes.keys.intersect?(CRITERIA) && !Deprecation.called_from_library?
+        DslHelpers.check_filter_kinds(changed, "Elements::FilterColumn") if changes.keys.intersect?(CRITERIA) && !Deprecation.called_from_library?
         changed
       end
 
@@ -449,7 +448,7 @@ module Xlsxrb
           column = case value
                    when FilterColumn then value.column_id == index ? value : value.with(column_id: index)
                    when Hash
-                     DslHelpers.warn_filter_kinds(value, "Elements::FilterColumn")
+                     DslHelpers.check_filter_kinds(value, "Elements::FilterColumn")
                      from_spec(index, value)
                    when Array then new(column_id: index, filters: value)
                    else new(column_id: index, filters: [value.to_s])

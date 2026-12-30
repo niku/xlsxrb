@@ -349,9 +349,11 @@ module Xlsxrb
       # : (Hash[untyped, untyped] entries) -> Hash[untyped, untyped]
       def held_entries: (Hash[untyped, untyped] entries) -> Hash[untyped, untyped]
 
-      # Warns about an entry in a list of number formats that has another form than the list, which is not written.
+      # Checks that each entry in a list of number formats has the form of one.
+      #
+      # @raise [ArgumentError] If one does not.
       # : (untyped formats) -> void
-      def warn_number_formats: (untyped formats) -> void
+      def check_number_formats: (untyped formats) -> void
 
       # : () -> Array[String?]
       def build_format_codes: () -> Array[String?]

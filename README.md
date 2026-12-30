@@ -52,6 +52,7 @@ bundle add xlsxrb
 Upgrading from 0.1.x: see [docs/UPGRADING-0.2.md](docs/UPGRADING-0.2.md) for removed APIs, their replacements, and changed defaults.
 Upgrading from 0.2.x: see [docs/UPGRADING-0.3.md](docs/UPGRADING-0.3.md) for the calls that 0.3.0 removes or changes, their replacements, and the changes that 0.2.x could not warn about.
 Upgrading from 0.3.x: see [docs/UPGRADING-0.4.md](docs/UPGRADING-0.4.md) for the names that 0.4.0 removes, their replacements, and the changed results and units that 0.3.x could not warn about.
+Upgrading from 0.4.x: see [docs/UPGRADING-0.5.md](docs/UPGRADING-0.5.md) for the calls that 0.5.0 rejects, the names that it removes, and the results that it changes.
 
 ## Interactive Playground (WebAssembly)
 

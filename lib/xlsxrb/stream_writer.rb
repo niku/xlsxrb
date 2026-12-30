@@ -817,8 +817,8 @@ module Xlsxrb
       #
       # @param col_id [Integer, String, Symbol] 0-based index of the column in the range of the auto-filter, or the letter
       #   of a column of the sheet.
-      # @param filter [Hash, Array, Elements::FilterColumn] Filter criteria with their +type:+, the values that are shown,
-      #   or a filter column of another sheet.
+      # @param filter [Hash, Array, Elements::FilterColumn] Filter criteria by the names of the attributes of a
+      #   {Elements::FilterColumn}, criteria with a +type:+, the values that are shown, or a filter column of another sheet.
       # @return [void]
       # @api public
       #: (Integer | String | Symbol col_id, (Hash[untyped, untyped] | Array[untyped] | Elements::FilterColumn | String | Numeric) filter) -> void

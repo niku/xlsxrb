@@ -867,13 +867,13 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
     def self.build_filter_spec(args)
       spec = case args[:kind]
              when :filters
-               { type: :filters, values: %w[Alpha Beta], blank: (args[:flag_a] ? true : nil) }.compact
+               { filters: %w[Alpha Beta], blank: (args[:flag_a] ? true : nil) }.compact
              when :custom_single
                { type: :custom, operator: :greater_than, value: "10" }
              when :custom_multi
-               { type: :custom, filters: [{ operator: :greater_than_or_equal, value: "5" }, { operator: :less_than, value: "50" }], and: args[:flag_a] }
+               { custom_filters: [{ operator: :greater_than_or_equal, value: "5" }, { operator: :less_than, value: "50" }], custom_filters_and: args[:flag_a] }
              when :dynamic
-               { type: :dynamic, dynamic_type: (args[:flag_a] ? :above_average : :today) }
+               { dynamic_filter: { type: (args[:flag_a] ? :above_average : :today) } }
              when :top10
                { type: :top10, top: args[:flag_a], percent: args[:flag_b], value: 5 }
              when :color_filter
@@ -885,6 +885,17 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
       spec[:hidden_button] = true if args[:hidden]
       spec[:show_button] = false unless args[:show_button]
       spec
+    end
+
+    # What the writer is given for a spec of build_filter_spec. +and+ is false unless it is given, so a criterion that
+    # gives false is the one that gives nothing.
+    def self.written_spec(spec)
+      rest = spec.except(:filters, :custom_filters, :custom_filters_and, :dynamic_filter)
+      if spec[:filters] then { type: :filters, values: spec[:filters], **rest }
+      elsif spec[:custom_filters] then { type: :custom, filters: spec[:custom_filters], and: spec[:custom_filters_and] || nil, **rest }.compact
+      elsif spec[:dynamic_filter] then { type: :dynamic, dynamic_type: spec[:dynamic_filter][:type], **rest }
+      else spec
+      end
     end
 
     def self.build_sort_spec(args)
@@ -1035,8 +1046,7 @@ class WorkbookFeaturesPbtTest < Test::Unit::TestCase
       act_fc = actual_ws.filter_columns.fetch(col_id)
       assert_equal(exp_fc[:hidden_button] == true, act_fc.hidden_button?, "[#{label}] filter_column[#{col_id}].hidden_button?")
       assert_equal(exp_fc[:show_button] != false, act_fc.show_button?, "[#{label}] filter_column[#{col_id}].show_button?")
-      # +and+ is false unless it is given, so a criterion that gives false is the one that gives nothing.
-      assert_equal(exp_fc.reject { |key, value| key == :and && value == false }, act_fc.to_spec, "[#{label}] filter_column[#{col_id}].to_spec")
+      assert_equal(TableFilterSortSut.written_spec(exp_fc), act_fc.to_spec, "[#{label}] filter_column[#{col_id}].to_spec")
     end
 
     if exp_sheet[:sort_state].nil?

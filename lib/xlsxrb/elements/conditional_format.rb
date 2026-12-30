@@ -24,7 +24,7 @@ module Xlsxrb
       # Number or formula as text, or nil for +:min+ and +:max+.
       attr_reader :value #: String?
 
-      # @param type [Symbol, String, nil] How the value is read; an OOXML name such as "num" becomes its Symbol.
+      # @param type [Symbol, String, nil] How the value is read, by the names that {#type} has.
       # @param value [String, Numeric, nil] Number or formula; kept as a String.
       # @param greater_than_or_equal [Boolean, nil] false for a threshold that its own value does not reach.
       # @raise [ArgumentError] If a value is not of its type.
@@ -149,7 +149,7 @@ module Xlsxrb
       # Thresholds, one for each icon, or nil when they were not given.
       attr_reader :thresholds #: Array[Elements::ConditionalFormatThreshold]?
 
-      # @param icon_style [Symbol, String, nil] Icons; an OOXML name such as "3Arrows" becomes its Symbol.
+      # @param icon_style [Symbol, String, nil] Icons, by the names that {#icon_style} has.
       # @param thresholds [Array<Elements::ConditionalFormatThreshold, Hash>, nil] Thresholds, one for each icon.
       # @param reverse [Boolean, nil] Whether the icons are in the reverse order.
       # @param percent [Boolean, nil] Whether the thresholds are percentages.

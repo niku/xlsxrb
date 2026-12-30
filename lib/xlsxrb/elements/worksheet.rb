@@ -296,7 +296,7 @@ module Xlsxrb
         freeze
         return if Deprecation.called_from_library?(through: "new")
 
-        DslHelpers.warn_idle_settings(@merged_cells, @freeze_pane)
+        DslHelpers.check_idle_settings(@merged_cells, @freeze_pane)
         DslHelpers.warn_bare_tables(@tables, tables)
       end
 
@@ -670,7 +670,7 @@ module Xlsxrb
         sheet = sheet.send(:with_linked_cells) if !changes.key?(:rows) && CELL_ATTRIBUTES.any? { |name| changes.key?(name) }
         if (changes.key?(:merged_cells) || changes.key?(:freeze_pane)) && !Deprecation.called_from_library?
           # What the sheet had is not given by the caller.
-          DslHelpers.warn_idle_settings(sheet.merged_cells - merged_cells, (sheet.freeze_pane unless sheet.freeze_pane == freeze_pane))
+          DslHelpers.check_idle_settings(sheet.merged_cells - merged_cells, (sheet.freeze_pane unless sheet.freeze_pane == freeze_pane))
         end
         DslHelpers.warn_bare_tables(sheet.tables, changes[:tables]) if changes.key?(:tables) && !Deprecation.called_from_library?
         DslHelpers.warn_given_values(sheet, given, self) if DslHelpers.rejected_values(sheet, given).any? && !Deprecation.called_from_library?

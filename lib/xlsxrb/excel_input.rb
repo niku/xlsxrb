@@ -72,9 +72,6 @@ module Xlsxrb
     NEAR_ITEMS = (1_048_828..1_048_829)
     private_constant :CHART_RANGES, :FONT_SIZES, :INDEXED, :LABEL_POSITIONS, :STACKED, :SURFACES, :SHOWN_BY_ITEM, :NEAR_ITEMS
 
-    # What most formulas with a mistake have and few without: an operator without a value on one
-    # of its sides, a "$" that no reference follows, a range of rows, or a word that starts with a digit.
-    DOUBTFUL = %r{[0-9]:[$]?[0-9]|(?<![\p{L}\p{N}_.\\$])[0-9][0-9.]*+[\p{L}_]|[-+*/^&:]\s*+(?:[),*/^&=<>:]|\z)|[=<>]\s*+(?:[),*/^&:]|\z)|<>[=<>]|=[=<>]|>[<>]|(?:\A|[(,])\s*+[*/^&=<>:]|\$(?![A-Za-z0-9])}
     # A String, a quoted sheet name, the brackets of a structured reference, a comparison,
     # white space, a word, or one other character.
     TOKEN = /"(?:[^"]|"")*+"|'(?:[^']|'')*+'|\[(?:[^\[\]']|'.|\[(?:[^\[\]']|'.)*+\])*+\]|<>|<=|>=|\s++|[\p{L}\p{N}_.\\?]++|./m
@@ -122,7 +119,7 @@ module Xlsxrb
     NOT_DATE = /E[+-]|[hms]\.0+/i
     DATE_LETTER = /[dmyhsgeb]/i
     private_constant :LITERAL, :NOT_A_CODE, :NOT_DATE, :DATE_LETTER
-    private_constant :DOUBTFUL, :TOKEN, :WORD, :APART, :BOOK_NUMBER, :CELL_ALONE, :STRAY_HASH, :ROWS, :NOT_A_NUMBER, :CLOSING, :NOT_CLOSED, :PREFIX, :BINARY
+    private_constant :TOKEN, :WORD, :APART, :BOOK_NUMBER, :CELL_ALONE, :STRAY_HASH, :ROWS, :NOT_A_NUMBER, :CLOSING, :NOT_CLOSED, :PREFIX, :BINARY
 
     # The numbers of the functions of a totals row in the formula that Excel gives them.
     TOTALS_FUNCTIONS = { "average" => 101, "countNums" => 102, "count" => 103, "max" => 104, "min" => 105, "stdDev" => 107, "sum" => 109, "var" => 110 }.freeze
@@ -230,11 +227,8 @@ module Xlsxrb
       # and column of the cell.
       #: (Elements::Formula formula, Hash[untyped, bool] shared, [Integer, Integer]? place) -> void
       def check_formula(formula, shared, place)
-        text = formula.expression
-        plain = plain_formula?(text)
-        problem = (plain ? long_problem(text) : formula_problem(text)) || (range_problem(formula, shared, place) if formula.type)
-        refuse("The formula #{shown(text)}", problem) if problem
-        warn_mistake("The formula #{shown(text)}", text) unless plain || problem
+        problem = formula_problem(formula.expression) || (range_problem(formula, shared, place) if formula.type)
+        refuse("The formula #{shown(formula.expression)}", problem) if problem
         result = formula.cached_value
         check_number(result) if result.is_a?(Integer) || result.is_a?(BigDecimal)
       end
@@ -245,7 +239,6 @@ module Xlsxrb
         Array(formulas).each do |formula|
           problem = formula_problem(formula, place)
           refuse("The formula #{shown(formula)} of #{what}", problem) if problem
-          warn_mistake("The formula #{shown(formula)} of #{what}", formula, place) unless problem
         end
       end
 
@@ -649,7 +642,7 @@ module Xlsxrb
       def check_filter_column(index, filter)
         what = "The filter of column #{index}"
         need = FILTER_NEEDS[filter[:type]]
-        refuse(what, "is of type #{filter[:type].inspect} and has no #{need}:") if need && filter[need].to_s.empty?
+        refuse(what, "is of type #{filter[:type].inspect} and has no #{need == :dynamic_type ? "dynamic_filter: { type: }" : "#{need}:"}") if need && filter[need].to_s.empty?
         refuse(what, "is of type :top10 and has value: #{filter[:value]}, which is not in #{TOP_ITEMS}") if filter[:type] == :top10 && filter[:value].is_a?(Numeric) && !TOP_ITEMS.cover?(filter[:value])
         refuse(what, icon_problem(filter[:icon_set], filter[:icon_id])) if filter[:type] == :icon_filter
         Array(filter[:date_group_items]).each { |item| check_date_group(what, item) }
@@ -791,16 +784,14 @@ module Xlsxrb
       #: (untyped text, ?Symbol place) -> String?
       def formula_problem(text, place = :cell)
         return unless text.is_a?(String)
+        return long_problem(text) if place == :cell && plain_formula?(text)
 
-        text = Ooxml::Utils.utf8_text(text)
-        return book_problem(text) if place == :cell && !doubtful?(text)
-
-        text = text.delete_prefix("=")
+        text = Ooxml::Utils.utf8_text(text).delete_prefix("=")
         return "is empty" if place == :name && text.strip.empty?
 
         written = Ooxml::FormulaNames.to_file(text)
         length_problem(:formula, written) || Scan.new(text, place).problem || book_problem(text) || number_problem(text) ||
-          ("has a \"#\" that follows neither a cell nor a name" if written.gsub(APART, "'").match?(STRAY_HASH)) ||
+          ("has a \"#\" that follows neither a cell nor a name" if written.gsub(APART, "'").match?(STRAY_HASH)) || Neighbors.new(text, place).problem ||
           ("names a cell without its sheet" if place == :name && text.gsub(APART, "'").match?(CELL_ALONE))
       end
 
@@ -1051,32 +1042,15 @@ module Xlsxrb
       end
 
       # Tells whether a formula of a cell is one in which nothing but its length has to be looked at.
-      #: (untyped text) -> bool
+      #: (String text) -> bool
       def plain_formula?(text)
-        text.is_a?(String) && text.bytesize <= LIMITS.fetch(:formula) && Ooxml::Utils.utf8_text(text).match?(PLAIN)
+        text.bytesize <= LIMITS.fetch(:formula) && Ooxml::Utils.utf8_text(text).match?(PLAIN)
       end
 
       # Returns what is wrong with the length that a formula has in the file, or nil.
       #: (String text) -> String?
       def long_problem(text)
         length_problem(:formula, Ooxml::FormulaNames.to_file(Ooxml::Utils.utf8_text(text).delete_prefix("="))) if text.bytesize > SHORT_FORMULA
-      end
-
-      # Warns about a formula with a mistake that 0.5.0 refuses.
-      #: (String what, untyped text, ?Symbol place) -> void
-      def warn_mistake(what, text, place = :cell)
-        return if !text.is_a?(String) || collecting?
-
-        text = Ooxml::Utils.utf8_text(text).delete_prefix("=")
-        problem = Scan.new(text, place).problem || number_problem(text) || Neighbors.new(text, place).problem
-        Deprecation.warn("#{what} #{problem}. Excel does not open a file with it, and version 0.5.0 will raise ArgumentError.", uplevel: nil) if problem
-      end
-
-      # Tells whether a formula has to be read to tell if it is one. This is called for each formula of a sheet.
-      #: (String text) -> bool
-      def doubtful?(text)
-        text.bytesize > SHORT_FORMULA || text.include?(";") || text.include?("#") || text.count("(") != text.count(")") ||
-          text.count('"').odd? || text.count("'").odd? || text.count("[{") != text.count("]}") || text.match?(DOUBTFUL)
       end
     end
 

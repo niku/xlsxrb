@@ -409,7 +409,7 @@ class ElementsTest < Test::Unit::TestCase
     code: %w[#REF!], type: %i[string date above_average percent], layout: [{ x: 0.5 }], color_scale: [{ thresholds: [{ type: :min }, { type: :max }], colors: %w[FF0000 00FF00] }], thresholds: [[{ type: :min }, { type: :max }]], colors: [%w[FF0000 00FF00]],
     up_bars: [{}], down_bars: [{}], label: [{}], reflection: [{}], header_footer: [{ odd_header: "a" }], page_setup: [{ orientation: :landscape }], records: [[[1]]], effects: [{ glow: { color: "FF0000", radius: 1 } }],
     styles: [{ fonts: [] }], defined_names: [[{ name: "a", value: "1" }]], workbook_properties: [{ code_name: "a" }], workbook_view: [{ show_sheet_tabs: false }], calculation_properties: [{ full_calculation_on_load: true }],
-    core_properties: [{ title: "a" }], app_properties: [{ company: "a" }], workbook_protection: [{ lock_structure: true }], sparklines: [[{ location_ref: "A1", data_ref: "A2:A3" }]], category_ref_type: %i[num],
+    core_properties: [{ title: "a" }], app_properties: [{ company: "a" }], workbook_protection: [{ lock_structure: true }], sparklines: [[{ location_ref: "A1", data_ref: "A2:A3" }]], category_ref_type: %i[number],
     stops: [[{ position: 0, color: "FF0000" }]], custom_dash: [[{ dash: 1, space: 1 }]], recent: [[{ rgb: "FF0000" }]], elements: [[{ type: :blank_row }]], transforms: [[{ type: :tint, value: 1 }]], spacing: [{ before: 1 }], tab_stops: [[{ position: 1 }]], runs: [[{ text: "a" }]], paragraph: [{ level: 1 }], paragraphs: [[{ text: "a" }]],
     text_body: [{ wrap: :none }], adjust_values: [[{ name: "a", formula: "val 1" }]], custom_filters: [[{ operator: :equal, value: "1" }]], color_filter: [{ differential_format_id: 1 }], icon_filter: [{ icon_set: :three_arrows }],
     date_group_items: [[{ year: 2024, date_time_grouping: :year }]], icon_style: %i[three_arrows], icon_set: %i[three_arrows], operator: %i[equal], date_time_grouping: %i[year], legend: [{ position: :left }],
@@ -2593,6 +2593,7 @@ class ElementsTest < Test::Unit::TestCase
   # Returns an object as the reader makes one of what a file holds, without the checks of what a caller gives.
   def loaded_object(klass, **attributes)
     return klass.holding(attributes) if klass.include?(Xlsxrb::Elements::ChartRecord)
+    return klass.from_spec(attributes.fetch(:column_id, 0), attributes) if klass == Xlsxrb::Elements::FilterColumn
 
     make = klass.method(:new)
     make = make.super_method while [Xlsxrb::Elements::OptionKeywords, Xlsxrb::Elements::PartKeywords::New].include?(make.owner)
@@ -2978,7 +2979,7 @@ class ElementsTest < Test::Unit::TestCase
       { auto_filter: "zz", filter_columns: { 1 => ["a"] } } => ['Invalid auto_filter range: "zz"'], { auto_filter: "A1:B2" } => [], { filter_columns: {} } => [],
       { freeze_pane: { row: -1, column: "B" } } => [size.call("freeze_pane row", -1), size.call("freeze_pane column", '"B"')],
       { split_pane: { x_split: "1", y_split: -2 } } => [size.call("split_pane y_split", -2.0), size.call("split_pane x_split", '"1"')],
-      { freeze_pane: { row: 0, column: 0 } } => [], { split_pane: { x_split: 5 } } => [],
+      { freeze_pane: { row: 0, column: 1 } } => [], { split_pane: { x_split: 5 } } => [],
       { tables: [{ name: "T", columns: %w[a] }] } => ['table "T" has no ref'], { tables: [{ name: "T", ref: "A1:B2" }] } => ['table "T" has no columns'],
       { tables: [{ name: "T", ref: "A1:B2", columns: %w[a] }] } => ['table columns count (1) does not match range "A1:B2" width (2)'],
       { comments: [{ text: "x" }] } => ["a comment has no ref"], { images: [{ filename: "a.png" }] } => ["an image has no data"],
@@ -3159,7 +3160,8 @@ class ElementsTest < Test::Unit::TestCase
     fc_explicit_false = Xlsxrb::Elements::FilterColumn.new(column_id: 0, hidden_button: false)
     assert_false(fc_explicit_false.hidden_button?)
 
-    fc_all = Xlsxrb::Elements::FilterColumn.new(
+    fc_all = loaded_object(
+      Xlsxrb::Elements::FilterColumn,
       column_id: 1,
       filters: ["A"],
       custom_filters: [{ operator: "greaterThan", value: 10 }],
@@ -6338,9 +6340,9 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([false, true, false], [top.new, top.new(percent: true), top.new(percent: false)].map(&:percent?))
     assert_equal([true, true, false], [color.new, color.new(cell_color: true), color.new(cell_color: false)].map(&:cell_color?))
     assert_equal(["false", "1.5", "x", nil], [false, 1.5, "x", nil].map { |value| condition.new(value: value).value })
-    assert_equal(:greater_than, condition.new(operator: "greaterThan").operator)
-    assert_equal(%i[above_average three_arrows month], [elements::DynamicFilter.new(type: "aboveAverage").type, elements::IconFilter.new(icon_set: "3Arrows").icon_set, elements::DateGroupItem.new(date_time_grouping: "month").date_time_grouping])
-    column = elements::FilterColumn.new(filters: [1, true, "x"], show_button: nil, hidden_button: nil, dynamic_filter: { dynamic_type: :today, value: 1 })
+    assert_equal(%i[greater_than above_average three_arrows month], [loaded_object(condition, operator: "greaterThan").operator, loaded_object(elements::DynamicFilter, type: "aboveAverage").type,
+                                                                     loaded_object(elements::IconFilter, icon_set: "3Arrows").icon_set, loaded_object(elements::DateGroupItem, date_time_grouping: "month").date_time_grouping])
+    column = loaded_object(elements::FilterColumn, filters: [1, true, "x"], show_button: nil, hidden_button: nil, dynamic_filter: { dynamic_type: :today, value: 1 })
     assert_equal([%w[1 true x], true, false, elements::DynamicFilter.new(type: :today, value: 1)], [column.filters, column.show_button?, column.hidden_button?, column.dynamic_filter])
     # A name that the schema does not have is kept when a file gives it.
     unknown = loaded_object(condition, operator: "near", value: "1")
@@ -6350,6 +6352,7 @@ class ElementsTest < Test::Unit::TestCase
 
     {
       -> { condition.new(operator: :near) } => /\AElements::CustomFilter operator: takes one of .*, got :near\z/,
+      -> { condition.new(operator: "greaterThan") } => 'Elements::CustomFilter operator: takes :greater_than, got "greaterThan"',
       -> { condition.new(val: 1) } => "unknown keyword: :val for Xlsxrb::Elements::CustomFilter; use :value",
       -> { top.new(top: 1) } => "Elements::Top10Filter top: takes true or false, got 1",
       -> { top.new.with(value: "5") } => 'Elements::Top10Filter value: takes a finite number, got "5"',
@@ -11368,12 +11371,6 @@ class ElementsTest < Test::Unit::TestCase
     listed = types::Styles.new(number_formats: [{ "number_format_id" => 164, "format_code" => "0.0" }, { number_format_id: 165, format_code: "0.00" }]).number_formats
     assert_equal([{ 164 => "0.0", 165 => "0.00" }, true], [listed, listed.frozen?])
     assert_equal({ 164 => "0.0" }, types::Styles.new(number_formats: { 164 => "0.0" }).number_formats)
-  end
-
-  test "Styles#number_formats reads nil for the id or the code that a listed format lacks" do
-    omit "Lists formats without an id or a code, which the signature of number_formats forbids" if defined?(RBS::Test)
-
-    assert_equal({ 166 => nil, nil => "0%" }, Xlsxrb::Elements::Styles.new(number_formats: [{ number_format_id: 166 }, { format_code: "0%" }]).number_formats)
   end
 
   test "Fill holds its colors as foreground_color and background_color" do

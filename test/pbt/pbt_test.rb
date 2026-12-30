@@ -2801,8 +2801,8 @@ class PbtTest < Test::Unit::TestCase
     def add_filter_and_sort(auto_filter:, filter_col:, filter_val:, sort_ref:, cond_ref:)
       @b_sheet.auto_filter = auto_filter
       @s_proxy.auto_filter = auto_filter
-      @b_sheet.filter_column(filter_col, { type: :filters, values: [filter_val] })
-      @s_proxy.filter_column(filter_col, { type: :filters, values: [filter_val] })
+      @b_sheet.filter_column(filter_col, { filters: [filter_val] })
+      @s_proxy.filter_column(filter_col, { filters: [filter_val] })
       @b_sheet.sort_state(sort_ref, [{ ref: cond_ref, descending: true }])
       @s_proxy.sort_state(sort_ref, [{ ref: cond_ref, descending: true }])
       @ops << [:add_filter_and_sort, auto_filter, filter_col, filter_val, sort_ref, cond_ref]
@@ -2868,8 +2868,8 @@ class PbtTest < Test::Unit::TestCase
           when :add_filter_and_sort
             b_sh.auto_filter = op[1]
             s_pr.auto_filter = op[1]
-            b_sh.filter_column(op[2], { type: :filters, values: [op[3]] })
-            s_pr.filter_column(op[2], { type: :filters, values: [op[3]] })
+            b_sh.filter_column(op[2], { filters: [op[3]] })
+            s_pr.filter_column(op[2], { filters: [op[3]] })
             b_sh.sort_state(op[4], [{ ref: op[5], descending: true }])
             s_pr.sort_state(op[4], [{ ref: op[5], descending: true }])
           when :add_comment

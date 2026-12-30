@@ -299,7 +299,7 @@ module Xlsxrb
 
     # A condition has the Symbols when it is made, so the words are looked for in what it is made from.
     # : (untyped conditions) -> void
-    def self.warn_sort_words: (untyped conditions) -> void
+    def self.check_sort_words: (untyped conditions) -> void
 
     FILTER_VALUES: untyped
 
@@ -326,16 +326,17 @@ module Xlsxrb
     # : (untyped filter) -> Hash[Symbol, untyped]
     def self.filter_criteria: (untyped filter) -> Hash[Symbol, untyped]
 
-    # The attributes of a filter column that a file holds one kind of, in the order in which they are written.
+    # The attributes of a filter column that a file holds one kind of.
     FILTER_KINDS: untyped
 
-    # Warns about the criteria of a second kind, which are not written.
+    # Checks that a filter column has criteria of one kind.
     #
     # @param filter [Object] What a caller gives for a column. Only a Hash of attributes and a value object have kinds.
     # @param context [String] What takes them, for the message.
+    # @raise [ArgumentError] If it has more.
     # @api private
     # : (untyped filter, ?String context) -> void
-    def self.warn_filter_kinds: (untyped filter, ?String context) -> void
+    def self.check_filter_kinds: (untyped filter, ?String context) -> void
 
     # Returns the criteria of a filter column of one type, or the attributes of a {Elements::FilterColumn}
     # as a Hash without a type.
@@ -355,18 +356,20 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] spec) -> Hash[Symbol, untyped]
     def self.typed_filter: (Hash[Symbol, untyped] spec) -> Hash[Symbol, untyped]
 
-    # The keys that the criteria of a type have by a name of their own, and the attributes that hold the same.
+    # The keys that the criteria of a type had by a name of their own before 0.5.0, and the attributes that hold the same.
     FILTER_TYPE_KEYS: untyped
 
     # The attributes of a {Elements::FilterColumn} whose parts have a value of an enumeration.
     FILTER_WORDS: untyped
 
     # : (Hash[Symbol, untyped] spec) -> void
-    def self.warn_filter_words: (Hash[Symbol, untyped] spec) -> void
+    def self.check_filter_words: (Hash[Symbol, untyped] spec) -> void
 
-    # Warns about a value that is the word which a file has for a value of an enumeration, or its text.
+    # Raises for a value that is the word which a file has for a value of an enumeration, or its text.
+    #
+    # @raise [ArgumentError]
     # : (String context, Symbol key, Symbol category, untyped value) -> void
-    def self.warn_file_word: (String context, Symbol key, Symbol category, untyped value) -> void
+    def self.reject_file_word: (String context, Symbol key, Symbol category, untyped value) -> void
 
     # Returns the criteria as a worksheet holds them, with the lists as Arrays.
     #
@@ -377,8 +380,8 @@ module Xlsxrb
     # Returns the values that a filter shows as an Array.
     #
     # @raise [ArgumentError] If one of them is neither a text, a number, nor true or false.
-    # : (untyped values, String context) -> Array[untyped]
-    def self.filter_values: (untyped values, String context) -> Array[untyped]
+    # : (untyped values) -> Array[untyped]
+    def self.filter_values: (untyped values) -> Array[untyped]
 
     # Returns the Hashes that a filter holds a list of with Symbol keys.
     #
@@ -980,14 +983,15 @@ module Xlsxrb
     # : (String | Symbol range, ?strict_excel_mode: bool) -> String
     def self.normalize_merge_range: (String | Symbol range, ?strict_excel_mode: bool) -> String
 
-    # Warns about the merged ranges and the frozen pane that a caller gives to a value object of a worksheet and that
+    # Rejects the merged ranges and the frozen pane that a caller gives to a value object of a worksheet and that
     # do nothing, as +merge+ and +freeze_pane+ do. Those of a file are held as they are.
     #
     # @param merged_cells [Array<String>]
     # @param freeze_pane [Elements::FreezePane, nil]
+    # @raise [ArgumentError] If one of them does nothing.
     # @api private
     # : (Array[untyped] merged_cells, untyped freeze_pane) -> void
-    def self.warn_idle_settings: (Array[untyped] merged_cells, untyped freeze_pane) -> void
+    def self.check_idle_settings: (Array[untyped] merged_cells, untyped freeze_pane) -> void
 
     LEGACY_PASSWORD_HASH_PATTERN: ::Regexp
 
@@ -2849,10 +2853,12 @@ module Xlsxrb
     # : (Symbol? type, Hash[Symbol, untyped] options, sheet: String?, strict: bool) ?{ (ChartBuilder) -> void } -> Elements::Chart
     def self.chart_entry: (Symbol? type, Hash[Symbol, untyped] options, sheet: String?, strict: bool) ?{ (ChartBuilder) -> void } -> Elements::Chart
 
-    # Warns about a type of a chart that is given besides another one. The +to_h+ of a chart with vertical bars has
+    # Rejects a type of a chart that is given besides another one. The +to_h+ of a chart with vertical bars has
     # the type +:bar+ and a direction.
+    #
+    # @raise [ArgumentError] If the two differ.
     # : (Symbol type, Hash[Symbol, untyped] options) -> void
-    def self.warn_second_chart_type: (Symbol type, Hash[Symbol, untyped] options) -> void
+    def self.check_second_chart_type: (Symbol type, Hash[Symbol, untyped] options) -> void
 
     # Returns the values and the parts that the keywords of a part of a chart give, by the attribute that
     # holds each: a part as the value object of its kind, an enumeration value as its Symbol, and a
@@ -2896,9 +2902,6 @@ module Xlsxrb
     # @api private
     # : (String name) -> String?
     def self.removed_flat_keyword: (String name) -> String?
-
-    # What +category_ref_type:+ takes for categories that are numbers: its value, and the one that it had before.
-    CHART_NUMBERS: untyped
 
     # Returns a value of a part of a chart, which is no part itself, as the part holds it.
     #
@@ -3662,6 +3665,12 @@ module Xlsxrb
     # @api private
     # : (Hash[Symbol, untyped] opts) -> Symbol?
     def self.infer_conditional_format_type: (Hash[Symbol, untyped] opts) -> Symbol?
+
+    # Returns a Hash that is given for a part with Symbol keys, and any other value as it is.
+    #
+    # @api private
+    # : (untyped part) -> untyped
+    def self.part_keys: (untyped part) -> untyped
 
     # Returns a value object that is given for a part as the Hash of its attributes, and any other value as it is.
     #

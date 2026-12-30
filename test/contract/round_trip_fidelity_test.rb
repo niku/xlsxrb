@@ -308,14 +308,14 @@ class RoundTripFidelityTest < Test::Unit::TestCase
   end
 
   def test_filter_calendar_type_and_date_group_items_survive_build_load_and_write
-    date_group_items = [{ date_time_grouping: "month", year: 2024, month: 3 }, { date_time_grouping: "second", year: 2024, month: 3, day: 9, hour: 8, minute: 7, second: 6 }]
+    date_group_items = [{ date_time_grouping: :month, year: 2024, month: 3 }, { date_time_grouping: :second, year: 2024, month: 3, day: 9, hour: 8, minute: 7, second: 6 }]
     definition = lambda do |w|
       w.sheet("S") do |s|
         s.row(%w[a b c])
         s.auto_filter = "A1:C2"
-        s.filter_column(0, { type: :filters, values: ["x"], calendar_type: "gregorian", date_group_items: date_group_items })
-        s.filter_column(1, { type: :filters, date_group_items: [{ date_time_grouping: "year", year: 2023 }] })
-        s.filter_column(2, { type: :filters, values: ["y"], calendar_type: "japan" })
+        s.filter_column(0, { filters: ["x"], calendar_type: :gregorian, date_group_items: date_group_items })
+        s.filter_column(1, { type: :filters, date_group_items: [{ date_time_grouping: :year, year: 2023 }] })
+        s.filter_column(2, { filters: ["y"], calendar_type: :japan })
       end
     end
     expected = [
@@ -593,18 +593,18 @@ class RoundTripFidelityTest < Test::Unit::TestCase
 
   def test_filter_enums_given_as_symbols_are_written_as_schema_values_in_build_and_stream
     {
-      { type: :dynamic, dynamic_type: :above_average } => '<dynamicFilter type="aboveAverage"/>',
-      { type: :dynamic, dynamic_type: :year_to_date } => '<dynamicFilter type="yearToDate"/>',
-      { type: :dynamic, dynamic_type: :q1 } => '<dynamicFilter type="Q1"/>',
-      { type: :dynamic, dynamic_type: :m12 } => '<dynamicFilter type="M12"/>',
-      { type: :dynamic, dynamic_type: "lastWeek" } => '<dynamicFilter type="lastWeek"/>',
+      { dynamic_filter: { type: :above_average } } => '<dynamicFilter type="aboveAverage"/>',
+      { dynamic_filter: { type: :year_to_date } } => '<dynamicFilter type="yearToDate"/>',
+      { dynamic_filter: { type: :q1 } } => '<dynamicFilter type="Q1"/>',
+      { dynamic_filter: { type: :m12 } } => '<dynamicFilter type="M12"/>',
+      { dynamic_filter: { type: :last_week } } => '<dynamicFilter type="lastWeek"/>',
       { type: :custom, operator: :greater_than, value: 1 } => '<customFilters><customFilter operator="greaterThan" val="1"/></customFilters>',
-      { type: :custom, operator: "lessThan", value: 1 } => '<customFilters><customFilter operator="lessThan" val="1"/></customFilters>',
-      { type: :custom, and: true, filters: [{ operator: :greater_than_or_equal, value: 1 }, { operator: :not_equal, value: 5 }] } =>
+      { type: :custom, operator: :less_than, value: 1 } => '<customFilters><customFilter operator="lessThan" val="1"/></customFilters>',
+      { custom_filters_and: true, custom_filters: [{ operator: :greater_than_or_equal, value: 1 }, { operator: :not_equal, value: 5 }] } =>
         '<customFilters and="1"><customFilter operator="greaterThanOrEqual" val="1"/><customFilter operator="notEqual" val="5"/></customFilters>',
       { type: :filters, calendar_type: :gregorian_us, date_group_items: [{ date_time_grouping: :month, year: 2024, month: 3 }] } =>
         '<filters calendarType="gregorianUs"><dateGroupItem dateTimeGrouping="month" year="2024" month="3"/></filters>',
-      { type: :filters, values: ["a"], calendar_type: :gregorian_xlit_english } => '<filters calendarType="gregorianXlitEnglish"><filter val="a"/></filters>'
+      { filters: ["a"], calendar_type: :gregorian_xlit_english } => '<filters calendarType="gregorianXlitEnglish"><filter val="a"/></filters>'
     }.each do |filter, expected|
       definition = lambda do |w|
         w.sheet("S") do |s|
@@ -1060,7 +1060,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
         s.row(%w[a b c])
         s.auto_filter = "A1:C2"
         s.filter_column(1, shorthand)
-        s.filter_column("C", { type: :filters, values: ["z"] })
+        s.filter_column("C", { filters: ["z"] })
       end
     end
     expected_columns = ["<filterColumn colId=\"1\">#{expected}</filterColumn>", '<filterColumn colId="2"><filters><filter val="z"/></filters></filterColumn>']

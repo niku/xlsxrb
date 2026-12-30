@@ -34,6 +34,11 @@ class ExcelInputTest < Test::Unit::TestCase
       "SUM(1,2" => 'has a "(" that is not closed',
       "1)" => 'has a ")" that nothing opens',
       "SUM({1,2)" => 'has a ")" that nothing opens',
+      ")SUM(" => 'has a ")" that nothing opens',
+      "(A1))+((B1)" => 'has a ")" that nothing opens',
+      "SUM(({A1)})" => 'has a ")" that nothing opens',
+      "}1,2{" => 'has a "}" that nothing opens',
+      "]A1[" => 'has a "]" that nothing opens',
       '"a' => "has a text that is not closed",
       "'S!A1" => "has a sheet name that is not closed",
       "T[a" => "has a bracket that is not closed",
@@ -66,12 +71,12 @@ class ExcelInputTest < Test::Unit::TestCase
     [
       "SUM(A1:B10)", "=1+1", "SUM({1;2})", 'LEN("a;b")', "A2 A3", "foo bar", "IF(TRUE,,2)", "1++2", "5%", "$1:1048576", "17:30", "1E5+1.5e-3+1E+5", "A1+1.", "'9:00'!A1", '"9:00 10kg"', "T[9:00]", "'9:00'!A1+'10:00'!A1", "x1y", "ATAN2(1,2)", '"a""b"', "#REF!+1", '"("', "'S'!A2",
       "1+\n1", "@A2", "SUM(1,)", "SUM('a;b'!A1)", "NOW()", "A2>-1", "2*-1", "A1>=10", "SUM($2:$3)", "SUM(A:A)", "T[[#This Row],[a]]", "",
-      "SUM(A1#)", "OFFSET(A1,0,0)#", "S!#REF!", "{1,#N/A}", "A1 #REF!", '"1#"', "T[#All]", "T[@a]",
+      "SUM(A1#)", "OFFSET(A1,0,0)#", "S!#REF!", "{1,#N/A}", "A1 #REF!", '"1#"', "T[#All]", "T[@a]", 'IF(A1>1,")(",2)', "'a)('!A1", "(1+T[[a],[b]])*SUM({1,2})",
       %("#{"a" * 256}"), %("#{'""' * 200}"), "1#{"+1" * 4095}", (["CONCAT(\"a\")"] * 455).join("&")
     ].each { |formula| assert_nil(Xlsxrb::ExcelInput.formula_problem(formula), formula[0, 40]) }
     assert_nil(Xlsxrb::ExcelInput.formula_problem(nil))
     # What stands on the two sides of a text is not one word.
-    assert_nil(Xlsxrb::ExcelInput.formula_problem('10"a"x&"9:00"'))
+    assert_equal('has no operator before "\\"a\\""', Xlsxrb::ExcelInput.formula_problem('10"a"x&"9:00"'))
   end
 
   NEIGHBORS = {
@@ -117,7 +122,7 @@ class ExcelInputTest < Test::Unit::TestCase
   test "plain_formula? knows a formula in which nothing has to be looked for" do
     ["A1", "=A1+B1", "SUM(A1:J1)", 'IF(AND($A1>1,B$2<>"a b"),SUM(C1:C9)*2,"x")', "'My Sheet'!$A$1*VLOOKUP(A1,Data!$A:$C,3,FALSE)", "-(1.5E-3+.5)^2%", "SUM(T[[#This Row],[Price]],T[a])", "IF(A1,,)", "NOW()",
      'MATCH(A1,{1,-2.5,"a"},0)', "@A1+SUM(-@B1:B9)", "合計+1", "1#{"+1" * 4095}", "SUM(A1)".encode("UTF-16LE")].each { |formula| assert_equal([formula, true], [formula, Xlsxrb::ExcelInput.__send__(:plain_formula?, formula)]) }
-    ["", "A1 B1", "1..2", "9:00", "10kg", "{A1}", "{1,2;3}", "{1}(1)", "A1@B1", "@", "[1]S!A1", "A1#", "SUM(1;2)", "SUM(1", ")SUM(", "A$", "S!", "1+", "1#{"+1" * 4096}", nil, 1].each do |formula|
+    ["", "A1 B1", "1..2", "9:00", "10kg", "{A1}", "{1,2;3}", "{1}(1)", "A1@B1", "@", "[1]S!A1", "A1#", "SUM(1;2)", "SUM(1", ")SUM(", "A$", "S!", "1+", "1#{"+1" * 4096}"].each do |formula|
       assert_equal([formula, false], [formula, Xlsxrb::ExcelInput.__send__(:plain_formula?, formula)])
     end
     # What it lets pass has no mistake that the other checks find.
@@ -214,6 +219,7 @@ class ExcelInputTest < Test::Unit::TestCase
   test "a build and a stream raise for a formula that Excel does not read" do
     formula = Xlsxrb.method(:formula)
     assert_refused('The formula "SUM(1;2)" has a semicolon, where a file has a comma between arguments') { |s, _w| s.row([formula.call("SUM(1;2)")]) }
+    assert_refused('The formula "A1)+(B1" has a ")" that nothing opens') { |s, _w| s.row([formula.call("A1)+(B1")]) }
     assert_refused('The formula "1+" ends with "+"') { |s, _w| s.row([formula.call("1+")], cell_styles: [{ bold: true }]) }
     assert_refused('The formula "SUM(1)" is an array formula without ref:') { |s, _w| s.row([formula.call("SUM(1)", type: :array)]) }
     assert_refused { |s, _w| s.row([formula.call("SUM(1)", type: :array, ref: "A1"), formula.call("SUM(1)")]) }
@@ -940,7 +946,7 @@ class ExcelInputPartsTest < Test::Unit::TestCase
     {
       { type: :values, values: %w[a] } => [], { type: :top10, value: 1 } => [], { type: :top10, value: 500 } => [], { type: :dynamic, dynamic_type: :today } => [], { type: :icon_filter, icon_set: :five_arrows, icon_id: 4 } => [], { type: :icon_filter, icon_set: :three_arrows, icon_id: nil } => [],
       { type: :top10, value: 0 } => ["#{column}is of type :top10 and has value: 0, which is not in 1..500"], { type: :top10, value: 500.5 } => ["#{column}is of type :top10 and has value: 500.5, which is not in 1..500"], { type: :top10, value: "x" } => [], { value: 501 } => [],
-      { type: :top10 } => ["#{column}is of type :top10 and has no value:"], { type: :dynamic } => ["#{column}is of type :dynamic and has no dynamic_type:"], { type: :color } => [], { type: :top10, value: "" } => ["#{column}is of type :top10 and has no value:"],
+      { type: :top10 } => ["#{column}is of type :top10 and has no value:"], { type: :dynamic } => ["#{column}is of type :dynamic and has no dynamic_filter: { type: }"], { type: :color } => [], { type: :top10, value: "" } => ["#{column}is of type :top10 and has no value:"],
       { type: :icon_filter, icon_set: :five_arrows, icon_id: 5 } => ["#{column}has icon_id: 5, but its icons are 0 to 4"], { type: :icon_filter, icon_id: 3 } => ["#{column}is of type :icon_filter and has no icon_set:", "#{column}has icon_id: 3, but its icons are 0 to 2"], { type: :values, icon_id: 9 } => [],
       { date_group_items: [item, { **item, month: 13 }] } => ["#{column}has a date group with month: 13, which is not in 1..12"], { date_group_items: [{ **item, day: 0 }] } => ["#{column}has a date group with day: 0, which is not in 1..31"],
       { date_group_items: [{ year: 2026 }] } => ["#{column}has a date group without date_time_grouping:"], { date_group_items: [{ date_time_grouping: :year }] } => ["#{column}has a date group without year:"], { date_group_items: [{ **item, month: "13" }] } => []

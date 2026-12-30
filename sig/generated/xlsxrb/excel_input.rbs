@@ -60,10 +60,6 @@ module Xlsxrb
 
     NEAR_ITEMS: untyped
 
-    # What most formulas with a mistake have and few without: an operator without a value on one
-    # of its sides, a "$" that no reference follows, a range of rows, or a word that starts with a digit.
-    DOUBTFUL: ::Regexp
-
     # A String, a quoted sheet name, the brackets of a structured reference, a comparison,
     # white space, a word, or one other character.
     TOKEN: ::Regexp
@@ -463,20 +459,12 @@ module Xlsxrb
     private def self.shown: (untyped text) -> String
 
     # Tells whether a formula of a cell is one in which nothing but its length has to be looked at.
-    # : (untyped text) -> bool
-    private def self.plain_formula?: (untyped text) -> bool
+    # : (String text) -> bool
+    private def self.plain_formula?: (String text) -> bool
 
     # Returns what is wrong with the length that a formula has in the file, or nil.
     # : (String text) -> String?
     private def self.long_problem: (String text) -> String?
-
-    # Warns about a formula with a mistake that 0.5.0 refuses.
-    # : (String what, untyped text, ?Symbol place) -> void
-    private def self.warn_mistake: (String what, untyped text, ?Symbol place) -> void
-
-    # Tells whether a formula has to be read to tell if it is one. This is called for each formula of a sheet.
-    # : (String text) -> bool
-    private def self.doubtful?: (String text) -> bool
 
     # Reads a formula once, from left to right.
     class Scan

@@ -12,7 +12,6 @@ class DslHelpersTest < Test::Unit::TestCase
 
   test "normalize_merge_range with string range" do
     assert_equal("A1:C3", Xlsxrb::DslHelpers.normalize_merge_range("A1:C3"))
-    assert_equal("A1", Xlsxrb::DslHelpers.normalize_merge_range("A1"))
     ["$a$1:$c$3", :"A1:C3"].each { |range| assert_equal("A1:C3", Xlsxrb::DslHelpers.normalize_merge_range(range, strict_excel_mode: false)) }
 
     # Invalid range in strict mode
@@ -174,7 +173,7 @@ class DslHelpersTest < Test::Unit::TestCase
         columns: [
           :id,
           hash_subclass[{ name: :total, formula: :"[@a]*2", totals_row_formula: :"SUM([total])" }],
-          { name: "x", calculated_column_formula: "[@b]", formula: "[@ignored]" },
+          { name: "x", calculated_column_formula: "[@b]", formula: "[@b]" },
           { totals_row_function: :sum }
         ],
         name: :Sales,
@@ -1543,7 +1542,8 @@ class DslHelpersTest < Test::Unit::TestCase
       column.call(given)
     )
     assert_equal({ "name" => nil, formula: :"1+1", totals_row_formula: :"SUM(1)" }, given)
-    assert_equal([{ calculated_column_formula: "A" }], column.call({ calculated_column_formula: :A, formula: "B" }))
+    assert_equal([{ calculated_column_formula: "A" }], column.call({ calculated_column_formula: "A", formula: "A" }))
+    assert_equal("a table column is given calculated_column_formula: :A and formula: \"B\", which name the same", rejection { column.call({ calculated_column_formula: :A, formula: "B" }) })
     assert_equal([{ calculated_column_formula: "B" }], column.call({ calculated_column_formula: nil, formula: :B }))
     assert_equal([{ calculated_column_formula: "B" }], column.call({ formula: "B" }))
     assert_equal([{ calculated_column_formula: "FALSE" }], column.call({ formula: false }))
@@ -1624,7 +1624,7 @@ class DslHelpersTest < Test::Unit::TestCase
   test "sort_state_options gives the options as a file holds them" do
     helpers = Xlsxrb::DslHelpers
     given = { ref: "A1:B9", column_sort: false, case_sensitive: nil, sort_method: :stroke,
-              conditions: [{ ref: "A1:A9", descending: false }, { ref: "B1:B9", descending: true, icon_set: "3Arrows" }, { ref: "A1:A9", descending: nil }] }
+              conditions: [{ ref: "A1:A9", descending: false }, { ref: "B1:B9", descending: true, icon_set: :three_arrows }, { ref: "A1:A9", descending: nil }] }
     copy = Marshal.load(Marshal.dump(given))
     assert_equal({ ref: "A1:B9", sort_method: :stroke, conditions: [{ ref: "A1:A9" }, { ref: "B1:B9", descending: true, icon_set: :three_arrows }, { ref: "A1:A9" }] },
                  helpers.sort_state_options(given))
@@ -1835,9 +1835,10 @@ class DslHelpersTest < Test::Unit::TestCase
     ["A1:B2:C3", "B2:A1", "XFE1", "ABCD1", "A1:ABCD1", "-A1", "1A", "A1\n", "$A$", "A1:", ""].each do |range|
       assert_raise(ArgumentError.new("Invalid merge range format: '#{range}'. Expected format like 'A1:B2'.")) { helpers.normalize_merge_range(range) }
     end
-    { "a1:b2" => "A1:B2", "A1:XFD1048576" => "A1:XFD1048576", "ab12" => "AB12", "$A$1" => "A1" }.each do |range, held|
+    { "a1:b2" => "A1:B2", "A1:XFD1048576" => "A1:XFD1048576", "ab12:ab13" => "AB12:AB13" }.each do |range, held|
       assert_equal(held, helpers.normalize_merge_range(range))
     end
+    ["$A$1", "ab12:AB12"].each { |range| assert_raise(ArgumentError.new("merge(#{range.inspect}) merges a cell with no other")) { helpers.normalize_merge_range(range) } }
   end
 
   test "table and defined names must be words that are not cell references" do
@@ -3607,14 +3608,14 @@ class DslHelpersPaneAttributesTest < Test::Unit::TestCase
     assert_equal("split_pane= takes a Hash or an instance of Xlsxrb::Elements::SplitPane (got [])", error.message)
   end
 
-  test "freeze_pane_attributes raises for a negative row" do
+  test "freeze_pane_attributes raises for a negative row and for a pane that freezes nothing" do
     assert_equal("row: -1 of a freeze_pane freezes no row", rejection { Xlsxrb::DslHelpers.freeze_pane_attributes(row: -1) })
-    [{ row: 0 }, { row: 1 }, { column: 1 }].each { |given| assert_nil(rejection { Xlsxrb::DslHelpers.freeze_pane_attributes(**given) }) }
+    [{}, { row: 0 }, { column: 0 }, { row: 0, column: "A" }].each { |given| assert_equal("freeze_pane without a row: or a column: above 0 freezes nothing", rejection { Xlsxrb::DslHelpers.freeze_pane_attributes(**given) }) }
+    [{ row: 1 }, { column: 1 }].each { |given| assert_nil(rejection { Xlsxrb::DslHelpers.freeze_pane_attributes(**given) }) }
   end
 
   test "freeze_pane_attributes derives the first visible cell and the active pane" do
     {
-      {} => [0, 0, "A1", :bottom_left],
       { row: 1 } => [1, 0, "A2", :bottom_left],
       { column: 2 } => [0, 2, "C1", :top_right],
       { row: 1, column: "B" } => [1, 1, "B2", :bottom_right],
@@ -5947,7 +5948,7 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     {
       %i[value_axis number_format] => { "0" => { format_code: "0" }, { format_code: "0", source_linked: false } => { format_code: "0", source_linked: false }, { format_code: "0", source_linked: nil } => { format_code: "0" }, "\u0001" => control },
       %i[category_axis label_rotation] => { 45 => 45.0 }, %i[value_axis min] => { 1 => 1.0 }, %i[chart from_column_offset] => { 2 => 2.0 }, %i[title_font size] => { 12 => 12.0 }, %i[category_axis type] => { date: :date }, %i[chart from_column] => { 3 => 3 }, %i[font color] => { red: :red },
-      %i[series name] => { S: "S", "\u0001" => control }, %i[series category_ref_type] => { number: :number, num: :number, str: :none }, %i[chart name] => { "N" => "N" }, %i[chart gap_width] => { 5 => 5 }, %i[chart type] => { line: :line }
+      %i[series name] => { S: "S", "\u0001" => control }, %i[series category_ref_type] => { number: :number, num: "chart series category_ref_type: takes :number, or nil for texts, got :num" }, %i[chart name] => { "N" => "N" }, %i[chart gap_width] => { 5 => 5 }, %i[chart type] => { line: :line }
     }.each { |(kind, key), forms| forms.each { |given, held| assert_equal([held], [held_of(kind, key, given)], [kind, key, given].inspect) } }
     context = "chart value_axis number_format"
     { 1 => "#{context}: takes a String or a Hash, got 1", { x: 1 } => "unknown keyword: :x for #{context}", { source_linked: 1 } => "#{context} source_linked: takes true or false, got 1" }.each { |given, message| assert_equal(message, held_of(:value_axis, :number_format, given)) }
@@ -6201,7 +6202,7 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
       %i[value_axis min] => ["a finite number", [-1, 0.5], ["x", Float::NAN, true, 1r]], %i[category_axis label_offset] => [index, [0], [-1]],
       %i[category_axis type] => [":date", [:date], ["date", true]], %i[up_down_bars gap_width] => ["an Integer in 0..500", [0, 500], [501]],
       %i[value_axis label_rotation] => ["a number from -360 to 360, in degrees", [-360, 0.5, 360], [-361, 361, "x"]], %i[title_font size] => ["a number from 1 to 409, in points", [1, 409], [0, 410, "x"]],
-      %i[series category_ref_type] => [":number, or nil for texts", [:number, :num, :str, false], [:bogus, 1]], %i[series values_cache] => ["an Array of the texts of the cells", [[], ["1", nil, 2]], ["1", [:a], [{}]]],
+      %i[series category_ref_type] => [":number, or nil for texts", [:number], [:num, :str, false, :bogus, 1]], %i[series values_cache] => ["an Array of the texts of the cells", [[], ["1", nil, 2]], ["1", [:a], [{}]]],
       %i[data_point index] => [index, [0], ["x"]],
       # Checked elsewhere, or no value.
       %i[chart type] => [nil, [5], []], %i[value_axis number_format] => [nil, [5], []], %i[series name] => [nil, [5], []], %i[value_axis title] => [nil, [5], []], %i[value_axis bogus] => [nil, [1], []]
@@ -6614,33 +6615,31 @@ class DslHelpersFilterTest < Test::Unit::TestCase
       { "type" => :custom, operator: :greater_than, value: 3 } => { type: :custom, operator: :greater_than, value: "3" }, { "type" => "top10", "value" => 3 } => { type: :top10, value: 3 },
       { top10: @elements::Top10Filter.new(value: 3, percent: true) } => { type: :top10, percent: true, value: 3 }, { top10: { value: 3 } } => { type: :top10, value: 3 },
       { custom_filters: conditions, custom_filters_and: true } => { type: :custom, filters: [{ operator: :greater_than, value: "1" }, { operator: :less_than, value: "2" }], and: true },
-      { type: :custom, filters: conditions.map { |part| @elements::CustomFilter.new(**part) } } => { type: :custom, filters: [{ operator: :greater_than, value: "1" }, { operator: :less_than, value: "2" }] },
+      { custom_filters: conditions.map { |part| @elements::CustomFilter.new(**part) } } => { type: :custom, filters: [{ operator: :greater_than, value: "1" }, { operator: :less_than, value: "2" }] },
+      { date_group_items: [{ "year" => 2024, "date_time_grouping" => :year }] } => { type: :filters, values: [], date_group_items: [date] }, { "dynamic_filter" => { "type" => :today } } => { type: :dynamic, dynamic_type: :today },
       { date_group_items: [date] } => { type: :filters, values: [], date_group_items: [date] },
       nil => "filter_column: takes a Hash of criteria, an Array of values, or one value, got nil",
-      { type: :custom, filters: [{ value: "1" }] * 3 } => "filter_column type: :custom filters: takes one or two conditions, got #{([{ value: "1" }] * 3).inspect}",
-      { type: :custom, filters: [] } => "filter_column type: :custom filters: takes one or two conditions, got []"
+      { custom_filters: [{ value: "1" }] * 3 } => "filter_column custom_filters: takes one or two conditions, got #{([{ value: "1" }] * 3).inspect}"
     }.each { |given, spec| assert_equal(spec, outcome { @helpers.filter_criteria(given) }, given.inspect) }
     held = @helpers.filter_criteria(custom_filters: conditions)
     assert_true([held, held[:filters], held[:filters][0]].all?(&:frozen?))
-    { 5 => "5", [1] => "[1]", { value: 1 } => { value: 1 }.inspect }.each do |given, shown|
-      assert_match(/\Afilter_column type: :custom filters: takes an Array of Hashes of .*operator:.*, got #{Regexp.escape(shown)}\z/, outcome { @helpers.filter_criteria({ type: :custom, filters: given }) })
+    { 5 => "5", [1] => "[1]", { year: 1 } => { year: 1 }.inspect }.each do |given, shown|
+      assert_match(/\Afilter_column date_group_items: takes an Array of Hashes of .*year:.*, got #{Regexp.escape(shown)}\z/, outcome { @helpers.filter_criteria({ type: :filters, date_group_items: given }) })
     end
-    assert_match(/\A.*:x.* filter_column type: :custom filters/, outcome { @helpers.filter_criteria({ type: :custom, filters: [{ value: 1, x: 2 }] }) })
+    assert_match(/\A.*:x.* filter_column date_group_items/, outcome { @helpers.filter_criteria({ type: :filters, date_group_items: [{ year: 1, x: 2 }] }) })
   end
 
   test "filter_criteria takes the values and the options of the type, and names what a type does not have" do
     context = "filter_column type:"
     types = "(expected one of :filters, :custom, :dynamic, :top10, :color_filter, :icon_filter)"
-    number = { value: 1 }
     {
-      { type: :filters, values: Set["a", 1, true] } => { type: :filters, values: %w[a 1 true] }, { type: :filters, values: 1..2 } => { type: :filters, values: %w[1 2] }, { type: :filters, values: "a" } => @a, { type: :filters, values: nil } => {}, { type: :filters } => {},
-      { type: :filters, values: { a: 1 } } => "#{context} :filters values: takes an Array of texts and numbers, got #{{ a: 1 }.inspect}", { type: :filters, values: ["a", nil] } => "#{context} :filters values: takes an Array of texts and numbers, got [\"a\", nil]",
-      { type: :filters, filters: ["a"] } => "keyword :filters for #{context} :filters is not written to the file; use :values", { type: :top10, values: ["a"] } => "keyword :values for #{context} :top10 is not written to the file",
-      { type: :custom, value: 1, and: nil, show_button: false, hidden_button: true } => { type: :custom, operator: nil, value: "1", hidden_button: true, show_button: false },
-      { type: :custom, filters: [number], value: 1 } => "keyword :value for #{context} :custom is not written to the file", { type: :custom, filters: [number], operator: :equal } => "keyword :operator for #{context} :custom is not written to the file",
-      { type: :custom, filters: nil, value: 1 } => { type: :custom, operator: nil, value: "1" }, { type: :custom, filters: [number], x: nil } => { type: :custom, operator: nil, value: "1" },
+      ["a", 1, true] => { type: :filters, values: %w[a 1 true] }, { type: :filters } => {}, ["a", nil] => "filter_column filters: takes an Array of texts and numbers, got [\"a\", nil]",
+      { type: :filters, filters: ["a"] } => "keyword :filters for #{context} :filters is not written to the file; use :filters without type:", { type: :top10, values: ["a"] } => "keyword :values for #{context} :top10 is not written to the file",
+      { type: :custom, value: 1, show_button: false, hidden_button: true } => { type: :custom, operator: nil, value: "1", hidden_button: true, show_button: false },
+      { type: :custom, value: 1, x: nil } => { type: :custom, operator: nil, value: "1" }, { type: :custom, value: 1, values: ["a"] } => "keyword :values for #{context} :custom is not written to the file",
+      { dynamic_filter: { type: :today, value: "x" } } => "filter_column dynamic_filter value: takes a finite number, got \"x\"", { dynamic_filter: { type: :later } } => "filter_column dynamic_filter type: #{rejected_form(:dynamic_filter_type)}, got :later",
       { type: :top10, value: "x" } => "#{context} :top10 value: takes a finite number, got \"x\"", { type: :color_filter, cell_color: 1 } => "#{context} :color_filter cell_color: takes true or false, got 1",
-      { type: :filters, calendar_type: "x" } => "#{context} :filters calendar_type: #{rejected_form(:calendar_type)}, got \"x\"", { type: :filters, date_group_items: [{ year: "x" }] } => "#{context} :filters date_group_items year: takes an Integer in 0..65535, got \"x\"",
+      { type: :filters, calendar_type: "x" } => "#{context} :filters calendar_type: #{rejected_form(:calendar_type)}, got \"x\"", { type: :filters, date_group_items: [{ year: "x" }] } => "filter_column date_group_items year: takes an Integer in 0..65535, got \"x\"",
       { type: :bogus } => "unknown filter type: :bogus #{types}", { type: "bogus" } => "unknown filter type: \"bogus\" #{types}"
     }.each { |given, spec| assert_equal(spec, outcome { @helpers.filter_criteria(given) }, given.inspect) }
   end

@@ -126,30 +126,30 @@ module Xlsxrb
         DslHelpers.pivot_field_count(cache&.source_ref, nil, used.compact)
       end
 
-      # Warns about what +items:+ and +field_attrs:+ give for a field that the pivot table does not have, which is
-      # not written, and about a value of +field_attrs:+ that +fields:+ does not take.
+      # Checks what +items:+ and +field_attrs:+ give: the fields are ones that the pivot table has, and +fields:+ takes
+      # each value of +field_attrs:+.
+      #
+      # @raise [ArgumentError] If they are not.
       #: (Integer count, Hash[untyped, untyped]? items, untyped attributes) -> void
-      def self.warn_field_options(count, items, attributes)
+      def self.check_field_options(count, items, attributes)
         attributes = attributes.each_with_index.to_h { |given, index| [index, given] } if attributes.is_a?(Array)
         { items: items || {}, field_attrs: attributes || {} }.each do |key, given|
           lost = given.compact.keys.reject { |field| field.is_a?(Integer) && field.between?(0, count - 1) }
           next if lost.empty?
 
-          DslHelpers.warn_rejected_value("pivot_table #{key}: takes the index of a field, from 0 to #{count - 1}, and what it has for #{lost.map(&:inspect).join(", ")} is not written")
+          raise ArgumentError, "pivot_table #{key}: takes the index of a field, from 0 to #{count - 1}, got #{lost.map(&:inspect).join(", ")}"
         end
-        attributes&.compact&.each_value { |given| warn_field_values(given) }
+        attributes&.compact&.each_value { |given| check_field_values(given) }
       end
 
       #: (Hash[Symbol, untyped] given) -> void
-      def self.warn_field_values(given)
+      def self.check_field_values(given)
         of_cache, own = given.partition { |key, _| CACHE_FIELD_KEYS.key?(key) }.map(&:to_h)
         { fields: own, cache_fields: of_cache.transform_keys(CACHE_FIELD_KEYS) }.each do |kind, values|
           DslHelpers.pivot_part_list(kind, [values], "pivot_table field_attrs")
-        rescue ArgumentError => e
-          DslHelpers.warn_rejected_value(e.message)
         end
       end
-      private_class_method :warn_field_values
+      private_class_method :check_field_values
 
       # Returns the cache and the fields of a pivot table with the values that +items:+ gives for its fields, and
       # with the attributes of +field_attrs:+.
@@ -886,7 +886,7 @@ module Xlsxrb
         @page_fields = PivotParts.fields(PivotPageField, :page_fields, page_fields, names)
         @data_fields = PivotParts.fields(PivotDataField, :data_fields, data_fields, names)
         @fields = MetadataRecord.parts(PivotField, :fields, fields) || []
-        PivotParts.warn_field_options(PivotParts.field_count(self), items, field_attrs) if (items || field_attrs) && !Deprecation.called_from_library?(through: "new")
+        PivotParts.check_field_options(PivotParts.field_count(self), items, field_attrs) if (items || field_attrs) && !Deprecation.called_from_library?(through: "new")
         @cache, @fields = PivotParts.with_items(self, items, field_attrs) if items || field_attrs
         @fields = PivotParts.placed(self)
         @style_info = DslHelpers.normalize_pivot_table_style(style_info)
@@ -972,7 +972,7 @@ module Xlsxrb
       # @rbs %a{rbs:test:skip}
       #: (?discard_unsupported: bool, **untyped changes) -> self
       def with(discard_unsupported: false, **changes)
-        PivotParts.warn_field_options(PivotParts.field_count(self), changes[:items], changes[:field_attrs]) if (changes[:items] || changes[:field_attrs]) && !Deprecation.called_from_library?
+        PivotParts.check_field_options(PivotParts.field_count(self), changes[:items], changes[:field_attrs]) if (changes[:items] || changes[:field_attrs]) && !Deprecation.called_from_library?
         changed = super(**PivotParts.changed(self, changes))
         Ooxml::LostFormats.warn(self, changed, allowed: discard_unsupported) unless Deprecation.called_from_library?
         changed

@@ -502,7 +502,7 @@ module Xlsxrb
     def self.sort_state_options(options)
       options = options.reject { |key, value| SORT_STATE_FLAGS.include?(key) && !value }
       given = with_references(options[:conditions], :ref) { |ref| range_ref!(ref, context: "sort_state condition") }
-      warn_sort_words(given)
+      check_sort_words(given)
       conditions = Elements::MetadataRecord.parts(Elements::SortCondition, :conditions, given)
       options[:conditions] = (conditions || []).map do |condition|
         held = condition.to_h
@@ -518,15 +518,15 @@ module Xlsxrb
 
     # A condition has the Symbols when it is made, so the words are looked for in what it is made from.
     #: (untyped conditions) -> void
-    def self.warn_sort_words(conditions)
+    def self.check_sort_words(conditions)
       return unless conditions.is_a?(Array)
 
       conditions.grep(Hash) do |condition|
         given = symbol_keys(condition)
-        %i[sort_by icon_set].each { |key| warn_file_word("sort_state conditions", key, SORT_CONDITION_VALUES.fetch(key), given[key]) }
+        %i[sort_by icon_set].each { |key| reject_file_word("sort_state conditions", key, SORT_CONDITION_VALUES.fetch(key), given[key]) }
       end
     end
-    private_class_method :warn_sort_words
+    private_class_method :check_sort_words
 
     # The values of a filter column of each type and of the parts it holds, each with its type as
     # {Elements::AttributeTypes} takes it, or with the category of {Elements::Enums} it is from.
@@ -582,32 +582,31 @@ module Xlsxrb
                reject_value("filter_column", "a Hash of criteria, an Array of values, or one value", filter) if value_form(FILTER_VALUES.fetch(:custom).fetch(:value), filter) || filter.nil?
                { type: :filters, values: [filter.to_s] }
              end
-      warn_filter_kinds(filter)
+      check_filter_kinds(filter)
       criteria = checked_filter(spec, spec[:type])
       check_characters(criteria)
       Elements.frozen_value(criteria)
     end
 
-    # The attributes of a filter column that a file holds one kind of, in the order in which they are written.
+    # The attributes of a filter column that a file holds one kind of.
     FILTER_KINDS = [%i[filters blank calendar_type date_group_items], %i[custom_filters], %i[dynamic_filter], %i[top10], %i[color_filter], %i[icon_filter]].each(&:freeze).freeze
     private_constant :FILTER_KINDS
 
-    # Warns about the criteria of a second kind, which are not written.
+    # Checks that a filter column has criteria of one kind.
     #
     # @param filter [Object] What a caller gives for a column. Only a Hash of attributes and a value object have kinds.
     # @param context [String] What takes them, for the message.
+    # @raise [ArgumentError] If it has more.
     # @api private
     #: (untyped filter, ?String context) -> void
-    def self.warn_filter_kinds(filter, context = "filter_column")
+    def self.check_filter_kinds(filter, context = "filter_column")
       return unless filter.is_a?(Hash) || filter.is_a?(Elements::FilterColumn)
 
       given = symbol_keys(filter.to_h)
       return if given[:type]
 
-      first, *others = FILTER_KINDS.filter_map { |keys| keys.find { |key| ![nil, false, []].include?(given[key]) } }
-      return if others.empty?
-
-      warn_rejected_value("#{context} has #{[first, *others].map { |key| "#{key}:" }.join(" and ")}, a column has criteria of one kind, and only #{first}: is written")
+      kinds = FILTER_KINDS.filter_map { |keys| keys.find { |key| ![nil, false, []].include?(given[key]) } }
+      raise ArgumentError, "#{context} has #{kinds.map { |key| "#{key}:" }.join(" and ")}, and a column has criteria of one kind" if kinds.size > 1
     end
 
     # Returns the criteria of a filter column of one type, or the attributes of a {Elements::FilterColumn}
@@ -645,7 +644,8 @@ module Xlsxrb
     def self.typed_filter(spec)
       given = spec[:type]
       if given.nil?
-        warn_filter_words(spec)
+        spec = spec.transform_values { |part| part.is_a?(Array) ? part.map { |item| part_keys(item) } : part_keys(part) }
+        check_filter_words(spec)
         return Elements::FilterColumn.from_spec(0, spec).to_spec
       end
 
@@ -654,13 +654,13 @@ module Xlsxrb
 
       other_keys = FILTER_TYPE_KEYS.fetch(type, {}).select { |key, _| spec.key?(key) }
       unless other_keys.empty?
-        warn_rejected_value("filter_column type: #{type.inspect} is given #{other_keys.keys.map { |key| "#{key}:" }.join(" and ")}. " \
-                            "Leave out type: and use the names of Elements::FilterColumn: #{other_keys.values.join(", ")}")
+        raise ArgumentError, "filter_column type: #{type.inspect} is given #{other_keys.keys.map { |key| "#{key}:" }.join(" and ")}; " \
+                             "leave out type: and use the names of Elements::FilterColumn: #{other_keys.values.join(", ")}"
       end
       { **spec, type: type }
     end
 
-    # The keys that the criteria of a type have by a name of their own, and the attributes that hold the same.
+    # The keys that the criteria of a type had by a name of their own before 0.5.0, and the attributes that hold the same.
     FILTER_TYPE_KEYS = {
       filters: { values: "filters:" }.freeze,
       custom: { filters: "custom_filters:", and: "custom_filters_and:" }.freeze,
@@ -674,21 +674,23 @@ module Xlsxrb
     private_constant :FILTER_TYPE_KEYS, :FILTER_WORDS
 
     #: (Hash[Symbol, untyped] spec) -> void
-    def self.warn_filter_words(spec)
-      warn_file_word("filter_column", :calendar_type, :calendar_type, spec[:calendar_type])
+    def self.check_filter_words(spec)
+      reject_file_word("filter_column", :calendar_type, :calendar_type, spec[:calendar_type])
       FILTER_WORDS.each do |name, (key, category)|
         parts = spec[name]
-        (parts.is_a?(Array) ? parts : [parts]).each { |part| warn_file_word("filter_column #{name}", key, category, symbol_keys(part)[key]) if part.is_a?(Hash) }
+        (parts.is_a?(Array) ? parts : [parts]).each { |part| reject_file_word("filter_column #{name}", key, category, symbol_keys(part)[key]) if part.is_a?(Hash) }
       end
     end
 
-    # Warns about a value that is the word which a file has for a value of an enumeration, or its text.
+    # Raises for a value that is the word which a file has for a value of an enumeration, or its text.
+    #
+    # @raise [ArgumentError]
     #: (String context, Symbol key, Symbol category, untyped value) -> void
-    def self.warn_file_word(context, key, category, value)
+    def self.reject_file_word(context, key, category, value)
       known = Elements::Enums.from_xml(category, value)
       return if value.nil? || known.equal?(value) || !Elements::Enums.symbols_for(category).include?(known)
 
-      warn_rejected_value("#{context} #{key}: takes #{known.inspect}, got #{value.inspect}")
+      reject_value("#{context} #{key}", known.inspect, value)
     end
 
     # Returns the criteria as a worksheet holds them, with the lists as Arrays.
@@ -698,28 +700,29 @@ module Xlsxrb
     def self.checked_filter(spec, type)
       return spec if type.nil?
 
-      context = "filter_column type: #{type.inspect}"
+      context = type == :dynamic ? "filter_column dynamic_filter" : "filter_column type: #{type.inspect}"
       parts = FILTER_PARTS.fetch(type, {}).select { |key, _values| spec[key] }
-      held = parts.to_h { |key, values| [key, filter_parts(spec.fetch(key), values, "#{context} #{key}")] }
-      held[:values] = filter_values(spec[:values], context) if type == :filters && spec.key?(:values)
+      held = parts.to_h { |key, values| [key, filter_parts(spec.fetch(key), values, "filter_column #{key == :filters ? :custom_filters : key}")] }
+      held[:values] = filter_values(spec[:values]) if type == :filters && spec.key?(:values)
       values = { **FILTER_VALUES.fetch(type), **FILTER_BUTTONS }
       # The conditions of a custom filter are given as a list, or as the one condition itself.
       values = values.except(:operator, :value) if held.key?(:filters)
       single = spec.except(:type, *held.keys)
       single.each { |key, value| warn_rejected_value("unknown keyword: #{key.inspect} for #{context}") if value.nil? && !FILTER_KEYS.include?(key) }
       single = single.compact
-      single.except(*values.keys).each_key { |key| reject_unwritten_keyword(key, (":values" if type == :filters && key == :filters), context) }
-      check_criterion_values(single, values, context)
+      single.except(*values.keys).each_key { |key| reject_unwritten_keyword(key, (":filters without type:" if type == :filters && key == :filters), context) }
+      # The specification of a worksheet has the type of a dynamic filter next to its own.
+      check_criterion_values(*[single, values].map { |given| given.transform_keys(dynamic_type: :type) }, context)
       Elements::FilterColumn.from_spec(0, { type: type, **single, **held }).to_spec
     end
 
     # Returns the values that a filter shows as an Array.
     #
     # @raise [ArgumentError] If one of them is neither a text, a number, nor true or false.
-    #: (untyped values, String context) -> Array[untyped]
-    def self.filter_values(values, context)
+    #: (untyped values) -> Array[untyped]
+    def self.filter_values(values)
       list = [*values]
-      reject_value("#{context} values", "an Array of texts and numbers", values) unless list.all? { |value| Elements::AttributeTypes.match?(%i[text number boolean], value) }
+      reject_value("filter_column filters", "an Array of texts and numbers", values) unless list.all? { |value| Elements::AttributeTypes.match?(%i[text number boolean], value) }
       list
     end
 
@@ -748,10 +751,10 @@ module Xlsxrb
         enumeration = type.is_a?(Symbol) && Elements::Enums.category?(type)
         form = enumeration ? Elements::Enums.form(type, value) : value_form(type, value)
         reject_value("#{context} #{key}", form, value) if form
-        warn_file_word(context, key, type, value) if enumeration
+        reject_file_word(context, key, type, value) if enumeration
       end
     end
-    private_class_method :typed_filter, :warn_filter_words, :warn_file_word, :checked_filter, :filter_values, :filter_parts, :check_criterion_values
+    private_class_method :typed_filter, :check_filter_words, :reject_file_word, :checked_filter, :filter_values, :filter_parts, :check_criterion_values
 
     AUTO_FILTER_KEYS = %i[ref filter_columns sort_state].freeze
     private_constant :AUTO_FILTER_KEYS
@@ -1761,25 +1764,27 @@ module Xlsxrb
       bounds = parse_merge_bounds(str)
       raise ArgumentError, "Invalid merge range format: '#{range}'. Expected format like 'A1:B2'." if strict_excel_mode && !bounds
 
-      warn_rejected_value("merge(#{range.inspect}) merges a cell with no other") if bounds && bounds.first(2) == bounds.last(2)
+      raise ArgumentError, "merge(#{range.inspect}) merges a cell with no other" if bounds && bounds.first(2) == bounds.last(2)
+
       str
     end
 
-    # Warns about the merged ranges and the frozen pane that a caller gives to a value object of a worksheet and that
+    # Rejects the merged ranges and the frozen pane that a caller gives to a value object of a worksheet and that
     # do nothing, as +merge+ and +freeze_pane+ do. Those of a file are held as they are.
     #
     # @param merged_cells [Array<String>]
     # @param freeze_pane [Elements::FreezePane, nil]
+    # @raise [ArgumentError] If one of them does nothing.
     # @api private
     #: (Array[untyped] merged_cells, untyped freeze_pane) -> void
-    def self.warn_idle_settings(merged_cells, freeze_pane)
+    def self.check_idle_settings(merged_cells, freeze_pane)
       merged_cells.each do |range|
         bounds = parse_merge_bounds(range)
-        warn_rejected_value("Elements::Worksheet merged_cells: #{range.inspect} merges a cell with no other") if bounds && bounds.first(2) == bounds.last(2)
+        raise ArgumentError, "Elements::Worksheet merged_cells: #{range.inspect} merges a cell with no other" if bounds && bounds.first(2) == bounds.last(2)
       end
       return unless freeze_pane && [nil, 0].include?(freeze_pane.row) && ["", "0", "A"].include?(freeze_pane.column.to_s.upcase)
 
-      warn_rejected_value("Elements::Worksheet freeze_pane: without a row: or a column: above 0 freezes nothing")
+      raise ArgumentError, "Elements::Worksheet freeze_pane: without a row: or a column: above 0 freezes nothing"
     end
 
     LEGACY_PASSWORD_HASH_PATTERN = /\A[0-9A-Fa-f]{4}\z/
@@ -2251,7 +2256,8 @@ module Xlsxrb
         column.slice(:name).each { |key, name| column[key] = own_text(name.to_s) }
         formulas = [column[:calculated_column_formula], column.delete(:formula)].compact
         formula = formulas.first
-        warn_rejected_value("A table column has calculated_column_formula: #{formula.inspect} and formula: #{formulas.last.inspect}, and the second is not written") if formulas.uniq.size > 1
+        raise ArgumentError, "a table column is given calculated_column_formula: #{formula.inspect} and formula: #{formulas.last.inspect}, which name the same" if formulas.uniq.size > 1
+
         column[:calculated_column_formula] = formula_string(formula) unless formula.nil?
         total = column[:totals_row_formula]
         total.nil? ? column : { totals_row_function: :custom, **column, totals_row_formula: formula_string(total) }
@@ -5115,7 +5121,7 @@ module Xlsxrb
     def self.chart_entry(type, options, sheet:, strict:)
       type = Elements::Enums.normalize_input!(:chart_type, type, name: :type)
       options = symbol_keys(options)
-      warn_second_chart_type(type, options) if type && options[:type]
+      check_second_chart_type(type, options) if type && options[:type]
       options = { **options, type: type } if type
       if block_given?
         chart_members(:chart, options, [], strict: true)
@@ -5139,16 +5145,18 @@ module Xlsxrb
       Elements::Chart.holding({ **placed, **placed.slice(*offsets.keys).transform_values(&:to_f) })
     end
 
-    # Warns about a type of a chart that is given besides another one. The +to_h+ of a chart with vertical bars has
+    # Rejects a type of a chart that is given besides another one. The +to_h+ of a chart with vertical bars has
     # the type +:bar+ and a direction.
+    #
+    # @raise [ArgumentError] If the two differ.
     #: (Symbol type, Hash[Symbol, untyped] options) -> void
-    def self.warn_second_chart_type(type, options)
+    def self.check_second_chart_type(type, options)
       other = options[:type].to_s.to_sym
       return if other == type || (COLUMN_TYPES[other] == type && [nil, :column].include?(options[:bar_direction]))
 
-      warn_rejected_value("chart is given the type #{type.inspect} and type: #{options[:type].inspect}, and the second is not used")
+      raise ArgumentError, "chart is given the type #{type.inspect} and type: #{options[:type].inspect}"
     end
-    private_class_method :warn_second_chart_type
+    private_class_method :check_second_chart_type
 
     # Returns the values and the parts that the keywords of a part of a chart give, by the attribute that
     # holds each: a part as the value object of its kind, an enumeration value as its Symbol, and a
@@ -5256,10 +5264,6 @@ module Xlsxrb
     end
     private_class_method :removed_flat_keyword
 
-    # What +category_ref_type:+ takes for categories that are numbers: its value, and the one that it had before.
-    CHART_NUMBERS = %i[number num].freeze
-    private_constant :CHART_NUMBERS
-
     # Returns a value of a part of a chart, which is no part itself, as the part holds it.
     #
     # @raise [ArgumentError] If +value+ is not of the type of the keyword.
@@ -5282,13 +5286,8 @@ module Xlsxrb
         form = chart_value_form(type, value)
         reject_value("#{chart_context(path)} #{key}", form, value) if form
       end
-      # What a file has no element for is its default.
-      if type.equal?(:numbers)
-        warn_rejected_value("#{chart_context(path)} #{key}: takes :number, or nil for texts, got #{value.inspect}") unless value.nil? || value.equal?(:number)
-        return (:number if CHART_NUMBERS.include?(value))
-      end
       warn_half_degrees("#{chart_context(path)} #{key}", value) if type.equal?(:half_degrees) && value
-      return value if type.equal?(:date)
+      return value if %i[date numbers].include?(type)
 
       # A Symbol stands for its text, which is what a file has.
       value = value.name if value.is_a?(Symbol)
@@ -5313,7 +5312,7 @@ module Xlsxrb
       when :title_size then "a number from 1 to 409, in points" unless Elements::AttributeTypes.match?(1.0..409.0, value)
       when :date then ":date" unless value.equal?(:date)
       when :half_degrees then value_form(Elements::AttributeTypes::UNSIGNED_INT, value)
-      when :numbers then ":number, or nil for texts" unless [*CHART_NUMBERS, :str, false].include?(value)
+      when :numbers then ":number, or nil for texts" unless value.nil? || value.equal?(:number)
       when :indexes
         return "an Array of the indexes of data points" unless value.is_a?(Array)
 
@@ -6819,6 +6818,14 @@ module Xlsxrb
       end
     end
 
+    # Returns a Hash that is given for a part with Symbol keys, and any other value as it is.
+    #
+    # @api private
+    #: (untyped part) -> untyped
+    def self.part_keys(part)
+      part.is_a?(Hash) ? symbol_keys(part) : part
+    end
+
     # Returns a value object that is given for a part as the Hash of its attributes, and any other value as it is.
     #
     # @api private
@@ -7971,7 +7978,8 @@ module Xlsxrb
       raise ArgumentError, "row: #{row} of a freeze_pane freezes no row" if row.negative?
 
       column = column ? Elements::Cell._column_index(column) : 0
-      warn_rejected_value("freeze_pane without a row: or a column: above 0 freezes nothing") if row.zero? && column.zero?
+      raise ArgumentError, "freeze_pane without a row: or a column: above 0 freezes nothing" if row.zero? && column.zero?
+
       default_pane = if column.positive? && row.positive?
                        :bottom_right
                      elsif column.positive?
@@ -8858,7 +8866,7 @@ module Xlsxrb
       check_characters(pivot_table)
       used = [*row_fields, *column_fields, *[*pivot_table[:page_fields], *data_fields].map { |field| field[:field] }]
       count = [field_names, cache[:fields]].find { |fields| fields && !fields.empty? }&.size || pivot_field_count(source_ref, nil, used)
-      Elements::PivotParts.warn_field_options(count, items, pivot_table[:field_attrs])
+      Elements::PivotParts.check_field_options(count, items, pivot_table[:field_attrs])
       pivot_table
     end
   end

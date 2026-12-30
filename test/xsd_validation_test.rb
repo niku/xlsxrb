@@ -1225,10 +1225,10 @@ class XsdValidationTest < Test::Unit::TestCase
       w.sheet("S") do |s|
         s.row(%w[a b c d])
         s.auto_filter = "A1:D2"
-        s.filter_column(0, { type: :dynamic, dynamic_type: :above_average })
-        s.filter_column(1, { type: :custom, and: true, filters: [{ operator: :greater_than_or_equal, value: 1 }, { operator: :not_equal, value: 5 }] })
+        s.filter_column(0, { dynamic_filter: { type: :above_average } })
+        s.filter_column(1, { custom_filters_and: true, custom_filters: [{ operator: :greater_than_or_equal, value: 1 }, { operator: :not_equal, value: 5 }] })
         s.filter_column(2, { type: :filters, calendar_type: :gregorian_us, date_group_items: [{ date_time_grouping: :month, year: 2024, month: 3 }] })
-        s.filter_column(3, { type: :dynamic, dynamic_type: :q1 })
+        s.filter_column(3, { dynamic_filter: { type: :q1 } })
       end
     end
 

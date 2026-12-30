@@ -746,7 +746,7 @@ class PublicApiTest < Test::Unit::TestCase
         s.protected_range("R", "A1:B2")
         s.cell_watch("A1")
         s.auto_filter = "J1:K3"
-        s.filter_column(0, { type: :filters, values: ["1"] })
+        s.filter_column(0, { filters: ["1"] })
         s.pivot_table("A1:D3", destination: "J1", name: "P", row_fields: [0], data_fields: [{ field: 1, name: "Sum" }])
         read[key] = SHEET_COLLECTION_READERS.to_h { |name| [name, s.public_send(name)] }
       end
@@ -1841,9 +1841,9 @@ class PublicApiTest < Test::Unit::TestCase
 
   test "filter columns are readable and written from value objects" do
     specs = {
-      0 => { type: :filters, values: %w[1 5], blank: true },
+      0 => { filters: %w[1 5], blank: true },
       1 => { type: :custom, operator: :greater_than, value: "2" },
-      2 => { type: :custom, filters: [{ operator: :greater_than, value: "1" }, { operator: :less_than, value: "9" }], and: true },
+      2 => { custom_filters: [{ operator: :greater_than, value: "1" }, { operator: :less_than, value: "9" }], custom_filters_and: true },
       3 => { type: :top10, top: true, percent: false, value: 3 }
     }
     built = Xlsxrb.build do |b|
@@ -1853,13 +1853,14 @@ class PublicApiTest < Test::Unit::TestCase
         specs.each { |col, spec| s.filter_column(col, spec) }
       end
     end
+    held = specs.transform_values { |spec| Xlsxrb::DslHelpers.filter_criteria(spec) }
     assert_equal(%w[1 5], built.sheets.first.filter_columns[0].filters)
     data = Xlsxrb.write(built)
     auto_filter = ->(d) { Xlsxrb::Ooxml::ZipReader.new(StringIO.new(d)).read_entry("xl/worksheets/sheet1.xml")[%r{<autoFilter.*?</autoFilter>}m] }
 
     loaded = Xlsxrb.load(StringIO.new(data))
-    assert_equal(specs, loaded.sheets.first.filter_columns.transform_values(&:to_spec))
-    Xlsxrb.read(StringIO.new(data)) { |sheet| assert_equal(specs, sheet.filter_columns.transform_values(&:to_spec)) }
+    assert_equal(held, loaded.sheets.first.filter_columns.transform_values(&:to_spec))
+    Xlsxrb.read(StringIO.new(data)) { |sheet| assert_equal(held, sheet.filter_columns.transform_values(&:to_spec)) }
 
     from_value_objects = loaded.with(sheets: [loaded.sheets.first.with(unmapped_data: {})])
     assert_equal(auto_filter.call(data), auto_filter.call(Xlsxrb.write(from_value_objects)))
@@ -3858,7 +3859,7 @@ class PublicApiTest < Test::Unit::TestCase
     wb = Xlsxrb.build do |w|
       w.sheet("S") do |s|
         s.auto_filter = "A1:A9"
-        s.filter_column(0, { type: :filters, values: %w[A B] })
+        s.filter_column(0, { filters: %w[A B] })
       end
     end
     assert_equal(%w[A B], wb.sheet(0).filter_columns[0].filters)
@@ -4149,7 +4150,7 @@ class PublicApiTest < Test::Unit::TestCase
     wb = Xlsxrb.build do |w|
       w.sheet("S1") do |s|
         s.auto_filter = "A1:A9"
-        s.filter_column(0, { type: :custom, operator: "equal", value: "A" })
+        s.filter_column(0, { type: :custom, operator: :equal, value: "A" })
       end
     end
     assert_equal([{ operator: :equal, value: "A" }], wb.sheet(0).filter_columns[0].custom_filters.map(&:to_h))
@@ -8115,9 +8116,9 @@ class PublicApiTest < Test::Unit::TestCase
 
   test "all filterColumn types, button flags, and sortState options roundtrip via build, stream, and to_data" do
     filter_specs = {
-      0 => { type: :filters, values: %w[Alpha Beta], blank: true, hidden_button: true },
-      1 => { type: :custom, filters: [{ operator: :greater_than_or_equal, value: "5" }, { operator: :less_than, value: "50" }], and: true, show_button: false },
-      2 => { type: :dynamic, dynamic_type: :above_average },
+      0 => { filters: %w[Alpha Beta], blank: true, hidden_button: true },
+      1 => { custom_filters: [{ operator: :greater_than_or_equal, value: "5" }, { operator: :less_than, value: "50" }], custom_filters_and: true, show_button: false },
+      2 => { dynamic_filter: { type: :above_average } },
       3 => { type: :top10, top: true, percent: false, value: 5 },
       4 => { type: :color_filter, differential_format_id: 0, cell_color: false },
       5 => { type: :icon_filter, icon_set: :three_arrows, icon_id: 1 }
@@ -8145,7 +8146,7 @@ class PublicApiTest < Test::Unit::TestCase
       [loaded, resaved].each do |wb|
         ws = wb.sheet(0)
         assert_equal("A1:F2", ws.auto_filter.ref)
-        assert_equal(filter_specs, ws.filter_columns.transform_values(&:to_spec))
+        assert_equal(filter_specs.transform_values { |spec| Xlsxrb::DslHelpers.filter_criteria(spec) }, ws.filter_columns.transform_values(&:to_spec))
         assert_equal(true, ws.filter_columns[0].hidden_button?)
         assert_equal(false, ws.filter_columns[1].show_button?)
         assert_equal("A2:F2", ws.sort_state.ref)
@@ -8155,7 +8156,7 @@ class PublicApiTest < Test::Unit::TestCase
       end
 
       Xlsxrb.read(StringIO.new(bytes)) do |ss|
-        assert_equal(filter_specs, ss.filter_columns.transform_values(&:to_spec))
+        assert_equal(filter_specs.transform_values { |spec| Xlsxrb::DslHelpers.filter_criteria(spec) }, ss.filter_columns.transform_values(&:to_spec))
         assert_equal(:pin_yin, ss.sort_state.sort_method)
         assert_equal([{ ref: "B2:B2", descending: true }, { ref: "C2:C2" }], ss.sort_state.conditions.map(&:to_h))
       end

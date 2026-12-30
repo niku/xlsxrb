@@ -1,3 +1,21 @@
+## [Unreleased]
+
+Upgrading from 0.4.x: see [docs/UPGRADING-0.5.md](docs/UPGRADING-0.5.md). This release makes the breaking changes that 0.4.x warned about or announced.
+
+### Changed
+- These calls raise `ArgumentError`, because a part of what they are given would not be written or would do nothing ([ADR 0053](docs/adr/0053-a-value-that-is-given-is-written-or-rejected.md)). The methods warned since 0.4.1, and `Elements::FilterColumn` and `Elements::Worksheet` since 0.4.6:
+  - `filter_column`, and `Elements::FilterColumn.new` and its `with`, with criteria of two kinds, such as `filters:` and `custom_filters:`. To change the kind, give nil for the other: `with(filters: nil, custom_filters: [...])`.
+  - `chart(:pie, type: :line)`, with two types that differ.
+  - A column of `table` with `formula:` and `calculated_column_formula:` that differ.
+  - `field_attrs:` and `items:` of `pivot_table` and `Elements::PivotTable` for something that is not the index of a field.
+  - `field_attrs:` of `pivot_table` with a value that `fields:` does not take, such as `sort_type: :asc`.
+  - `Elements::Styles.new` with a list of `number_formats` that has an entry without `number_format_id` or `format_code`.
+  - `merge("A1")`, and `merged_cells: ["A1"]` of `Elements::Worksheet.new` and `with`, which merge a cell with no other. A worksheet that a file gives keeps such a range.
+  - `freeze_pane(row: 0)`, and such a `freeze_pane:` of `Elements::Worksheet.new` and `with`, which freeze nothing.
+- The formulas that 0.4.10 warns about, such as `)SUM(`, `1 2`, `1..2`, `A1,,B1`, `@@`, and `{A1}`, raise `ArgumentError` in `Xlsxrb.build` and in a stream, as other formulas do with which Excel does not open a file ([ADR 0051](docs/adr/0051-input-excel-cannot-open-is-rejected-where-it-is-given.md)), and `Workbook#errors` reports them.
+- `category_ref_type:` of a chart series takes `:number` and nil only, and the words of the file, such as `sort_by: "cellColor"` and `operator: "greaterThan"`, raise `ArgumentError` in `filter_column`, in `sort_state`, and in `Elements::ConditionalFormatThreshold`, `Elements::IconSet`, `Elements::CustomFilter`, `Elements::DynamicFilter`, and `Elements::IconFilter` ([ADR 0024](docs/adr/0024-canonical-snake-case-symbols-for-ooxml-enums.md)). They warned since 0.4.1.
+- `filter_column` takes the attributes of `Elements::FilterColumn` by their names only: `values:`, `filters:`, `and:`, and `dynamic_type:` with a `type:` raise `ArgumentError` that names what takes their place, `filters:`, `custom_filters:`, `custom_filters_and:`, or `dynamic_filter: { type: }`. They warned since 0.4.1.
+
 ## [0.4.10] - 2026-12-31
 
 ### Changed
