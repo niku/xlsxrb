@@ -112,9 +112,9 @@ module Xlsxrb
       KINDS = { Image: "image", Shape: "shape", Chart: "chart", PivotTable: "pivot table" }.freeze
       private_constant :KINDS
 
-      # Warns the caller of +with+ about the formats that are lost, unless they said that this is wanted.
+      # Rejects a call of +with+ that loses formats, unless the caller said that this is wanted.
       #: (untyped original, untyped changed, allowed: untyped) -> void
-      def self.warn(original, changed, allowed:)
+      def self.check!(original, changed, allowed:)
         type = original.class.name.to_s.split("::").last.to_s
         DslHelpers.reject_value("Elements::#{type}#with discard_unsupported:", "true or false", allowed) unless [true, false].include?(allowed)
         return if allowed
@@ -122,8 +122,8 @@ module Xlsxrb
         lost = names(original, changed)
         return if lost.empty?
 
-        Deprecation.warn("Elements::#{type}#with loses what the file has for the #{KINDS.fetch(type.to_sym)} and the class does not hold: " \
-                         "#{lost.join(", ")}. Give discard_unsupported: true if this may be lost. Without it, version 0.5.0 will raise ArgumentError.", uplevel: nil)
+        raise ArgumentError, "Elements::#{type}#with loses what the file has for the #{KINDS.fetch(type.to_sym)} and the class does not hold: " \
+                             "#{lost.join(", ")}. Give discard_unsupported: true if this may be lost"
       end
 
       # Returns the names of the formats that +original+, a loaded object, has in its file and +changed+, which

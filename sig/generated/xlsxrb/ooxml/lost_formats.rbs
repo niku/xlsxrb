@@ -48,9 +48,9 @@ module Xlsxrb
 
       KINDS: untyped
 
-      # Warns the caller of +with+ about the formats that are lost, unless they said that this is wanted.
+      # Rejects a call of +with+ that loses formats, unless the caller said that this is wanted.
       # : (untyped original, untyped changed, allowed: untyped) -> void
-      def self.warn: (untyped original, untyped changed, allowed: untyped) -> void
+      def self.check!: (untyped original, untyped changed, allowed: untyped) -> void
 
       # Returns the names of the formats that +original+, a loaded object, has in its file and +changed+, which
       # +with+ made of it, will not be written with.

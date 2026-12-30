@@ -26,6 +26,7 @@ A value that would not be written, or would do nothing, is rejected ([ADR 0053](
 | `merge("A1")` and `merge("A1:A1")` | No call: a cell is merged with others | 0.4.1 |
 | `freeze_pane(row: 0)`, `freeze_pane(column: 0)`, and `freeze_pane` without both | No call, or a row or a column above 0 | 0.4.1 |
 | `merged_cells: ["A1"]` and `freeze_pane: { row: 0 }` of `Elements::Worksheet.new` and `with` | Leave them out. A worksheet that a file gives keeps what it has | 0.4.6 |
+| `with` of a loaded `Elements::Image`, `Elements::Shape`, `Elements::Chart`, or `Elements::PivotTable` that loses a format of the file, such as the theme style of a shape that Excel drew | `shape.with(rotation: 45, discard_unsupported: true)` if the format may be lost. A change of the place or the size alone loses nothing ([ADR 0065](adr/0065-with-that-loses-a-format-of-the-file-says-so.md)) | 0.4.4 |
 | A formula with which Excel does not open the file, such as `)SUM(`, `1 2`, `1..2`, `A1,,B1`, `@@`, and `{A1}` ([ADR 0051](adr/0051-input-excel-cannot-open-is-rejected-where-it-is-given.md)) | A formula that Excel takes: with an operator between two values, with brackets in order, and with constants only in an array. `strict_excel_mode: false` writes it as before | 0.4.10 |
 
 ## Names that raise or are removed

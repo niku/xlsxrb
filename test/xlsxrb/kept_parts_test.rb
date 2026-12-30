@@ -793,7 +793,7 @@ class KeptPartsTest < Test::Unit::TestCase
       anchor(one).sub("<xdr:twoCellAnchor>", '<xdr:twoCellAnchor xmlns:q="urn:q">') => false, anchor(one).sub('<a:off x="0" y="0"/>', '<a:off x="0" y="0"></a:off>') => false,
       anchor(one).sub('<a:off x="0" y="0"/>', '<a:off x="1in" y="0"/>') => false, anchor(one).sub("<xdr:twoCellAnchor>", '<xdr:twoCellAnchor editAs="absolute">') => true }.each do |xml, kept|
       workbook = read(with_drawing(xml))
-      moved = workbook[0].shapes.first.with(from_column: 0)
+      moved = workbook[0].shapes.first.with(from_column: 0, discard_unsupported: !kept)
       assert_equal kept, drawing_of(with_sheet(workbook, shapes: [moved])).include?("<xdr:style>"), xml
       assert_include drawing_of(workbook), "<xdr:style>"
     end

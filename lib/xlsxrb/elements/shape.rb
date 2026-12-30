@@ -285,7 +285,7 @@ module Xlsxrb
       #   shape.with(line: shape.line.with(width: 3)).line.width #=> 3.0
       #
       # @param discard_unsupported [Boolean] Whether the change may lose what the file has for this shape and the
-      #   class does not hold, such as the theme style, which is otherwise warned about. It discards nothing by
+      #   class does not hold, such as the theme style, which otherwise raises ArgumentError. It discards nothing by
       #   itself: a call that loses nothing returns the same with it.
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Shape]
@@ -299,7 +299,7 @@ module Xlsxrb
         return self if changes.empty?
 
         changed = super(**DslHelpers.resized_drawing(changes, to_h), **changes, **changed_text(changes))
-        Ooxml::LostFormats.warn(self, changed, allowed: discard_unsupported) if by_caller
+        Ooxml::LostFormats.check!(self, changed, allowed: discard_unsupported) if by_caller
         changed
       end
 

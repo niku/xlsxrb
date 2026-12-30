@@ -1998,7 +1998,7 @@ module Xlsxrb
       # +title:+ that is a text keeps the look of the title it replaces.
       #
       # @param discard_unsupported [Boolean] Whether the change may lose what the file has for this chart and the
-      #   class does not hold, such as data labels that are taken from cells, which is otherwise warned about. It discards nothing by
+      #   class does not hold, such as data labels that are taken from cells, which otherwise raises ArgumentError. It discards nothing by
       #   itself: a call that loses nothing returns the same with it.
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Chart]
@@ -2008,7 +2008,7 @@ module Xlsxrb
       #: (?discard_unsupported: bool, **untyped changes) -> self
       def with(discard_unsupported: false, **changes)
         changed = super(**DslHelpers.chart_changes(changes, self))
-        Ooxml::LostFormats.warn(self, changed, allowed: discard_unsupported) unless Deprecation.called_from_library?
+        Ooxml::LostFormats.check!(self, changed, allowed: discard_unsupported) unless Deprecation.called_from_library?
         changed
       end
 

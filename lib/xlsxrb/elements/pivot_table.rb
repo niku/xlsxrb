@@ -965,7 +965,7 @@ module Xlsxrb
       # change: a field that is moved to an axis gets items, and the values of several data fields a place.
       #
       # @param discard_unsupported [Boolean] Whether the change may lose what the file has for this pivot table and the
-      #   class does not hold, such as the formats of its cells, which is otherwise warned about. It discards nothing by
+      #   class does not hold, such as the formats of its cells, which otherwise raises ArgumentError. It discards nothing by
       #   itself: a call that loses nothing returns the same with it.
       # @param changes [Hash{Symbol => Object}] Attribute overrides, as {#initialize} takes them.
       # @return [Elements::PivotTable]
@@ -976,7 +976,7 @@ module Xlsxrb
       def with(discard_unsupported: false, **changes)
         PivotParts.check_field_options(PivotParts.field_count(self), changes[:items], changes[:field_attrs]) if (changes[:items] || changes[:field_attrs]) && !Deprecation.called_from_library?
         changed = super(**PivotParts.changed(self, changes))
-        Ooxml::LostFormats.warn(self, changed, allowed: discard_unsupported) unless Deprecation.called_from_library?
+        Ooxml::LostFormats.check!(self, changed, allowed: discard_unsupported) unless Deprecation.called_from_library?
         changed
       end
 

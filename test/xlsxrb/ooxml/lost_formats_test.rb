@@ -2,7 +2,7 @@
 
 require "test_helper"
 
-# What `with` of a loaded image, shape, chart, or pivot table loses, and the warning about it (ADR 0065).
+# What `with` of a loaded image, shape, chart, or pivot table loses, and the error about it (ADR 0065).
 class LostFormatsTest < Test::Unit::TestCase
   PNG = ["89504E470D0A1A0A0000000D4948445200000001000000010802000000907753DE0000000C49444154" \
          "08D763F8CFC0000000020001E221BC330000000049454E44AE426082"].pack("H*").freeze
@@ -40,7 +40,7 @@ class LostFormatsTest < Test::Unit::TestCase
     %(<c:txPr><a:bodyPr#{body}/><a:lstStyle/><a:p><a:pPr><a:defRPr#{font}</a:pPr></a:p></c:txPr>)
   end
 
-  # The formats that are lost: the place, what is there with the format, and the name in the warning.
+  # The formats that are lost: the place, what is there with the format, and the name in the message.
   LOST = {
     shape: [
       ["<xdr:txBody>", '<xdr:style><a:lnRef idx="1"/><a:fillRef idx="1"/><a:effectRef idx="0"/><a:fontRef idx="minor"/></xdr:style><xdr:txBody>', "the theme style (xdr:style)"],
@@ -162,10 +162,6 @@ class LostFormatsTest < Test::Unit::TestCase
     Xlsxrb.load(StringIO.new(out.string))["Data"].public_send(:"#{kind}s").first
   end
 
-  def warnings_of(&)
-    capture_output(&).last.lines.grep(/DEPRECATION/)
-  end
-
   def names(object, **changes)
     Xlsxrb::Ooxml::LostFormats.names(object, object.with(discard_unsupported: true, **changes))
   end
@@ -245,29 +241,31 @@ class LostFormatsTest < Test::Unit::TestCase
     assert_empty unknown.transform_values(&:uniq)
   end
 
-  test "with warns once and names each format, and discard_unsupported: true is silent and changes nothing else" do
-    kind, (place, text,) = :shape, LOST.fetch(:shape).first
-    shape = object(kind, place, text)
-    both = shape
-    lines = warnings_of { both = shape.with(rotation: 9) }
-    assert_equal 1, lines.size
-    assert_include lines.first, "Elements::Shape#with loses what the file has for the shape and the class does not hold: the theme style (xdr:style). " \
-                                "Give discard_unsupported: true if this may be lost. Without it, version 0.5.0 will raise ArgumentError."
-    assert_include lines.first, "lost_formats_test.rb:" unless defined?(RBS::Test)
-    assert_equal both, shape.with(discard_unsupported: true, rotation: 9)
-    assert_empty(warnings_of { shape.with(discard_unsupported: true, rotation: 9) })
-    assert_empty(warnings_of { both.with(rotation: 10) }, "the formats are gone already")
+  test "with raises, names each format, and returns no object, unless discard_unsupported: true is given" do
+    place, text, name = LOST.fetch(:shape).first
+    shape = object(:shape, place, text)
+    error = assert_raise(ArgumentError) { shape.with(rotation: 9) }
+    assert_equal "Elements::Shape#with loses what the file has for the shape and the class does not hold: #{name}. Give discard_unsupported: true if this may be lost", error.message
+    both = shape.with(discard_unsupported: true, rotation: 9)
+    assert_equal 9, both.rotation
+    assert_equal 10, both.with(rotation: 10).rotation, "the formats are gone already"
+
+    { image: "image", chart: "chart", pivot_table: "pivot table" }.each do |kind, words|
+      place, text, name, part = LOST.fetch(kind).first
+      loaded = object(kind, place, text, part || PART_OF.fetch(kind))
+      error = assert_raise(ArgumentError) { loaded.with(**CHANGES.fetch(kind)) }
+      assert_include error.message, "#with loses what the file has for the #{words} and the class does not hold: #{name}."
+    end
   end
 
-  test "with does not warn of what stays" do
+  test "with takes a change that loses nothing" do
     moved = object(:image, 'name=""/>', 'name=""><a:hlinkClick r:id="rId9"/></xdr:cNvPr>')
-    assert_empty(warnings_of { moved.with(from_column: 3, to_column: 8) })
-    assert_empty(warnings_of { moved.with(rotation: moved.rotation) })
+    assert_equal([3, 8], moved.with(from_column: 3, to_column: 8).then { |image| [image.from_column, image.to_column] })
+    assert_equal moved, moved.with(rotation: moved.rotation)
     chart = object(:chart, "</c:chartSpace>", "#{self.class.extension('<c14:pivotOptions><c14:dropZoneFilter val="1"/></c14:pivotOptions>')}</c:chartSpace>")
-    assert_empty(warnings_of { chart.with(name: "Frame", from_row: 3) })
-    assert_not_empty(warnings_of { chart.with(gap_width: 9) })
-    built = Xlsxrb::Elements::Shape.new(preset: :rect, from_column: 1, from_row: 1)
-    assert_empty(warnings_of { built.with(rotation: 9) })
+    assert_equal(["Frame", 3], chart.with(name: "Frame", from_row: 3).then { |other| [other.name, other.from_row] })
+    assert_raise(ArgumentError) { chart.with(gap_width: 9) }
+    assert_equal 9, Xlsxrb::Elements::Shape.new(preset: :rect, from_column: 1, from_row: 1).with(rotation: 9).rotation
   end
 
   test "the file that a picture is linked to is written again and is not lost" do
@@ -297,10 +295,10 @@ class LostFormatsTest < Test::Unit::TestCase
   test "what Excel saves of a chart that it made is not lost" do
     charts = %w[drawings chart_types].flat_map { |name| Xlsxrb.load(File.expand_path("../../fixtures/excel/#{name}.xlsx", __dir__)).sheets.flat_map(&:charts) }
     assert_operator charts.size, :>=, 20
-    assert_empty(warnings_of { charts.each { |chart| chart.with(rounded_corners: !chart.rounded_corners?) } })
+    charts.each { |chart| assert_not_equal chart, chart.with(rounded_corners: !chart.rounded_corners?) }
     pivot_tables = Xlsxrb.load(File.expand_path("../../fixtures/excel/pivot_table.xlsx", __dir__)).sheets.flat_map(&:pivot_tables)
     assert_equal 1, pivot_tables.size
-    assert_empty(warnings_of { pivot_tables.first.with(name: "Another") })
+    assert_equal "Another", pivot_tables.first.with(name: "Another").name
   end
 
   test "discard_unsupported takes true or false, and only where a format can be lost" do

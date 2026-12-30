@@ -1866,7 +1866,7 @@ module Xlsxrb
       # +title:+ that is a text keeps the look of the title it replaces.
       #
       # @param discard_unsupported [Boolean] Whether the change may lose what the file has for this chart and the
-      #   class does not hold, such as data labels that are taken from cells, which is otherwise warned about. It discards nothing by
+      #   class does not hold, such as data labels that are taken from cells, which otherwise raises ArgumentError. It discards nothing by
       #   itself: a call that loses nothing returns the same with it.
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Chart]

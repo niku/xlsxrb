@@ -261,10 +261,11 @@ module Xlsxrb
       # content type follows a new +filename:+, whose extension is what a file is written with.
       #
       # @param discard_unsupported [Boolean] Whether the change may lose what the file has for this picture and the
-      #   class does not hold, such as its link or its shadow, which is otherwise warned about. It discards nothing by
+      #   class does not hold, such as its link or its shadow, which otherwise raises ArgumentError. It discards nothing by
       #   itself: a call that loses nothing returns the same with it.
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [Image]
+      # @raise [ArgumentError] If the change loses a format of the file and +discard_unsupported:+ is not true.
       # @api public
       # @rbs %a{rbs:test:skip}
       #: (?discard_unsupported: bool, **untyped changes) -> self
@@ -283,7 +284,7 @@ module Xlsxrb
         changed = super(**cleared, **DslHelpers.resized_drawing(changes, to_h), **changes).holding(kept)
         # What a loaded image keeps of its file depends on the attributes of the result, which has the parts that super was not given.
         changed = @kept.carry(self, changed) if @kept
-        Ooxml::LostFormats.warn(self, changed, allowed: discard_unsupported) unless Deprecation.called_from_library?
+        Ooxml::LostFormats.check!(self, changed, allowed: discard_unsupported) unless Deprecation.called_from_library?
         changed
       end
 
