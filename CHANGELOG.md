@@ -1,3 +1,8 @@
+## [Unreleased]
+
+### Changed
+- `errors` of `Elements::Workbook` reports a formula, a defined name, a data validation, a conditional format, a chart, a pivot table, a sparkline, a link, a table, or a shape that refers to a sheet the workbook does not have, and `valid?` returns false for it ([ADR 0066](docs/adr/0066-errors-reports-a-reference-to-a-sheet-that-is-not-there.md)). Excel opens such a file and shows `#REF!` or nothing there. `Xlsxrb.build`, a stream, and `Xlsxrb.write` do not raise for it, as before.
+
 ## [0.4.4] - 2026-12-30
 
 ### Added

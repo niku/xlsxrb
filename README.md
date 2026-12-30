@@ -157,6 +157,17 @@ wb.sheet_names # => ["Sales 2026"]
 
 It does not change a text that a formula makes a reference of, as in `INDIRECT("Sheet1!A1")`.
 
+Excel opens a file in which something refers to a sheet that is not there, and shows `#REF!` or nothing in its place. `errors` of the workbook reports each such reference ([ADR 0066](docs/adr/0066-errors-reports-a-reference-to-a-sheet-that-is-not-there.md)):
+
+```ruby
+wb = Xlsxrb.build do |w|
+  w.sheet("Data") { |s| s.row([1]) }
+  w.sheet("Report") { |s| s.row([Xlsxrb.formula("Data!A1")]) }
+end
+wb.with(sheets: [wb["Report"]]).errors.map(&:to_s)
+# => ["Sheet \"Report\" (index 0): row 0, column 0: the formula refers to the sheet \"Data\", which the workbook does not have"]
+```
+
 ### In-Memory Build (Document Creation)
 
 Constructs an in-memory `Elements::Workbook` using the declarative builder DSL:

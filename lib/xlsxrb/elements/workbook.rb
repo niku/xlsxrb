@@ -163,7 +163,8 @@ module Xlsxrb
       # When +errors:+ was not explicitly provided at construction, validates the workbook
       # on demand against Excel specification limits across sheets, rows, columns, and cells, and for
       # what else Excel does not open a file with, as +strict_excel_mode+ of {Xlsxrb.build} does. A workbook
-      # that is loaded can have errors, and is written as it is.
+      # that is loaded can have errors, and is written as it is. A reference to a sheet that the workbook does
+      # not have is an error too, although Excel opens such a file: it shows +#REF!+ there, or nothing.
       # Each error names the sheet, row, and column it was found in; see {ValidationError}.
       #
       # @example Group the errors by sheet
@@ -548,8 +549,17 @@ module Xlsxrb
         validate_style_values_into(styles, errs) if styles
         styled = [styles ? styles.cell_formats.size : 0, 1].max
         sheets.each_with_index { |sheet, idx| validate_sheet_into(sheet, idx, errs, styled, workbook_properties&.date1904? || false) }
+        validate_sheet_references_into(sheets, defined_names || [], errs)
         errs
       end
+
+      # What refers to a sheet, as Ooxml::SheetReferences names it, in the words of a message.
+      REFERRERS = {
+        formula: "the formula", data_validation: "a data validation", conditional_format: "a conditional format",
+        chart: "a series of a chart", pivot_table: "a pivot table", sparkline: "a sparkline", table: "a formula of a table",
+        shape: "the text of a shape", hyperlink: "a link", print_area: "the print area"
+      }.freeze
+      private_constant :REFERRERS
 
       class << self
         private
@@ -558,6 +568,33 @@ module Xlsxrb
         #: (String message, **untyped at) -> Elements::ValidationError
         def error(message, **at)
           ValidationError.new(message: message, **at)
+        end
+
+        # Adds an error for each place that refers to a sheet the workbook does not have (ADR 0066), one if it does so
+        # several times. The scope of a defined name is checked with the names.
+        #: (Array[Elements::Worksheet] sheets, Array[Elements::DefinedName] defined_names, Array[Elements::ValidationError] errs) -> void
+        def validate_sheet_references_into(sheets, defined_names, errs)
+          names = sheets.map(&:name)
+          there = Hash.new { |held, name| held[name] = !DslHelpers.sheet_place(names, name).nil? }
+          found = {} #: Hash[Elements::ValidationError, bool]
+          defined_names.each do |defined_name|
+            Ooxml::SheetReferences.renamed(defined_name.value.to_s) do |name|
+              found[sheet_reference_error("the defined name #{defined_name.name.inspect}", name)] = true unless there[name]
+              nil
+            end
+          end
+          sheets.each_with_index do |sheet, index|
+            Ooxml::SheetReferences.in_sheet(sheet, names) do |name, what, row, column|
+              found[sheet_reference_error(REFERRERS.fetch(what), name, sheet_index: index, sheet_name: sheet.name, row_index: row, column_index: column)] = true unless there[name]
+              nil
+            end
+          end
+          errs.concat(found.keys)
+        end
+
+        #: (String referrer, String name, **untyped at) -> Elements::ValidationError
+        def sheet_reference_error(referrer, name, **at)
+          error("#{referrer} refers to the sheet #{name.inspect}, which the workbook does not have", **at)
         end
 
         # Returns an error for each list of a sheet that holds objects of another class. The other checks

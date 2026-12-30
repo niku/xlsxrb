@@ -451,7 +451,7 @@ The images, shapes, charts, and pivot tables of a loaded workbook have no `unmap
   - `Row`: index >= 0 and `< 1,048,576`, cells array consistency
   - `Column`: index >= 0 and `< 16,384`
   - `Worksheet`: name present and valid, unique row indices
-  - `Workbook`: computed on demand across sheets, rows, columns, and cells (at least one sheet and one visible sheet, sheet state values, case-insensitive unique sheet names, `active_sheet_index`/`first_sheet_index` bounds, merge-range format, column widths, row heights, and child cell rules) unless an explicit `errors:` list was provided at construction
+  - `Workbook`: computed on demand across sheets, rows, columns, and cells (at least one sheet and one visible sheet, sheet state values, case-insensitive unique sheet names, `active_sheet_index`/`first_sheet_index` bounds, merge-range format, column widths, row heights, child cell rules, and references to sheets that the workbook does not have, [ADR 0066](adr/0066-errors-reports-a-reference-to-a-sheet-that-is-not-there.md)) unless an explicit `errors:` list was provided at construction
 * Invalid objects are still created — the caller decides how to handle `valid? == false`.
 * What `Elements::*.new` and `with` reject, and what they leave to `errors`:
   - A keyword that the class does not have, a value of another type than the attribute has, and a Symbol that is no value of the enumeration raise `ArgumentError`. No file can hold them as they are given.

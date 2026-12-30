@@ -4425,6 +4425,73 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal [workbook.unmapped_data, { a: 1 }], [renamed.unmapped_data, renamed[0].unmapped_data]
   end
 
+  # The errors of a workbook that are about a reference to the sheet +name+, as [message without its end, place].
+  def missing_sheet_errors(workbook, name)
+    ending = " refers to the sheet #{name.inspect}, which the workbook does not have"
+    workbook.errors.select { |error| error.message.end_with?(ending) }.map do |error|
+      [error.message.delete_suffix(ending), error.sheet_index, error.sheet_name, error.row_index, error.column_index].compact
+    end
+  end
+
+  test "Workbook#errors has an error for each place that refers to a sheet the workbook does not have" do
+    workbook = workbook_of_references
+    assert_equal [], workbook.errors
+
+    alone = workbook.with(sheets: [workbook[1]])
+    on_report = ["a link", "a data validation", "a conditional format", "a series of a chart", "a pivot table", "a sparkline", "the text of a shape"]
+    assert_equal [['the defined name "All"'], *on_report.map { |place| [place, 0, "Report"] }].sort, missing_sheet_errors(alone, "Data").map { |place, *at| [place, *at.first(2)] }.sort
+    assert_equal 1, missing_sheet_errors(alone, "data").size
+    assert_equal ["the formula", 0, "Report", 0, 1], missing_sheet_errors(alone, "data").first
+    assert_equal alone.errors.size, missing_sheet_errors(alone, "Data").size + 1
+    assert_false alone.valid?
+    assert_equal 'Sheet "Report" (index 0): row 0, column 1: the formula refers to the sheet "data", which the workbook does not have', alone.errors.find(&:row_index).to_s
+  end
+
+  test "Workbook#errors reports the references that a sheet with another name leaves behind, and rename_sheet leaves none" do
+    workbook = workbook_of_references
+    data, report = workbook.sheets
+    left = workbook.with(sheets: [data.with(name: "New"), report])
+    assert_equal [["a formula of a table", 0, "New"], ['the defined name "All"'], ['the defined name "Total"']], missing_sheet_errors(left, "Data").reject { |_, index| index == 1 }.sort
+    assert_equal [], workbook.rename_sheet("Data", "New").errors
+    assert_equal [], workbook.rename_sheet("Data", "DATA").errors
+  end
+
+  test "Workbook#errors reports a sheet once for a place that names it several times, and each sheet of a run" do
+    build = ->(*formulas) { Xlsxrb.build { |b| b.sheet("Data") { |s| formulas.each { |formula| s.row([Xlsxrb.formula(formula)]) } } } }
+    assert_equal [["the formula", 0, "Data", 0, 0], ["the formula", 0, "Data", 1, 0]], missing_sheet_errors(build.call("Nope!A1+SUM(Nope!B1:B2)", "Nope!A1"), "Nope")
+    { "SUM(Data:Nope!A1)" => ["Nope"], "SUM('Nope:Data'!A1)" => ["Nope"], "SUM(A:B!A1)" => %w[A B], "Nope!A1+Other!A1" => %w[Nope Other], "'O''Brien'!A1" => ["O'Brien"], "Nope!Total" => ["Nope"] }.each do |formula, missing|
+      assert_equal(missing.map { |name| %(the formula refers to the sheet #{name.inspect}, which the workbook does not have) }, build.call(formula).errors.map(&:message), formula)
+    end
+  end
+
+  test "Workbook#errors does not report what refers to no sheet of the workbook" do
+    formulas = ["data!A1", "DATA!A1", "'Data'!A1", '"Nope!A1"', 'INDIRECT("Nope!A1")', "Table1[Nope!x]", "Table1[[#This Row],[Nope!]]", "IF(A1,#REF!,0)", "[Book.xlsx]Nope!A1", "'[Book.xlsx]Nope'!A1",
+                "SUM([Book.xlsx]Nope:Other!A1)", "Total+Table1[Qty]", "'Hello!'!A1"]
+    workbook = Xlsxrb.build do |b|
+      b.sheet("Data") do |s|
+        formulas.each { |formula| s.row([Xlsxrb.formula(formula)]) }
+        s.row(["Nope!A1"])
+        s.hyperlink("A1", location: "Total")
+        s.chart(type: :bar, series: [{ name: "Q1! results", values: "Data!$A$1:$A$2" }])
+      end
+      b.sheet("Hello!") { |s| s.row([1]) }
+      b.defined_name("Total", "Data!$A$1")
+    end
+    assert_equal [], workbook.errors
+
+    # A file that is read names another workbook by a number, for which this one has no link.
+    numbered = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, formula: "[1]Nope:Other!A1+[0]!Total+#REF!A1")
+    errors = Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "Data", rows: [Xlsxrb::Elements::Row.new(index: 0, cells: [numbered])])]).errors
+    assert_equal([], errors.map(&:message).grep(/does not have/))
+  end
+
+  test "Workbook#errors reports the sheet that a defined name has as its scope once" do
+    workbook = Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "Data")], defined_names: [Xlsxrb::Elements::DefinedName.new(name: "Total", value: "Data!$A$1", local_sheet_name: "Nope")])
+    assert_equal ['defined name "Total" references unknown scope sheet "Nope"'], workbook.errors.map(&:message)
+    given = Xlsxrb::Elements::Workbook.new(sheets: workbook.sheets, defined_names: workbook.defined_names, errors: [])
+    assert_true given.valid?
+  end
+
   test "Workbook#with keeps local names and the active sheet on their sheets" do
     local = ->(name, id) { { name: name, value: "'A'!$A$1", local_sheet_id: id } }
     sheets = %w[A B C].map { |name| Xlsxrb::Elements::Worksheet.new(name: name, print_area: ("A1:B2" if name == "B")) }

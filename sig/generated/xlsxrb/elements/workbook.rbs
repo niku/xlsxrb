@@ -124,7 +124,8 @@ module Xlsxrb
       # When +errors:+ was not explicitly provided at construction, validates the workbook
       # on demand against Excel specification limits across sheets, rows, columns, and cells, and for
       # what else Excel does not open a file with, as +strict_excel_mode+ of {Xlsxrb.build} does. A workbook
-      # that is loaded can have errors, and is written as it is.
+      # that is loaded can have errors, and is written as it is. A reference to a sheet that the workbook does
+      # not have is an error too, although Excel opens such a file: it shows +#REF!+ there, or nothing.
       # Each error names the sheet, row, and column it was found in; see {ValidationError}.
       #
       # @example Group the errors by sheet
@@ -389,9 +390,20 @@ module Xlsxrb
       # : (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?, ?styles: Elements::Styles?, ?workbook_properties: Elements::WorkbookProperties?, ?app_properties: Elements::AppProperties?) -> Array[Elements::ValidationError]
       def self.validate: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?, ?styles: Elements::Styles?, ?workbook_properties: Elements::WorkbookProperties?, ?app_properties: Elements::AppProperties?) -> Array[Elements::ValidationError]
 
+      # What refers to a sheet, as Ooxml::SheetReferences names it, in the words of a message.
+      REFERRERS: untyped
+
       # Returns an error with +message+ found at +at+, the location keywords of {ValidationError}.
       # : (String message, **untyped at) -> Elements::ValidationError
       private def self.error: (String message, **untyped at) -> Elements::ValidationError
+
+      # Adds an error for each place that refers to a sheet the workbook does not have (ADR 0066), one if it does so
+      # several times. The scope of a defined name is checked with the names.
+      # : (Array[Elements::Worksheet] sheets, Array[Elements::DefinedName] defined_names, Array[Elements::ValidationError] errs) -> void
+      private def self.validate_sheet_references_into: (Array[Elements::Worksheet] sheets, Array[Elements::DefinedName] defined_names, Array[Elements::ValidationError] errs) -> void
+
+      # : (String referrer, String name, **untyped at) -> Elements::ValidationError
+      private def self.sheet_reference_error: (String referrer, String name, **untyped at) -> Elements::ValidationError
 
       # Returns an error for each list of a sheet that holds objects of another class. The other checks
       # ask the parts of a sheet for their attributes, so they need the right ones.
