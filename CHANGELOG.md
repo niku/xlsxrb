@@ -20,6 +20,7 @@
 - `errors` of a workbook names the rotation of a shape, an image, or the labels of a chart that does not fit in the file, and such a rotation of `shape` and `chart` raises `ArgumentError`. Excel does not open a file with one. `shape.with(rotation: 5_400_000)`, in the unit of the file, was written.
 - `Elements::Image.new` with `data:` that is not a String raises `ArgumentError`. The error came when the workbook was written, as a `NoMethodError`.
 - A chart, a shape, or an image whose `id` is not an Integer no longer raises `NoMethodError` when the sheet gives its drawings their numbers.
+- `inspect` of an element leaves out `options` when there are none, as it does for every other attribute that is nil.
 
 ## [0.4.0] - 2026-12-30
 

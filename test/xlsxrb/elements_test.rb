@@ -2034,6 +2034,14 @@ class ElementsTest < Test::Unit::TestCase
     assert_match(%r{at xl/worksheets/sheet1.xml row 1 cell A1}, cell.errors.map(&:to_s).first)
   end
 
+  test "inspect of a conditional format shows what it holds besides its attributes only if it holds something" do
+    rule = Xlsxrb::Elements::ConditionalFormat.new(sqref: "A1", type: :unique_values)
+    assert_match(/, pivot=nil>\z/, rule.inspect)
+    held = nil
+    Xlsxrb.build { |w| w.sheet("S") { |s| held = s.conditional_format("A1", type: :unique_values, bold: true) || s.conditional_formats.last } }
+    assert_match(/, pivot=nil, options=\{.*bold.*\}>\z/, held.inspect)
+  end
+
   test "an image takes its data as a String" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 

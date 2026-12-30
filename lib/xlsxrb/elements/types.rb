@@ -519,8 +519,10 @@ module Xlsxrb
       # @api public
       #: () -> String
       def inspect
-        pairs = self.class.const_get(:VALUE_IVARS).map do |name, ivar|
-          "#{name}=#{instance_variable_get(ivar).inspect}"
+        pairs = self.class.const_get(:VALUE_IVARS).filter_map do |name, ivar|
+          value = instance_variable_get(ivar)
+          # What an object holds besides its attributes has no reader, and most objects hold nothing.
+          "#{name}=#{value.inspect}" unless name == :options && value.nil?
         end
         "#<#{self.class} #{pairs.join(", ")}>"
       end
