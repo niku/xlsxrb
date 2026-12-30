@@ -5176,6 +5176,47 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a defined name of a workbook has the name of the sheet that it is local to" do
+    build = lambda do |w|
+      %w[A B C].each { |name| w.sheet(name) { |s| s.print_area = "A1:B2" } }
+      w.defined_name("Local", "B!$A$1", scope: "B")
+      w.defined_name("Global", "A!$A$1")
+    end
+    built = Xlsxrb.build(&build)
+    read = Xlsxrb.load(StringIO.new(Xlsxrb.write(&build)))
+    scopes = ->(workbook) { workbook.defined_names.to_h { |name| [name.value, [name.local_sheet_id, name.local_sheet_name]] } }
+    areas = %w[A B C].each_with_index.to_h { |name, index| ["'#{name}'!$A$1:$B$2", [index, name]] }
+    [built, read].each { |workbook| assert_equal({ "B!$A$1" => [1, "B"], "A!$A$1" => [nil, nil], **areas }, scopes.call(workbook)) }
+    assert_equal([[1, "New"], [1, "New"]], scopes.call(read.rename_sheet("B", "New")).values_at("New!$A$1", "'New'!$A$1:$B$2"))
+    assert_equal([[1, "B"], [2, "A"], [0, "C"]], scopes.call(read.with(sheets: read.sheets.reverse)).values_at("B!$A$1", "'A'!$A$1:$B$2", "'C'!$A$1:$B$2"))
+
+    # The index and the name say the same, so one that is given replaces both.
+    local = read.defined_name("Local", scope: "B")
+    { { local_sheet_id: 2 } => [2, "C"], { local_sheet_name: "C" } => [2, "C"], { local_sheet_id: nil } => [nil, nil], { local_sheet_name: nil } => [nil, nil], { comment: "x" } => [1, "B"] }.each do |change, scope|
+      workbook = read.with(defined_names: [local.with(**change)])
+      assert_equal(scope, scopes.call(Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook))))["B!$A$1"], change.inspect)
+      assert_empty(workbook.errors)
+    end
+    # The scope that is given by its name follows its sheet as one that is given by the index does.
+    named = read.with(defined_names: [local.with(local_sheet_name: "c")])
+    renamed = named.with(sheets: [*named.sheets[0, 2], named.sheets[2].with(name: "New")])
+    assert_equal([{ "B!$A$1" => [2, "C"] }, { "B!$A$1" => [2, "New"] }, {}], [named, renamed, named.with(sheets: named.sheets[0, 2])].map { |workbook| scopes.call(workbook).slice("B!$A$1") })
+    # An index that is not that of a sheet has no name, and is reported.
+    [-1, 3].each do |index|
+      workbook = Xlsxrb::Elements::Workbook.new(sheets: read.sheets, defined_names: [{ name: "Out", value: "A!$A$1", local_sheet_id: index }])
+      assert_nil(workbook.defined_names.first.local_sheet_name)
+      assert_equal(["defined name \"Out\" references out-of-bounds local_sheet_id #{index}"], workbook.errors.map(&:to_s))
+    end
+  end
+
+  test "print areas stay with sheets that change their names with each other" do
+    workbook = Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| { "A" => "A1:B2", "B" => "C3:D4" }.each { |name, area| w.sheet(name) { |s| s.print_area = area } } }))
+    first, second = workbook.sheets
+    changed = workbook.with(sheets: [first.with(name: "B"), second.with(name: "A")])
+    names = Xlsxrb.load(StringIO.new(Xlsxrb.write(changed))).defined_names
+    assert_equal([["'B'!$A$1:$B$2", 0, "B"], ["'A'!$C$3:$D$4", 1, "A"]], names.map { |name| [name.value, name.local_sheet_id, name.local_sheet_name] }.sort_by { |_, index, _| index })
+  end
+
   test "to_s of a hyperlink is a String for each link" do
     links = [{ url: "http://example.com/" }, { location: "S!A1" }, { url: "http://example.com/", location: "S!A1" }, { tooltip: "x" }, {}]
     assert_equal(["http://example.com/", "S!A1", "http://example.com/", "", ""], links.map { |link| Xlsxrb::Elements::Hyperlink.new(**link).to_s })

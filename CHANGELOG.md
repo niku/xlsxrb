@@ -20,6 +20,7 @@ Upgrading from 0.4.x: see [docs/UPGRADING-0.5.md](docs/UPGRADING-0.5.md). This r
 - `max_uncompressed_size: nil` of `Xlsxrb.read` and `Xlsxrb.load` turns the limit off, as nil does for the other limits. It was taken for the default of 500 MiB, and warned since 0.4.1. The default is the same.
 - `each`, `each_row`, `each_row_values`, and `each_cell` with a block return their receiver, as `each` of the core classes does: those of `Elements::Workbook`, `Elements::Worksheet`, `Elements::Row`, `Elements::RichText`, `StreamSheet`, and `StreamRow`. In a loaded workbook they returned the list that they went through, and in `Xlsxrb.read` nil.
 - `Elements::Hyperlink#to_s` returns `""` for a link without a target. It returned nil.
+- `local_sheet_name` of a defined name of a workbook is the name of its sheet, and `to_h` has it. It was nil. `with` of `Elements::DefinedName` replaces both `local_sheet_id` and `local_sheet_name` when one of them is given, and a workbook sets the other one from its sheets.
 
 ### Removed
 - `dxf:` of `conditional_format`, and `dxf` and `dxf=` in its block ([ADR 0060](docs/adr/0060-names-spell-out-shortened-words-and-say-what-a-part-holds.md)). Use `differential_format`.

@@ -668,9 +668,10 @@ module Xlsxrb
       attr_reader :name #: String?
       # Formula or range expression.
       attr_reader :value #: String
-      # 0-based sheet index for sheet-scoped names.
+      # 0-based index of the sheet that the name is local to, or nil for a name of the workbook.
       attr_reader :local_sheet_id #: Integer?
-      # Worksheet name for sheet-scoped names.
+      # Name of the sheet that the name is local to. A workbook gives its defined names the name of the sheet
+      # at {#local_sheet_id}.
       attr_reader :local_sheet_name #: String?
       # Optional descriptive comment.
       attr_reader :comment #: String?
@@ -684,6 +685,19 @@ module Xlsxrb
         @hidden = hidden
         @comment = comment
         freeze
+      end
+
+      # Returns a new defined name with the given attributes replaced. +local_sheet_id+ and +local_sheet_name+
+      # say the same, so one that is given without the other replaces both.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides.
+      # @return [self]
+      # @api public
+      # @rbs %a{rbs:test:skip}
+      #: (**untyped changes) -> self
+      def with(**changes)
+        changes = { local_sheet_id: nil, local_sheet_name: nil, **changes } if changes.key?(:local_sheet_id) || changes.key?(:local_sheet_name)
+        super
       end
 
       # Returns whether the defined name is hidden.

@@ -113,7 +113,7 @@ module Xlsxrb
                   end
         @unmapped_data = Elements.frozen_value(unmapped_data)
         @errors = (ValidationError.list(errors).freeze if errors) #: Array[Elements::ValidationError]?
-        @defined_names = (defined_names || unmapped_data[:defined_names] || []).map { |name| record(DefinedName, name) }.freeze
+        @defined_names = (defined_names || unmapped_data[:defined_names] || []).map { |name| in_named_sheet(record(DefinedName, name)) }.freeze
         @workbook_properties = properties
         @workbook_view = record(WorkbookView, workbook_view || unmapped_data[:workbook_view])
         @calculation_properties = record(CalculationProperties, calculation_properties || unmapped_data[:calculation_properties])
@@ -1132,6 +1132,18 @@ module Xlsxrb
         end
       end
 
+      # Returns the defined name with the index and the name of the sheet that it is local to, if the workbook has
+      # that sheet. The index says which it is if there are both.
+      #: (Elements::DefinedName defined_name) -> Elements::DefinedName
+      def in_named_sheet(defined_name)
+        index = defined_name.local_sheet_id
+        index = sheets.index { |held| held.name.to_s.casecmp?(defined_name.local_sheet_name.to_s) } if index.nil? && defined_name.local_sheet_name
+        sheet = sheets.at(index) if index.is_a?(Integer) && !index.negative?
+        return defined_name if sheet.nil? || (index == defined_name.local_sheet_id && sheet.name == defined_name.local_sheet_name)
+
+        defined_name.with(local_sheet_id: index, local_sheet_name: sheet.name)
+      end
+
       # Builds a custom property from a Hash with Symbol or String keys.
       #: (untyped name, Hash[untyped, untyped] entry) -> Elements::CustomProperty
       def custom_property(name, entry)
@@ -1235,9 +1247,9 @@ module Xlsxrb
       #: (Elements::DefinedName defined_name_entry, String target_name, Integer idx, String? old_name, String new_name) -> bool
       def matches_sheet_print_dn?(defined_name_entry, target_name, idx, old_name, new_name)
         return false unless defined_name_entry.name == target_name
-        return true if !defined_name_entry.local_sheet_id.nil? && defined_name_entry.local_sheet_id == idx
+        return defined_name_entry.local_sheet_id == idx unless defined_name_entry.local_sheet_id.nil?
         return true if defined_name_entry.local_sheet_name && [old_name, new_name].include?(defined_name_entry.local_sheet_name)
-        return false unless defined_name_entry.local_sheet_id.nil? && defined_name_entry.value
+        return false unless defined_name_entry.value
 
         [old_name, new_name].compact.uniq.any? do |sname|
           defined_name_entry.value.start_with?("#{DslHelpers.quote_sheet_name(sname)}!", "#{sname}!")

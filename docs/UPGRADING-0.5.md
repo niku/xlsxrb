@@ -58,3 +58,4 @@ These methods are not public:
 | `max_uncompressed_size: nil` of `Xlsxrb.read` and `Xlsxrb.load`, for the default of 500 MiB | No limit. Leave the option out for the default | Warns since 0.4.1 |
 | `each`, `each_row`, `each_row_values`, and `each_cell` with a block return an Array in a loaded workbook and nil in `Xlsxrb.read` | They return their receiver. Use `rows`, `cells`, or `sheets` for the Array | No warning |
 | `Elements::Hyperlink#to_s` is nil for a link without a target | `""` | No warning |
+| `local_sheet_name` of a defined name of a workbook is nil, and `to_h` has no `:local_sheet_name` | The name of the sheet at `local_sheet_id`. `with(local_sheet_id: nil)` and `with(local_sheet_name: nil)` remove both | No warning |

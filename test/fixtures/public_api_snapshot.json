@@ -5783,6 +5783,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::DefinedName#with": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped changes) -> self"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::DifferentialFormat#alignment": {
       "kind": "attr_reader",
       "signatures": [

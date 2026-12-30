@@ -504,6 +504,11 @@ module Xlsxrb
       # : (untyped entries) -> Array[Elements::CustomProperty]?
       def custom_property_list: (untyped entries) -> Array[Elements::CustomProperty]?
 
+      # Returns the defined name with the index and the name of the sheet that it is local to, if the workbook has
+      # that sheet. The index says which it is if there are both.
+      # : (Elements::DefinedName defined_name) -> Elements::DefinedName
+      def in_named_sheet: (Elements::DefinedName defined_name) -> Elements::DefinedName
+
       # Builds a custom property from a Hash with Symbol or String keys.
       # : (untyped name, Hash[untyped, untyped] entry) -> Elements::CustomProperty
       def custom_property: (untyped name, Hash[untyped, untyped] entry) -> Elements::CustomProperty

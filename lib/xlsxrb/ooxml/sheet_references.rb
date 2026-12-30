@@ -94,7 +94,7 @@ module Xlsxrb
         def in_defined_names(names, &)
           mapped(names) do |name|
             local = name.local_sheet_name && yield(name.local_sheet_name, :defined_name, nil, nil)
-            name = name.with(local_sheet_name: local) if local
+            name = name.with(local_sheet_id: name.local_sheet_id, local_sheet_name: local) if local
             in_attributes(name, :defined_name, %i[value], &)
           end
         end

@@ -1639,8 +1639,8 @@ class ElementsTest < Test::Unit::TestCase
     ]
     wb = Xlsxrb::Elements::Workbook.new(sheets: [ws1, ws2], defined_names: dns)
 
-    wrapped_dns = dns.map { |d| Xlsxrb::Elements::DefinedName.new(**d) }
-    assert_equal(wrapped_dns, wb.defined_names)
+    # The name of the sheet comes from the workbook.
+    assert_equal([Xlsxrb::Elements::DefinedName.new(**dns[0]), Xlsxrb::Elements::DefinedName.new(**dns[1], local_sheet_name: "Details")], wb.defined_names)
     assert_equal("Summary!$B$10", wb.defined_name("TotalRevenue").value)
     assert_nil(wb.defined_name("NonExistent"))
 
@@ -1651,7 +1651,7 @@ class ElementsTest < Test::Unit::TestCase
 
     # Fallback to unmapped_data if defined_names not passed explicitly
     wb_unmapped = Xlsxrb::Elements::Workbook.new(sheets: [ws1], unmapped_data: { defined_names: dns })
-    assert_equal(wrapped_dns, wb_unmapped.defined_names)
+    assert_equal(dns.map { |d| Xlsxrb::Elements::DefinedName.new(**d) }, wb_unmapped.defined_names)
   end
 
   test "workbook validate checks non-array sheets" do
@@ -8854,7 +8854,7 @@ class ElementsTest < Test::Unit::TestCase
     of_the_sheet = [area["X!$B$2", local_sheet_id: 0], area["X!$B$2", local_sheet_name: "It's"], area["X!$B$2", local_sheet_name: "New"], area["'It''s'!$B$2"], area["It's!$B$2"], area["New!$B$2"], area["'New'!$B$2"]]
     of_the_sheet.each { |name| assert_equal([], left[name], name.inspect) }
     others = [
-      area["New!$B$2", local_sheet_id: 1], area["X!$B$2", local_sheet_name: "B"], area["B!$B$2"], area["Newer!$B$2"], area[nil],
+      area["New!$B$2", local_sheet_id: 1, local_sheet_name: "B"], area["X!$B$2", local_sheet_id: 1, local_sheet_name: "B"], area["B!$B$2"], area["Newer!$B$2"], area[nil],
       elements::DefinedName.new(name: "Rate", value: "New!$B$2"), elements::DefinedName.new(name: "_xlnm.Print_Titles", value: "New!$1:$1")
     ]
     assert_equal(others, left[*others])
