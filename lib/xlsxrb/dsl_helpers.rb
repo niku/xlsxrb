@@ -2209,6 +2209,14 @@ module Xlsxrb
       end.freeze
     end
 
+    # Returns whether a file can hold the angle +degrees+: an xsd:int of 60,000ths of a degree.
+    #
+    # @api private
+    #: (Numeric degrees) -> bool
+    def self.stored_angle?(degrees)
+      Elements::DrawingUnits.to_ooxml(degrees, :degrees).between?(-2_147_483_648, 2_147_483_647)
+    end
+
     # Returns the first link of +range_links+ whose range holds the cell +ref+, or nil.
     #
     # @api private
@@ -8292,7 +8300,10 @@ module Xlsxrb
         values = CHART_PARTS.fetch(kind).fetch(:values)
         part.each do |key, value|
           type = values[key]
-          next if value.is_a?(Numeric) && %i[degrees title_size].include?(type)
+          if value.is_a?(Numeric) && %i[degrees title_size].include?(type)
+            problems << "#{context} #{key}: takes degrees that fit in 32 bits of 60,000ths, got #{value}" if type == :degrees && !stored_angle?(value)
+            next
+          end
 
           form = chart_value_form(type, value)
           problems << "#{context} #{key}: takes #{form}, got #{value.inspect}" if form

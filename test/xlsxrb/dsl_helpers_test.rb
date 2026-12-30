@@ -7670,6 +7670,8 @@ class DslHelpersChartOfSheetTest < Test::Unit::TestCase
     problems = Xlsxrb::DslHelpers.chart_type_problems(held)
     assert_equal(['chart vary_colors: takes true or false, got "y"', 'chart category_axis title rotation: takes a number from -360 to 360, in degrees, got "a"', "chart title overlay: takes true or false, got 1", 'chart legend overlay: takes true or false, got "x"'].sort, problems.sort)
     assert_empty(Xlsxrb::DslHelpers.chart_type_problems(chart(series: { values: "A1" })))
+    far = @elements::Chart.holding(type: :bar, category_axis: @elements::ChartAxis.holding(label_rotation: 40_000))
+    assert_equal(["chart category_axis label_rotation: takes degrees that fit in 32 bits of 60,000ths, got 40000"], Xlsxrb::DslHelpers.chart_type_problems(far))
   end
 
   test "a value object of a chart rejects a keyword of 0.3.x with the one that replaces it" do

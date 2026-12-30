@@ -17,6 +17,7 @@
 ### Fixed
 - An image with a line, a source rectangle, or an opacity that was loaded is written as it was read after `with` with the attributes that it has ([ADR 0056](docs/adr/0056-unchanged-drawings-charts-and-pivot-tables-are-written-as-read.md)). It was written from its attributes, without the dash of its line, for example.
 - `pivot_table`, `defined_name`, `custom_property`, and `default_font` return nil, as every other command does ([ADR 0010](docs/adr/0010-one-dsl-for-built-and-streamed-workbooks.md)). `pivot_table` returned the list that the sheet holds its pivot tables in, and emptying it removed them. `row` of a stream returned the start of the file of the sheet for the row that fills its buffer.
+- `errors` of a workbook names the rotation of a shape, an image, or the labels of a chart that does not fit in the file, and such a rotation of `shape` and `chart` raises `ArgumentError`. Excel does not open a file with one. `shape.with(rotation: 5_400_000)`, in the unit of the file, was written.
 
 ## [0.4.0] - 2026-12-30
 

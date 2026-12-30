@@ -1207,6 +1207,12 @@ module Xlsxrb
     # : (Hash[String, untyped] links) -> Array[Array[untyped]]
     def self.range_links: (Hash[String, untyped] links) -> Array[Array[untyped]]
 
+    # Returns whether a file can hold the angle +degrees+: an xsd:int of 60,000ths of a degree.
+    #
+    # @api private
+    # : (Numeric degrees) -> bool
+    def self.stored_angle?: (Numeric degrees) -> bool
+
     # Returns the first link of +range_links+ whose range holds the cell +ref+, or nil.
     #
     # @api private

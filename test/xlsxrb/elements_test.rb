@@ -10696,6 +10696,11 @@ class ElementsTest < Test::Unit::TestCase
       assert_equal([], errors.call(build.call({ rotation: 45 })), label)
       turned = Xlsxrb::Elements::Workbook.validate([Xlsxrb::Elements::Worksheet.new(name: "S", **build.call({ rotation: Float::NAN }))])
       assert_equal([["#{label} rotation: takes a finite number, got NaN", 0, "S"]], turned.map { |error| [error.message, error.sheet_index, error.sheet_name] })
+      # The angle of a file is an xsd:int.
+      [-2_147_483_648, 2_147_483_647].each { |stored| assert_equal([], errors.call(build.call({ rotation: stored / 60_000.0 })), "#{label} #{stored}") }
+      [5_400_000, -35_792].each do |degrees|
+        assert_equal(["#{label} rotation: takes degrees that fit in 32 bits of 60,000ths, got #{degrees}.0"], errors.call(build.call({ rotation: degrees })))
+      end
     end
 
     shapes = [Xlsxrb::Elements::Shape.new(**none), Xlsxrb::Elements::Shape.new(**none, to_row: -2)]
