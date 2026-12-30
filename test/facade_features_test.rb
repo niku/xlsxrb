@@ -5148,6 +5148,37 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(["Total"] * 2, ["Total", :Total].map { |name| workbook.defined_name(name).name })
   end
 
+  test "a sheet of a file raises after the block, whatever the source is" do
+    file = Xlsxrb.write { |w| %w[S T].each { |name| w.sheet(name) { |s| s.row([1]) } } }
+    closed = Xlsxrb::Error.new("A sheet of Xlsxrb.read is used after the block, when its file is closed; use it in the block, or load the workbook with Xlsxrb.load")
+    Dir.mktmpdir do |directory|
+      path = File.join(directory, "a.xlsx")
+      File.binwrite(path, file)
+      [path, Pathname.new(path), StringIO.new(file), [file].each, :open_file, :closed_file].each do |given|
+        source = given.is_a?(Symbol) ? File.new(path, "rb") : given
+        held = unread = nil
+        Xlsxrb.read(source) { |sheet| sheet.name == "S" ? (held = sheet.tap(&:merged_cells)) : (unread = sheet) }
+        source.close if given == :closed_file
+        [-> { held.each_row.to_a }, -> { held.each_row { |row| row } }, -> { unread.columns }].each { |use| assert_raise(closed, given.inspect) { use.call } }
+        # What was read in the block, and what the sheet was made with, stay.
+        assert_equal([[], "S", :visible], [held.merged_cells, held.name, held.state])
+        source.close if given == :open_file
+      end
+    end
+  end
+
+  test "a size limit of nil is none" do
+    file = Xlsxrb.write { |w| w.sheet("S") { |s| 50.times { |index| s.row(["text #{index}"]) } } }
+    reads = [->(**limits) { Xlsxrb.load(StringIO.new(file), **limits).sheet(0).rows.size }, ->(**limits) { [].tap { |rows| Xlsxrb.read(StringIO.new(file), **limits) { |sheet| sheet.each_row { |row| rows << row } } }.size }]
+    reads.each do |read|
+      assert_equal([50, 50], [read.call, read.call(max_uncompressed_size: nil, max_total_uncompressed_size: nil)])
+      assert_raise(Xlsxrb::ZipBombError.new("ZIP bomb detected: Uncompressed size exceeds 100 bytes")) { read.call(max_uncompressed_size: 100) }
+    end
+    assert_nil(Xlsxrb::Ooxml::ZipReader.check_entry_size(10**12, nil))
+    assert_nil(Xlsxrb::Ooxml::ZipReader.check_entry_size(9, 9))
+    assert_raise(Xlsxrb::ZipBombError) { Xlsxrb::Ooxml::ZipReader.check_entry_size(10, 9) }
+  end
+
   test "the size limit of an entry is a positive Integer" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 

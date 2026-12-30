@@ -16,6 +16,8 @@ Upgrading from 0.4.x: see [docs/UPGRADING-0.5.md](docs/UPGRADING-0.5.md). This r
 - `category_ref_type:` of a chart series takes `:number` and nil only, and the words of the file, such as `sort_by: "cellColor"` and `operator: "greaterThan"`, raise `ArgumentError` in `filter_column`, in `sort_state`, and in `Elements::ConditionalFormatThreshold`, `Elements::IconSet`, `Elements::CustomFilter`, `Elements::DynamicFilter`, and `Elements::IconFilter` ([ADR 0024](docs/adr/0024-canonical-snake-case-symbols-for-ooxml-enums.md)). They warned since 0.4.1.
 - `filter_column` takes the attributes of `Elements::FilterColumn` by their names only: `values:`, `filters:`, `and:`, and `dynamic_type:` with a `type:` raise `ArgumentError` that names what takes their place, `filters:`, `custom_filters:`, `custom_filters_and:`, or `dynamic_filter: { type: }`. They warned since 0.4.1.
 - `perspective:` in `view_3d:` of `chart` and `Elements::ChartView3D#perspective` are in degrees, as Excel shows them, and up to 120: `view_3d: { perspective: 15 }`. They were in half degrees, as in the file. Giving it warned since 0.4.1.
+- A sheet of `Xlsxrb.read` that is used after the block raises `Xlsxrb::Error` when it would read from the file. What was read in the block stays. It read the file again, and warned since 0.4.1, for a path since 0.4.5.
+- `max_uncompressed_size: nil` of `Xlsxrb.read` and `Xlsxrb.load` turns the limit off, as nil does for the other limits. It was taken for the default of 500 MiB, and warned since 0.4.1. The default is the same.
 
 ### Removed
 - `dxf:` of `conditional_format`, and `dxf` and `dxf=` in its block ([ADR 0060](docs/adr/0060-names-spell-out-shortened-words-and-say-what-a-part-holds.md)). Use `differential_format`.

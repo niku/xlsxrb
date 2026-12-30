@@ -76,15 +76,21 @@ module Xlsxrb
       end
 
       # Opens a ZIP from a file path or IO and yields the reader.
-      # A max_total_uncompressed_size of nil turns the limit across entries off.
-      # : (untyped source, ?max_uncompressed_size: Integer, ?max_total_uncompressed_size: Integer?) ?{ (ZipReader) -> untyped } -> (ZipReader | untyped)
-      def self.open: (untyped source, ?max_uncompressed_size: Integer, ?max_total_uncompressed_size: Integer?) ?{ (ZipReader) -> untyped } -> (ZipReader | untyped)
+      # A limit of nil is none.
+      # : (untyped source, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?) ?{ (ZipReader) -> untyped } -> (ZipReader | untyped)
+      def self.open: (untyped source, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?) ?{ (ZipReader) -> untyped } -> (ZipReader | untyped)
+
+      # Raises when an entry has more bytes than +limit+, or never for a limit of nil.
+      #
+      # @raise [ZipBombError]
+      # : (Integer size, Integer? limit) -> void
+      def self.check_entry_size: (Integer size, Integer? limit) -> void
 
       # : (untyped limit, String name) -> Integer?
       def self.validate_positive_limit!: (untyped limit, String name) -> Integer?
 
-      # : (untyped io, ?max_uncompressed_size: Integer, ?max_total_uncompressed_size: Integer?, ?should_close_io: bool, ?filepath: String?) -> void
-      def initialize: (untyped io, ?max_uncompressed_size: Integer, ?max_total_uncompressed_size: Integer?, ?should_close_io: bool, ?filepath: String?) -> void
+      # : (untyped io, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?should_close_io: bool) -> void
+      def initialize: (untyped io, ?max_uncompressed_size: Integer?, ?max_total_uncompressed_size: Integer?, ?should_close_io: bool) -> void
 
       # Returns a Hash { entry_name => raw_bytes } for all entries.
       # : () -> Hash[String, String?]
@@ -146,10 +152,8 @@ module Xlsxrb
 
       private
 
-      # Warns about the first use after the archive was closed, which a file in memory or a path still allows.
-      # : () -> void
-      def warn_closed: () -> void
-
+      # @raise [Error] If the archive was closed, which a sheet that is used after the block finds.
+      # : () -> untyped
       def io: () -> untyped
 
       def catalog: () -> untyped

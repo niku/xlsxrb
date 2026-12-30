@@ -54,3 +54,5 @@ These methods are not public:
 | 0.4.x | 0.5.0 | Notice |
 | :--- | :--- | :--- |
 | `perspective:` in `view_3d:` of `chart`, and `Elements::ChartView3D#perspective`, in half degrees, as in the file | In degrees, as Excel shows them: divide a number that is given by 2, and leave out a division of one that is read. `perspective` returns a Float | Giving it warns since 0.4.1. No warning for reading it |
+| A sheet of `Xlsxrb.read` that is used after the block, as in `Xlsxrb.read(path) { \|sheet\| @sheet = sheet }` | Raises `Xlsxrb::Error` when it would read from the file. Use it in the block, or load the workbook with `Xlsxrb.load`. What was read in the block stays | Warns since 0.4.1, for a path since 0.4.5 |
+| `max_uncompressed_size: nil` of `Xlsxrb.read` and `Xlsxrb.load`, for the default of 500 MiB | No limit. Leave the option out for the default | Warns since 0.4.1 |

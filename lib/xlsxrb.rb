@@ -866,7 +866,7 @@ module Xlsxrb
   # @param source [String, Pathname, IO, StringIO, Enumerable<String>] Path to the .xlsx file, readable IO-like stream, or chunk-yielding enumerable.
   # @param password [String, nil] Password for decrypting password-protected (ECMA-376 Standard/Agile) workbooks.
   # @param max_uncompressed_size [Integer, nil] Maximum allowed uncompressed size in bytes per entry (ZIP bomb defense). Defaults
-  #   to 500 MiB. +nil+ is taken for the default, and turns the limit off from 0.5.0 on.
+  #   to 500 MiB. +nil+ turns the limit off.
   # @param max_total_uncompressed_size [Integer, nil] Maximum cumulative uncompressed size in bytes across the archive entries
   #   that are read, counting an entry again each time it is read. Defaults to 1 GiB; +nil+ turns the limit off.
   # @param max_cells [Integer, nil] Maximum total parsed cell count across all worksheets in the workbook.
@@ -887,13 +887,10 @@ module Xlsxrb
     raise ArgumentError, "Xlsxrb.read requires a block; pass a block, or use Xlsxrb.load to get the whole workbook" unless block_given?
 
     validate_positive_limit!(max_uncompressed_size, "max_uncompressed_size")
-    warn_unset_entry_limit if max_uncompressed_size.nil?
     validate_positive_limit!(max_total_uncompressed_size, "max_total_uncompressed_size")
     validate_positive_limit!(max_cells, "max_cells")
     prepared_source = prepare_source_io(source, password)
-    zip_options = { max_total_uncompressed_size: max_total_uncompressed_size } #: Hash[Symbol, Integer?]
-    zip_options[:max_uncompressed_size] = max_uncompressed_size if max_uncompressed_size
-    zip_reader = Ooxml::ZipReader.open(prepared_source, **zip_options)
+    zip_reader = Ooxml::ZipReader.open(prepared_source, max_uncompressed_size: max_uncompressed_size, max_total_uncompressed_size: max_total_uncompressed_size)
     cell_counter = max_cells ? [0] : nil
 
     begin
@@ -967,7 +964,7 @@ module Xlsxrb
   # @param source [String, Pathname, IO, StringIO, Enumerable<String>] Path to the .xlsx file, readable IO-like stream, or chunk-yielding enumerable.
   # @param password [String, nil] Password for decrypting password-protected (ECMA-376 Standard/Agile) workbooks.
   # @param max_uncompressed_size [Integer, nil] Maximum uncompressed file size threshold in bytes for zip bomb protection.
-  #   Defaults to 500 MiB. +nil+ is taken for the default, and turns the limit off from 0.5.0 on.
+  #   Defaults to 500 MiB. +nil+ turns the limit off.
   # @param max_total_uncompressed_size [Integer, nil] Maximum cumulative uncompressed size in bytes across all archive entries,
   #   with the text that shared formulas get in their cells. Defaults to 1 GiB; +nil+ turns the limit off.
   # @param max_cells [Integer, nil] Maximum total parsed cell count across all worksheets in the workbook.
@@ -982,13 +979,10 @@ module Xlsxrb
   def self.load(source, password: nil, max_uncompressed_size: Ooxml::ZipReader::MAX_UNCOMPRESSED_SIZE, max_total_uncompressed_size: Ooxml::ZipReader::DEFAULT_MAX_TOTAL_UNCOMPRESSED_SIZE, max_cells: DEFAULT_MAX_CELLS)
     DslHelpers.reject_unused_block("Xlsxrb.load", "it returns the workbook, and Xlsxrb.read yields the sheets to a block") if block_given?
     validate_positive_limit!(max_uncompressed_size, "max_uncompressed_size")
-    warn_unset_entry_limit if max_uncompressed_size.nil?
     validate_positive_limit!(max_total_uncompressed_size, "max_total_uncompressed_size")
     validate_positive_limit!(max_cells, "max_cells")
     prepared_source = prepare_source_io(source, password)
-    zip_options = { max_total_uncompressed_size: max_total_uncompressed_size } #: Hash[Symbol, Integer?]
-    zip_options[:max_uncompressed_size] = max_uncompressed_size if max_uncompressed_size
-    zip_reader = Ooxml::ZipReader.open(prepared_source, **zip_options)
+    zip_reader = Ooxml::ZipReader.open(prepared_source, max_uncompressed_size: max_uncompressed_size, max_total_uncompressed_size: max_total_uncompressed_size)
     cell_counter = max_cells ? [0] : nil
     kept_parts = Ooxml::KeptParts::Collector.new(zip_reader)
 
@@ -1555,11 +1549,6 @@ module Xlsxrb
       raise ArgumentError, "#{name} must be a positive Integer" unless limit.is_a?(Integer) && limit.positive?
 
       limit
-    end
-
-    #: () -> void
-    def warn_unset_entry_limit
-      Deprecation.warn("max_uncompressed_size: nil is taken for the default of 500 MiB. Version 0.5.0 will take it for no limit; leave it out for the default.", uplevel: nil)
     end
 
     # Gives the block variable of an Enumerator, such as the body of a web response, the method that a
