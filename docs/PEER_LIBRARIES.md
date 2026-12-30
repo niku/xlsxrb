@@ -82,35 +82,33 @@ The OpenXML (ECMA-376) specification defines two ways to store text in cells:
 
 ## Detailed Benchmark Results
 
-The following benchmarks evaluate processing 1,000,000 cells (100,000 rows × 10 columns) containing standard business data (integers, strings, floats, booleans, and dates) across 3 isolated subprocess runs.
+The following benchmarks evaluate processing 1,000,000 cells (100,000 rows × 10 columns) containing standard business data (integers, strings, floats, booleans, and dates) across 5 isolated subprocess runs.
 
-Environment: Ruby 4.1.0 on aarch64-linux (the `ruby:4.1` Docker image on Apple silicon), measured on 2026-12-28 with xlsxrb 0.3.6. All libraries run with YJIT enabled (`RUBY_YJIT_ENABLE=1`), because Rails 7.2 and later enable YJIT by default (`config.yjit`). CRuby itself does not enable YJIT by default. xlsxrb writes with its default ZIP compression level 1 ([ADR 0009](adr/0009-default-zip-compression-level.md)); the other writers use zlib's default level 6, so their files are smaller.
+Environment: Ruby 4.1.0 on aarch64-linux (the `ruby:4.1` Docker image on Apple silicon), measured on 2026-12-30 with xlsxrb 0.4.0. All libraries run with YJIT enabled (`RUBY_YJIT_ENABLE=1`), because Rails 7.2 and later enable YJIT by default (`config.yjit`). CRuby itself does not enable YJIT by default. xlsxrb writes with its default ZIP compression level 1 ([ADR 0009](adr/0009-default-zip-compression-level.md)); the other writers use zlib's default level 6, so their files are smaller.
 
 ### Write Performance (1,000,000 cells)
 
-| Library | Version | Model | String Storage | Time (Median) | Time (Mean) | Peak Memory | GC Count |
+| Library | Version | Model | String Storage | Time (Median) | Fastest to Slowest | Peak Memory | GC Count |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| xlsxrb (Streaming) | - | Streaming | SST (Shared) | 0.46 s | 0.46 s | 74.7 MB | 15 |
-| xlsxtream | 3.1.0 | Streaming | Inline String | 0.94 s | 0.94 s | 21.5 MB | 75 |
-| xlsxrb (In-Memory) | - | In-Memory | SST (Shared) | 1.29 s | 1.29 s | 297.0 MB | 16 |
-| fast_excel | 0.6.1 | Streaming | SST (Shared) | 1.65 s | 1.64 s | 152.0 MB | 64 |
-| write_xlsx | 1.15.8 | In-Memory | SST (Shared) | 2.46 s | 2.53 s | 226.0 MB | 32 |
-| caxlsx | 4.5.0 | In-Memory | Inline String | 2.59 s | 2.63 s | 158.0 MB | 27 |
-| rubyXL | 3.5.0 | In-Memory | Inline String | 34.40 s | 34.93 s | 2225.1 MB | 84 |
+| xlsxrb (Streaming) | - | Streaming | SST (Shared) | 0.42 s | 0.40 to 0.46 s | 60.4 MB | 18 |
+| xlsxtream | 3.1.0 | Streaming | Inline String | 0.91 s | 0.91 to 0.93 s | 21.5 MB | 75 |
+| xlsxrb (In-Memory) | - | In-Memory | SST (Shared) | 1.21 s | 1.18 to 1.27 s | 285.7 MB | 20 |
+| fast_excel | 0.6.1 | Streaming | SST (Shared) | 1.55 s | 1.48 to 1.62 s | 152.0 MB | 64 |
+| write_xlsx | 1.15.8 | In-Memory | SST (Shared) | 2.26 s | 2.17 to 2.46 s | 183.1 MB | 47 |
+| caxlsx | 4.5.0 | In-Memory | Inline String | 2.49 s | 2.47 to 2.65 s | 158.5 MB | 27 |
+| rubyXL | 3.5.0 | In-Memory | Inline String | 28.67 s | 27.35 to 30.72 s | 2210.5 MB | 92 |
 
 ### Read Performance (1,000,000 cells)
 
-| Library | Version | Model | Time (Median) | Time (Mean) | Peak Memory | GC Count |
+| Library | Version | Model | Time (Median) | Fastest to Slowest | Peak Memory | GC Count |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| xlsxrb (Streaming) | - | Streaming | 1.26 s | 1.25 s | 74.1 MB | 33 |
-| xlsxrb (In-Memory) | - | In-Memory | 1.85 s | 1.92 s | 324.7 MB | 18 |
-| simple_xlsx_reader | 5.1.0 | Streaming | 3.29 s | 3.35 s | 31.1 MB | 490 |
-| roo | 4.0.0 | Streaming | 7.13 s | 7.12 s | 117.1 MB | 70 |
-| creek | 2.6.3 | Streaming | 8.77 s | 9.14 s | 817.8 MB | 235 |
-| xsv | 1.4.1 | Streaming | 11.86 s | 12.16 s | 58.6 MB | 1395 |
-| rubyXL | 3.5.0 | In-Memory | 34.41 s | 33.94 s | 1841.7 MB | 115 |
-
-The 2026-11-09 measurement, with an earlier xlsxrb on Ruby 4.0.9, had 1.86 s and 379.3 MB for the in-memory write of xlsxrb, 1.74 s for its streaming read, and 4.18 s and 521.6 MB for its in-memory read.
+| xlsxrb (Streaming) | - | Streaming | 1.25 s | 1.24 to 1.28 s | 74.5 MB | 44 |
+| xlsxrb (In-Memory) | - | In-Memory | 1.80 s | 1.79 to 1.83 s | 336.6 MB | 18 |
+| simple_xlsx_reader | 5.1.0 | Streaming | 3.10 s | 2.95 to 3.16 s | 31.2 MB | 490 |
+| creek | 2.6.3 | Streaming | 5.96 s | 5.55 to 6.15 s | 817.6 MB | 235 |
+| roo | 4.0.0 | Streaming | 6.21 s | 5.98 to 6.37 s | 118.7 MB | 68 |
+| xsv | 1.4.1 | Streaming | 11.06 s | 10.91 to 11.24 s | 58.7 MB | 1397 |
+| rubyXL | 3.5.0 | In-Memory | 23.66 s | 23.36 to 24.50 s | 2001.8 MB | 109 |
 
 ---
 

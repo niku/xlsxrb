@@ -43,41 +43,41 @@
     <line x1="340.0" y1="65" x2="340.0" y2="320" class="grid"/>
     <text x="340.0" y="335" font-family="sans-serif" font-size="10" fill="#64748b" text-anchor="middle">3s</text>
     
-    <!-- xlsxrb (Streaming): 0.46s -->
+    <!-- xlsxrb (Streaming): 0.42s -->
     <text x="150" y="85" text-anchor="end" class="label-accent">xlsxrb (Streaming)</text>
-    <rect x="160" y="72" width="27.6" height="18" rx="3" fill="#3b82f6"/>
-    <text x="195.6" y="85" class="value">0.46 s</text>
+    <rect x="160" y="72" width="25.2" height="18" rx="3" fill="#3b82f6"/>
+    <text x="193.2" y="85" class="value">0.42 s</text>
 
-    <!-- xlsxtream 3.1.0: 0.94s -->
+    <!-- xlsxtream 3.1.0: 0.91s -->
     <text x="150" y="120" text-anchor="end" class="label">xlsxtream 3.1.0</text>
-    <rect x="160" y="107" width="56.4" height="18" rx="3" fill="#64748b"/>
-    <text x="224.4" y="120" class="value">0.94 s</text>
+    <rect x="160" y="107" width="54.6" height="18" rx="3" fill="#64748b"/>
+    <text x="222.6" y="120" class="value">0.91 s</text>
 
-    <!-- xlsxrb (In-Memory): 1.29s -->
+    <!-- xlsxrb (In-Memory): 1.21s -->
     <text x="150" y="155" text-anchor="end" class="label-accent">xlsxrb (In-Memory)</text>
-    <rect x="160" y="142" width="77.4" height="18" rx="3" fill="#3b82f6"/>
-    <text x="245.4" y="155" class="value">1.29 s</text>
+    <rect x="160" y="142" width="72.6" height="18" rx="3" fill="#3b82f6"/>
+    <text x="240.6" y="155" class="value">1.21 s</text>
 
-    <!-- fast_excel 0.6.1: 1.65s -->
+    <!-- fast_excel 0.6.1: 1.55s -->
     <text x="150" y="190" text-anchor="end" class="label">fast_excel 0.6.1</text>
-    <rect x="160" y="177" width="99.0" height="18" rx="3" fill="#64748b"/>
-    <text x="267.0" y="190" class="value">1.65 s</text>
+    <rect x="160" y="177" width="93.0" height="18" rx="3" fill="#64748b"/>
+    <text x="261.0" y="190" class="value">1.55 s</text>
 
-    <!-- write_xlsx 1.15.8: 2.46s -->
+    <!-- write_xlsx 1.15.8: 2.26s -->
     <text x="150" y="225" text-anchor="end" class="label">write_xlsx 1.15.8</text>
-    <rect x="160" y="212" width="147.6" height="18" rx="3" fill="#64748b"/>
-    <text x="315.6" y="225" class="value">2.46 s</text>
+    <rect x="160" y="212" width="135.6" height="18" rx="3" fill="#64748b"/>
+    <text x="303.6" y="225" class="value">2.26 s</text>
 
-    <!-- caxlsx 4.5.0: 2.59s -->
+    <!-- caxlsx 4.5.0: 2.49s -->
     <text x="150" y="260" text-anchor="end" class="label">caxlsx 4.5.0</text>
-    <rect x="160" y="247" width="155.4" height="18" rx="3" fill="#64748b"/>
-    <text x="323.4" y="260" class="value">2.59 s</text>
+    <rect x="160" y="247" width="149.4" height="18" rx="3" fill="#64748b"/>
+    <text x="317.4" y="260" class="value">2.49 s</text>
 
-    <!-- rubyXL 3.5.0: 34.40s (bar cut off) -->
+    <!-- rubyXL 3.5.0: 28.67s (bar cut off) -->
     <text x="150" y="295" text-anchor="end" class="label">rubyXL 3.5.0</text>
     <rect x="160" y="282" width="210.0" height="18" rx="3" fill="#64748b"/>
     <path d="M 355.0 279 q 4 3 0 6 t 0 6 t 0 6 t 0 6" fill="none" stroke="#161b22" stroke-width="5"/>
-    <text x="378.0" y="295" class="value">34.40 s</text>
+    <text x="378.0" y="295" class="value">28.67 s</text>
   </g>
 
   <!-- Right: Read Performance -->
@@ -98,41 +98,41 @@
     <line x1="340.0" y1="65" x2="340.0" y2="320" class="grid"/>
     <text x="340.0" y="335" font-family="sans-serif" font-size="10" fill="#64748b" text-anchor="middle">15s</text>
     
-    <!-- xlsxrb (Streaming): 1.26s -->
+    <!-- xlsxrb (Streaming): 1.25s -->
     <text x="150" y="85" text-anchor="end" class="label-accent">xlsxrb (Streaming)</text>
-    <rect x="160" y="72" width="15.1" height="18" rx="3" fill="#3b82f6"/>
-    <text x="183.1" y="85" class="value">1.26 s</text>
+    <rect x="160" y="72" width="15.0" height="18" rx="3" fill="#3b82f6"/>
+    <text x="183.0" y="85" class="value">1.25 s</text>
 
-    <!-- xlsxrb (In-Memory): 1.85s -->
+    <!-- xlsxrb (In-Memory): 1.80s -->
     <text x="150" y="120" text-anchor="end" class="label-accent">xlsxrb (In-Memory)</text>
-    <rect x="160" y="107" width="22.2" height="18" rx="3" fill="#3b82f6"/>
-    <text x="190.2" y="120" class="value">1.85 s</text>
+    <rect x="160" y="107" width="21.6" height="18" rx="3" fill="#3b82f6"/>
+    <text x="189.6" y="120" class="value">1.80 s</text>
 
-    <!-- simple_xlsx_reader: 3.29s -->
+    <!-- simple_xlsx_reader: 3.10s -->
     <text x="150" y="155" text-anchor="end" class="label">simple_xlsx_reader</text>
-    <rect x="160" y="142" width="39.5" height="18" rx="3" fill="#64748b"/>
-    <text x="207.5" y="155" class="value">3.29 s</text>
+    <rect x="160" y="142" width="37.2" height="18" rx="3" fill="#64748b"/>
+    <text x="205.2" y="155" class="value">3.10 s</text>
 
-    <!-- roo 4.0.0: 7.13s -->
-    <text x="150" y="190" text-anchor="end" class="label">roo 4.0.0</text>
-    <rect x="160" y="177" width="85.6" height="18" rx="3" fill="#64748b"/>
-    <text x="253.6" y="190" class="value">7.13 s</text>
+    <!-- creek 2.6.3: 5.96s -->
+    <text x="150" y="190" text-anchor="end" class="label">creek 2.6.3</text>
+    <rect x="160" y="177" width="71.5" height="18" rx="3" fill="#64748b"/>
+    <text x="239.5" y="190" class="value">5.96 s</text>
 
-    <!-- creek 2.6.3: 8.77s -->
-    <text x="150" y="225" text-anchor="end" class="label">creek 2.6.3</text>
-    <rect x="160" y="212" width="105.2" height="18" rx="3" fill="#64748b"/>
-    <text x="273.2" y="225" class="value">8.77 s</text>
+    <!-- roo 4.0.0: 6.21s -->
+    <text x="150" y="225" text-anchor="end" class="label">roo 4.0.0</text>
+    <rect x="160" y="212" width="74.5" height="18" rx="3" fill="#64748b"/>
+    <text x="242.5" y="225" class="value">6.21 s</text>
 
-    <!-- xsv 1.4.1: 11.86s -->
+    <!-- xsv 1.4.1: 11.06s -->
     <text x="150" y="260" text-anchor="end" class="label">xsv 1.4.1</text>
-    <rect x="160" y="247" width="142.3" height="18" rx="3" fill="#64748b"/>
-    <text x="310.3" y="260" class="value">11.86 s</text>
+    <rect x="160" y="247" width="132.7" height="18" rx="3" fill="#64748b"/>
+    <text x="300.7" y="260" class="value">11.06 s</text>
 
-    <!-- rubyXL 3.5.0: 34.41s (bar cut off) -->
+    <!-- rubyXL 3.5.0: 23.66s (bar cut off) -->
     <text x="150" y="295" text-anchor="end" class="label">rubyXL 3.5.0</text>
     <rect x="160" y="282" width="210.0" height="18" rx="3" fill="#64748b"/>
     <path d="M 355.0 279 q 4 3 0 6 t 0 6 t 0 6 t 0 6" fill="none" stroke="#161b22" stroke-width="5"/>
-    <text x="378.0" y="295" class="value">34.41 s</text>
+    <text x="378.0" y="295" class="value">23.66 s</text>
   </g>
 
   <!-- Footer -->

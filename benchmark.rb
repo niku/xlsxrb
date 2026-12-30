@@ -21,7 +21,7 @@ gemfile(true) do
   gem "simple_xlsx_reader", "5.1.0"
 end
 
-RUNS = (ENV["RUNS"] || "3").to_i
+RUNS = (ENV["RUNS"] || "5").to_i
 ROWS = (ARGV[0] || "100000").to_i
 COLS = (ARGV[1] || "10").to_i
 
@@ -41,7 +41,7 @@ AVAILABLE_GEMS = {
 
 puts "=" * 80
 puts "Benchmarking Excel Libraries (#{ROWS} rows x #{COLS} cols = #{ROWS * COLS} cells)"
-puts "Runs per benchmark: #{RUNS} (Median reported, Mean calculated)"
+puts "Runs per benchmark: #{RUNS} (median, fastest, and slowest reported)"
 puts "Ruby: #{RUBY_DESCRIPTION}"
 puts "=" * 80
 
@@ -316,14 +316,14 @@ def run_benchmark_series(name, lib, mode, rows, cols, filename, runs)
   gcs = results.map { |r| r[:gc_count] }.sort
 
   median_time = times[times.size / 2]
-  mean_time = times.sum / times.size
   median_mem = mems[mems.size / 2]
   median_gc = gcs[gcs.size / 2]
 
   {
     name: name,
     median_time: median_time,
-    mean_time: mean_time,
+    min_time: times.first,
+    max_time: times.last,
     median_mem: median_mem,
     median_gc: median_gc
   }
@@ -387,19 +387,19 @@ FileUtils.rm_f(runner_file)
 puts "\n" + ("=" * 80)
 puts "### Write Performance (#{ROWS * COLS} cells: #{ROWS} rows x #{COLS} cols)"
 puts ""
-puts "| Library                | Model       | Write String Storage | Time (Median) | Time (Mean) | Peak Memory | GC Count |"
-puts "| ---------------------- | ----------- | -------------------- | ------------- | ----------- | ----------- | -------- |"
+puts "| Library                | Model       | Write String Storage | Time (Median) | Fastest to Slowest | Peak Memory | GC Count |"
+puts "| ---------------------- | ----------- | -------------------- | ------------- | ------------------ | ----------- | -------- |"
 write_results.sort_by { |r| r[:median_time] }.each do |r|
-  printf "| %-22s | %-11s | %-20s | %6.2f s      | %6.2f s    | %7.1f MB  | %6.1f   |\n",
-         r[:name], r[:model], r[:storage], r[:median_time], r[:mean_time], r[:median_mem], r[:median_gc]
+  printf "| %-22s | %-11s | %-20s | %6.2f s      | %6.2f to %5.2f s  | %7.1f MB  | %6.1f   |\n",
+         r[:name], r[:model], r[:storage], r[:median_time], r[:min_time], r[:max_time], r[:median_mem], r[:median_gc]
 end
 
 puts "\n### Read Performance (#{ROWS * COLS} cells: #{ROWS} rows x #{COLS} cols)"
 puts ""
-puts "| Library                | Model       | Time (Median) | Time (Mean) | Peak Memory | GC Count |"
-puts "| ---------------------- | ----------- | ------------- | ----------- | ----------- | -------- |"
+puts "| Library                | Model       | Time (Median) | Fastest to Slowest | Peak Memory | GC Count |"
+puts "| ---------------------- | ----------- | ------------- | ------------------ | ----------- | -------- |"
 read_results.sort_by { |r| r[:median_time] }.each do |r|
-  printf "| %-22s | %-11s | %6.2f s      | %6.2f s    | %7.1f MB  | %6.1f   |\n",
-         r[:name], r[:model], r[:median_time], r[:mean_time], r[:median_mem], r[:median_gc]
+  printf "| %-22s | %-11s | %6.2f s      | %6.2f to %5.2f s  | %7.1f MB  | %6.1f   |\n",
+         r[:name], r[:model], r[:median_time], r[:min_time], r[:max_time], r[:median_mem], r[:median_gc]
 end
 puts "=" * 80
