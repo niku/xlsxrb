@@ -260,6 +260,10 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::DrawingAdjustValue": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::DrawingAutofit": {
       "kind": "class",
       "deprecated": false
@@ -273,6 +277,10 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::DrawingColor": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingDashStop": {
       "kind": "class",
       "deprecated": false
     },
@@ -296,6 +304,10 @@
       "kind": "class",
       "deprecated": false
     },
+    "Xlsxrb::Elements::DrawingGradientStop": {
+      "kind": "class",
+      "deprecated": false
+    },
     "Xlsxrb::Elements::DrawingInnerShadow": {
       "kind": "class",
       "deprecated": false
@@ -305,6 +317,10 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::DrawingLine": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingLineEnd": {
       "kind": "class",
       "deprecated": false
     },
@@ -349,6 +365,10 @@
       "deprecated": false
     },
     "Xlsxrb::Elements::DrawingTextWarp": {
+      "kind": "class",
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTileRect": {
       "kind": "class",
       "deprecated": false
     },
@@ -5832,6 +5852,20 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::DrawingAdjustValue#formula": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingAdjustValue#name": {
+      "kind": "attr_reader",
+      "signatures": [
+        "String?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::DrawingAutofit#font_scale": {
       "kind": "attr_reader",
       "signatures": [
@@ -5948,6 +5982,20 @@
       "kind": "attr_reader",
       "signatures": [
         "Array[Hash[Symbol, untyped]]"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingDashStop#dash": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingDashStop#space": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
       ],
       "deprecated": false
     },
@@ -6269,21 +6317,28 @@
     "Xlsxrb::Elements::DrawingGradient#stops": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Hash[Symbol, untyped]]"
+        "Array[Elements::DrawingGradientStop]"
       ],
       "deprecated": false
     },
     "Xlsxrb::Elements::DrawingGradient#tile_rect": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::DrawingTileRect?"
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::DrawingGradient#to_h": {
-      "kind": "method",
+    "Xlsxrb::Elements::DrawingGradientStop#color": {
+      "kind": "attr_reader",
       "signatures": [
-        "() -> Hash[Symbol, untyped]"
+        "Elements::DrawingColor?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingGradientStop#position": {
+      "kind": "attr_reader",
+      "signatures": [
+        "Float?"
       ],
       "deprecated": false
     },
@@ -6374,7 +6429,7 @@
     "Xlsxrb::Elements::DrawingLine#custom_dash": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Hash[Symbol, untyped]]?"
+        "Array[Elements::DrawingDashStop]?"
       ],
       "deprecated": false
     },
@@ -6388,7 +6443,7 @@
     "Xlsxrb::Elements::DrawingLine#head_end": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::DrawingLineEnd?"
       ],
       "deprecated": false
     },
@@ -6416,7 +6471,7 @@
     "Xlsxrb::Elements::DrawingLine#tail_end": {
       "kind": "attr_reader",
       "signatures": [
-        "Hash[Symbol, untyped]?"
+        "Elements::DrawingLineEnd?"
       ],
       "deprecated": false
     },
@@ -6424,6 +6479,27 @@
       "kind": "attr_reader",
       "signatures": [
         "Float?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingLineEnd#length": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingLineEnd#type": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingLineEnd#width": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Symbol | String)?"
       ],
       "deprecated": false
     },
@@ -6921,6 +6997,34 @@
       "kind": "attr_reader",
       "signatures": [
         "(Symbol | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTileRect#bottom": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Float | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTileRect#left": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Float | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTileRect#right": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Float | String)?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::Elements::DrawingTileRect#top": {
+      "kind": "attr_reader",
+      "signatures": [
+        "(Float | String)?"
       ],
       "deprecated": false
     },
@@ -9473,7 +9577,7 @@
     "Xlsxrb::Elements::Shape#adjust_values": {
       "kind": "attr_reader",
       "signatures": [
-        "Array[Hash[Symbol, untyped]]?"
+        "Array[Elements::DrawingAdjustValue]?"
       ],
       "deprecated": false
     },

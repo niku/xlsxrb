@@ -446,6 +446,9 @@ These attributes return value objects, or an Array of them, where 0.3.x returned
 | `column.custom_filters.first[:operator] == "greaterThan"`, `column.calendar_type == "gregorian"` | `column.custom_filters.first.operator == :greater_than`, `column.calendar_type == :gregorian` |
 | `shape.to_h[:line_width]`, `shape.to_h[:fill_color]`, `shape.to_h[:text_font]`, `shape in { line_dash: "dash" }` | `shape.line&.width` in points, `shape.fill&.color`, `shape.font`, `shape in { line: { dash: :dash } }` |
 | `shape.to_h[:text_paragraphs]`, and `shape.text.nil?` for a shape made with `paragraphs:` | `shape.paragraphs`, and `shape.paragraphs.size > 1` |
+| `line.head_end[:type]`, `line.custom_dash.first[:dash]` of an `Elements::DrawingLine` | `line.head_end&.type`, `line.custom_dash&.first&.dash` |
+| `gradient.stops.first[:position]`, `gradient.stops.first[:color]`, `gradient.tile_rect[:left]` of an `Elements::DrawingGradient` | `gradient.stops.first.position`, `gradient.stops.first.color`, `gradient.tile_rect&.left` |
+| `shape.to_h[:adjust_values].first[:fmla]` | `shape.adjust_values&.first&.formula` |
 | `Elements::Shape.new(line_width: 19_050)`, `shape.with(text_wrap: "none")` | `Elements::Shape.new(line: { width: 1.5 })`, `shape.with(text_body: { wrap: :none })` |
 | `chart.title == "Sales"`, `chart.to_h[:title_font]`, `chart.to_h[:title_overlay]` | `chart.title&.text == "Sales"`, `chart.title&.font`, `chart.title&.overlay?` |
 | `chart.title` of a chart whose title Excel makes, which was nil | An `Elements::ChartTitle` whose `text` is nil |

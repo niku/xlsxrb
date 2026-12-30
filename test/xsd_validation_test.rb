@@ -1486,14 +1486,14 @@ class XsdValidationTest < Test::Unit::TestCase
       assert_equal({ "l" => "10000", "t" => "0", "r" => "-5000", "b" => "25000" }, drawing.at_xpath("//tileRect").attributes.transform_values(&:value))
     end
     bytes = Xlsxrb.write(&definition)
-    assert_equal(tile_rect, read.call(bytes))
+    assert_equal(tile_rect, read.call(bytes).to_h)
     rewritten = Xlsxrb.write(Xlsxrb.load(StringIO.new(bytes)))
     assert_equal(written.call(bytes), written.call(rewritten))
-    assert_equal(tile_rect, read.call(rewritten))
+    assert_equal(tile_rect, read.call(rewritten).to_h)
 
     # The percent form of the schema is not an Integer and is kept as it was read.
     percent = with_part(bytes, "xl/drawings/drawing1.xml") { |xml| xml.sub('<a:tileRect l="10000"', '<a:tileRect l="10%"') }
-    assert_equal(tile_rect.merge(left: "10%"), read.call(percent))
+    assert_equal(tile_rect.merge(left: "10%"), read.call(percent).to_h)
     assert_include(written.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(percent)))), 'l="10%"')
   end
 

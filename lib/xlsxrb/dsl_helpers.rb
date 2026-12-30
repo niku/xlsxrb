@@ -3867,7 +3867,8 @@ module Xlsxrb
            Elements::DrawingEffects, Elements::DrawingOuterShadow, Elements::DrawingInnerShadow, Elements::DrawingGlow, Elements::DrawingSoftEdge,
            Elements::DrawingReflection, Elements::DrawingBlur, Elements::DrawingFont, Elements::DrawingParagraph, Elements::DrawingSpacing,
            Elements::DrawingTabStop, Elements::DrawingBullet, Elements::DrawingTextBody, Elements::DrawingInsets, Elements::DrawingTextWarp,
-           Elements::DrawingAutofit, Elements::DrawingTextParagraph, Elements::DrawingTextRun
+           Elements::DrawingAutofit, Elements::DrawingTextParagraph, Elements::DrawingTextRun, Elements::DrawingGradientStop,
+           Elements::DrawingTileRect, Elements::DrawingDashStop, Elements::DrawingLineEnd, Elements::DrawingAdjustValue
         value.to_h
       else value
       end

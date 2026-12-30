@@ -449,7 +449,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
       color: scheme, width: 1.5, dash: :system_dash, cap: :round, compound: :double, alignment: :inset, join: :miter, miter_limit: 800,
       head_end: { type: :triangle, width: :medium, length: :large }, tail_end: { type: :oval }
     }
-    gradient = { stops: [{ position: 0, color: "FF0000" }, { position: 100, color: scheme }], flip: :xy, rotate_with_shape: false, tile_rect: { left: 10, bottom: -5 } }
+    gradient = { stops: [{ position: 0, color: "FF0000" }, { position: 100, color: scheme }], flip: :xy, rotate_with_shape: false, tile_rect: { left: 10, top: 2.5, right: 0, bottom: -5 } }
     assert_made_again(
       :shape, :shapes,
       { text: "x", id: 9, name: "All", preset: :round_rect, description: "d", title: "t", hidden: true, macro: "M", rotation: 30, published: true, edit_as: :one_cell, text_link: "$A$1",
@@ -463,7 +463,8 @@ class AdrInvariantsTest < Test::Unit::TestCase
       { fill: { gradient: { **gradient, angle: 90, scaled: true } } }, { fill: { gradient: { **gradient, path: :circle } } },
       { fill: { pattern: { preset: :percent5, foreground_color: scheme, background_color: { scheme: :background1 } } }, line: {}, effects: {}, text: "" },
       classes: [
-        elements::Shape, elements::DrawingLine, elements::DrawingFill, elements::DrawingGradient, elements::DrawingPattern, elements::DrawingColor, elements::DrawingEffects,
+        elements::Shape, elements::DrawingAdjustValue, elements::DrawingLine, elements::DrawingLineEnd, elements::DrawingDashStop, elements::DrawingFill,
+        elements::DrawingGradient, elements::DrawingGradientStop, elements::DrawingTileRect, elements::DrawingPattern, elements::DrawingColor, elements::DrawingEffects,
         elements::DrawingOuterShadow, elements::DrawingInnerShadow, elements::DrawingGlow, elements::DrawingSoftEdge, elements::DrawingReflection, elements::DrawingBlur,
         elements::DrawingFont, elements::DrawingParagraph, elements::DrawingSpacing, elements::DrawingTabStop, elements::DrawingBullet, elements::DrawingTextBody,
         elements::DrawingInsets, elements::DrawingTextWarp, elements::DrawingAutofit, elements::DrawingTextParagraph, elements::DrawingTextRun
@@ -1392,7 +1393,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_equal(%i[color none gradient pattern], fill.deconstruct_keys(nil).keys)
     assert_equal(%i[rgb scheme alpha transforms], line.color.deconstruct_keys(nil).keys)
     assert_equal([:accent1, 50.0, [{ type: :luminance_modulation, value: 75.0 }]], [line.color.scheme, line.color.alpha, line.color.transforms])
-    assert_equal([1.0, :system_dash, { type: :triangle }], [line.width, line.dash, line.head_end])
+    assert_equal([1.0, :system_dash, elements::DrawingLineEnd.new(type: :triangle)], [line.width, line.dash, line.head_end])
     assert_equal("newDash", elements::DrawingLine.new(dash: "newDash").dash)
     # Rule 6: the keyword takes the value object and its to_h alike.
     helpers = Xlsxrb::DslHelpers
@@ -1404,9 +1405,9 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_equal(elements::DrawingFill.new(color: "FF0000"), elements::DrawingFill.from_ooxml(color: "FF0000", pattern: { preset: "pct5" }))
     # Rule 10: a constructor keeps a number that the keyword rejects.
     assert_equal(5000.0, elements::DrawingLine.new(width: 5000).width)
-    # Rule 11: the parts inside are frozen Hashes with the keys of the nested keyword.
-    assert_equal({ position: 100.0, color: elements::DrawingColor.new(rgb: "0000FF") }, fill.gradient.stops.last)
-    assert_true(fill.gradient.stops.last.frozen?)
+    # Rule 11: the parts inside have classes of their own, but for a transform of a color, which is a frozen Hash.
+    assert_equal(elements::DrawingGradientStop.new(position: 100, color: "0000FF"), fill.gradient.stops.last)
+    assert_equal([Hash, true], [line.color.transforms.last.class, line.color.transforms.last.frozen?])
   end
 
   def test_adr_0048_the_effects_and_the_text_of_a_shape_are_value_objects

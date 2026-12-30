@@ -81,8 +81,8 @@ module Xlsxrb
       attr_reader :title #: String?
       # Name of the macro that a click runs, or nil.
       attr_reader :macro #: String?
-      # Values that change the outline of the preset, each <tt>{ name:, formula: }</tt>, or nil.
-      attr_reader :adjust_values #: Array[Hash[Symbol, untyped]]?
+      # Values that change the outline of the preset, or nil.
+      attr_reader :adjust_values #: Array[Elements::DrawingAdjustValue]?
       # Outline of a freeform shape as a Hash of the element +a:custGeom+, or nil for a shape with a preset.
       attr_reader :custom_geometry #: Hash[Symbol, untyped]?
       # Fill, or nil for a shape that has none of its own.
@@ -111,7 +111,7 @@ module Xlsxrb
       #   its keywords, or nil. +paragraphs:+ takes the place of +text:+, +font:+, +paragraph:+, and
       #   +end_paragraph_font:+.
       # @raise [ArgumentError] If a keyword is unknown, or a value is not what its keyword takes.
-      #: (?id: Integer?, ?name: String?, ?text: untyped, ?preset: (Symbol | String)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Numeric?, ?from_row_offset: Numeric?, ?to_column_offset: Numeric?, ?to_row_offset: Numeric?, ?width_emu: Integer?, ?height_emu: Integer?, ?edit_as: (Symbol | String)?, ?rotation: Numeric?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?published: bool?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?adjust_values: Array[Hash[Symbol, untyped]]?, ?custom_geometry: Hash[Symbol, untyped]?, ?fill: untyped, ?line: untyped, ?effects: untyped, ?font: untyped, ?paragraph: untyped, ?end_paragraph_font: untyped, ?paragraphs: Array[untyped]?, ?text_body: untyped, ?text_link: String?, ?locks_text: bool?, ?no_group: bool?, ?no_rotation: bool?) -> void
+      #: (?id: Integer?, ?name: String?, ?text: untyped, ?preset: (Symbol | String)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Numeric?, ?from_row_offset: Numeric?, ?to_column_offset: Numeric?, ?to_row_offset: Numeric?, ?width_emu: Integer?, ?height_emu: Integer?, ?edit_as: (Symbol | String)?, ?rotation: Numeric?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?published: bool?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?adjust_values: Array[Elements::DrawingAdjustValue | Hash[Symbol, untyped]]?, ?custom_geometry: Hash[Symbol, untyped]?, ?fill: untyped, ?line: untyped, ?effects: untyped, ?font: untyped, ?paragraph: untyped, ?end_paragraph_font: untyped, ?paragraphs: Array[untyped]?, ?text_body: untyped, ?text_link: String?, ?locks_text: bool?, ?no_group: bool?, ?no_rotation: bool?) -> void
       def initialize(id: nil, name: nil, text: nil, preset: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, width_emu: nil, height_emu: nil, edit_as: nil, rotation: nil, description: nil, title: nil, hidden: nil, macro: nil, published: nil, locks_with_sheet: nil, prints_with_sheet: nil, adjust_values: nil, custom_geometry: nil, fill: nil, line: nil, effects: nil, font: nil, paragraph: nil, end_paragraph_font: nil, paragraphs: nil, text_body: nil, text_link: nil, locks_text: nil, no_group: nil, no_rotation: nil)
         DslHelpers.custom_geometry!(custom_geometry)
         @id = id
@@ -136,7 +136,7 @@ module Xlsxrb
         @published = published
         @locks_with_sheet = locks_with_sheet
         @prints_with_sheet = prints_with_sheet
-        @adjust_values = adjust_values
+        @adjust_values = MetadataRecord.parts(DrawingAdjustValue, :adjust_values, adjust_values)
         # A new preset takes the place of the outline that was read.
         @custom_geometry = (custom_geometry unless preset)
         @fill = MetadataRecord.part(DrawingFill, :fill, fill)

@@ -38,8 +38,7 @@ module Xlsxrb
       end
     end
 
-    # The parts of a drawing value object that are a Hash of named keys, such as a gradient
-    # stop and the end of a line.
+    # The parts of a drawing value object that are a Hash of named keys: the transforms of a color.
     #
     # @api private
     module DrawingParts
@@ -239,6 +238,72 @@ module Xlsxrb
       end
     end
 
+    # A stop of the gradient of a drawing: a color, and where on the way of the gradient it is.
+    #
+    # @example
+    #   stop = Elements::DrawingGradientStop.new(position: 50, color: "4F81BD")
+    #   stop.position  #=> 50.0
+    #   stop.color.rgb #=> "4F81BD"
+    #
+    # @api public
+    class DrawingGradientStop
+      include MetadataRecord
+
+      value_attributes :position, :color
+
+      # Position in percent along the gradient, or nil.
+      attr_reader :position #: Float?
+      # Color, or nil.
+      attr_reader :color #: Elements::DrawingColor?
+
+      # @param position [Numeric, nil] Position in percent along the gradient; kept as a Float.
+      # @param color [Elements::DrawingColor, Hash, String, nil] Color.
+      # @raise [ArgumentError] If +color+ is not a color.
+      #: (?position: Numeric?, ?color: untyped) -> void
+      def initialize(position: nil, color: nil)
+        @position = MetadataRecord.float(position)
+        @color = DrawingColor.normalize(color)
+        freeze
+      end
+    end
+
+    # The rectangle that the gradient of a drawing repeats in. Each side is the distance from that of
+    # the part, in percent of its size.
+    #
+    # @example
+    #   rectangle = Elements::DrawingTileRect.new(left: 10, bottom: -5)
+    #   rectangle.left #=> 10.0
+    #   rectangle.top  #=> nil
+    #
+    # @api public
+    class DrawingTileRect
+      include MetadataRecord
+
+      value_attributes :left, :top, :right, :bottom
+
+      # Left side in percent, or nil.
+      attr_reader :left #: (Float | String)?
+      # Top side in percent, or nil.
+      attr_reader :top #: (Float | String)?
+      # Right side in percent, or nil.
+      attr_reader :right #: (Float | String)?
+      # Bottom side in percent, or nil.
+      attr_reader :bottom #: (Float | String)?
+
+      # @param left [Numeric, String, nil] Left side in percent; kept as a Float, as the other sides are. A file can hold a text such as "50%", which stays one.
+      # @param top [Numeric, String, nil] Top side in percent.
+      # @param right [Numeric, String, nil] Right side in percent.
+      # @param bottom [Numeric, String, nil] Bottom side in percent.
+      #: (?left: (Numeric | String)?, ?top: (Numeric | String)?, ?right: (Numeric | String)?, ?bottom: (Numeric | String)?) -> void
+      def initialize(left: nil, top: nil, right: nil, bottom: nil)
+        @left = MetadataRecord.float(left)
+        @top = MetadataRecord.float(top)
+        @right = MetadataRecord.float(right)
+        @bottom = MetadataRecord.float(bottom)
+        freeze
+      end
+    end
+
     # A DrawingML gradient fill: its stops, and its direction or its path.
     #
     # The gradient of the fill of a cell ({GradientFill}) has other names and units, those of its own element: its
@@ -247,9 +312,9 @@ module Xlsxrb
     #
     # @example
     #   gradient = Elements::DrawingGradient.new(stops: [{ position: 0, color: "FFFFFF" }, { position: 100, color: "4F81BD" }], angle: 90)
-    #   gradient.angle                  #=> 90.0
-    #   gradient.stops.last[:position]  #=> 100.0
-    #   gradient.stops.last[:color].rgb #=> "4F81BD"
+    #   gradient.angle                #=> 90.0
+    #   gradient.stops.last.position  #=> 100.0
+    #   gradient.stops.last.color.rgb #=> "4F81BD"
     #
     # @api public
     class DrawingGradient
@@ -257,45 +322,40 @@ module Xlsxrb
 
       value_attributes :stops, :angle, :scaled, :path, :flip, :rotate_with_shape, :tile_rect
 
-      STOP_KEYS = %i[position color].freeze
       RECT_NAMES = { l: :left, t: :top, r: :right, b: :bottom }.freeze
-      private_constant :STOP_KEYS, :RECT_NAMES
+      private_constant :RECT_NAMES
 
-      # Stops in the order the file has them, each <tt>{ position:, color: }</tt>: the position
-      # in percent along the gradient, and the color as an {Elements::DrawingColor}. Empty
-      # without stops.
-      attr_reader :stops #: Array[Hash[Symbol, untyped]]
+      # Stops in the order the file has them. Empty without stops.
+      attr_reader :stops #: Array[Elements::DrawingGradientStop]
       # Direction of a linear gradient in degrees, or nil.
       attr_reader :angle #: Float?
       # Path of a gradient that is not linear (+:shape+, +:circle+, +:rectangle+), or nil.
       attr_reader :path #: (Symbol | String)?
       # Direction in which the gradient is mirrored when it repeats (+:none+, +:x+, +:y+, +:xy+), or nil.
       attr_reader :flip #: (Symbol | String)?
-      # Rectangle the gradient repeats in, <tt>{ left:, top:, right:, bottom: }</tt> in percent, or nil.
-      attr_reader :tile_rect #: Hash[Symbol, untyped]?
+      # Rectangle the gradient repeats in, or nil.
+      attr_reader :tile_rect #: Elements::DrawingTileRect?
 
-      # @param stops [Array<Hash>, nil] Stops, each <tt>{ position:, color: }</tt>; a position is kept as
-      #   a Float, and a color is an {Elements::DrawingColor}, a Hash of its keywords, or 6 hex digits.
+      # @param stops [Array<Elements::DrawingGradientStop, Hash>, nil] Stops, each an object or
+      #   <tt>{ position:, color: }</tt>.
       # @param angle [Numeric, nil] Direction of a linear gradient in degrees; kept as a Float.
       # @param scaled [Boolean, nil] Whether the direction follows the proportions of the shape.
       # @param path [Symbol, String, nil] Path of a gradient that is not linear; an OOXML name such as "rect" becomes its Symbol.
       # @param flip [Symbol, String, nil] Direction in which the gradient is mirrored when it repeats.
       # @param rotate_with_shape [Boolean, nil] Whether the gradient turns with the shape.
-      # @param tile_rect [Hash, nil] Rectangle the gradient repeats in, <tt>{ left:, top:, right:, bottom: }</tt>
-      #   in percent; a side is kept as a Float.
-      # @raise [ArgumentError] If +stops+ is not an Array of such Hashes, a color is not a color, or
-      #   +tile_rect+ is not such a Hash.
-      #: (?stops: Array[Hash[Symbol, untyped]]?, ?angle: Numeric?, ?scaled: bool?, ?path: (Symbol | String)?, ?flip: (Symbol | String)?, ?rotate_with_shape: bool?, ?tile_rect: Hash[Symbol, untyped]?) -> void
+      # @param tile_rect [Elements::DrawingTileRect, Hash, nil] Rectangle the gradient repeats in, an object or
+      #   <tt>{ left:, top:, right:, bottom: }</tt> in percent.
+      # @raise [ArgumentError] If +stops+ is not an Array of such parts, a color is not a color, or
+      #   +tile_rect+ is not such a part.
+      #: (?stops: Array[Elements::DrawingGradientStop | Hash[Symbol, untyped]]?, ?angle: Numeric?, ?scaled: bool?, ?path: (Symbol | String)?, ?flip: (Symbol | String)?, ?rotate_with_shape: bool?, ?tile_rect: (Elements::DrawingTileRect | Hash[Symbol, untyped])?) -> void
       def initialize(stops: nil, angle: nil, scaled: nil, path: nil, flip: nil, rotate_with_shape: nil, tile_rect: nil)
-        @stops = DrawingParts.records(:stops, stops || EMPTY_ARRAY, STOP_KEYS) do |key, item|
-          key.equal?(:color) ? DrawingColor.normalize(item) : MetadataRecord.float(item)
-        end
+        @stops = MetadataRecord.parts(DrawingGradientStop, :stops, stops) || EMPTY_ARRAY
         @angle = MetadataRecord.float(angle)
         @scaled = scaled
         @path = Enums.from_xml(:gradient_path, path)
         @flip = Enums.from_xml(:tile_flip, flip)
         @rotate_with_shape = rotate_with_shape
-        @tile_rect = tile_rect && DrawingParts.record(:tile_rect, tile_rect, RECT_NAMES.values) { |_side, item| MetadataRecord.float(item) }
+        @tile_rect = MetadataRecord.part(DrawingTileRect, :tile_rect, tile_rect)
         freeze
       end
 
@@ -315,15 +375,6 @@ module Xlsxrb
       #: () -> bool
       def rotate_with_shape?
         @rotate_with_shape ? true : false
-      end
-
-      # Converts the gradient to a Hash of non-nil attributes, with the color of each stop as a Hash.
-      #
-      # @return [Hash{Symbol => Object}]
-      # @api public
-      #: () -> Hash[Symbol, untyped]
-      def to_h
-        super.merge(stops: @stops.map { |stop| stop.transform_values { |item| item.instance_of?(DrawingColor) ? item.to_h : item }.freeze }.freeze).freeze
       end
 
       # Returns the gradient a part holds in the units and tokens of DrawingML.
@@ -414,6 +465,66 @@ module Xlsxrb
       end
     end
 
+    # A dash of the custom dash of a line, and the space after it, in percent of the width of the line.
+    #
+    # @example
+    #   stop = Elements::DrawingDashStop.new(dash: 300, space: 100)
+    #   stop.dash  #=> 300.0
+    #   stop.space #=> 100.0
+    #
+    # @api public
+    class DrawingDashStop
+      include MetadataRecord
+
+      value_attributes :dash, :space
+
+      # Length of the dash in percent, or nil.
+      attr_reader :dash #: Float?
+      # Length of the space in percent, or nil.
+      attr_reader :space #: Float?
+
+      # @param dash [Numeric, nil] Length of the dash in percent; kept as a Float.
+      # @param space [Numeric, nil] Length of the space in percent; kept as a Float.
+      #: (?dash: Numeric?, ?space: Numeric?) -> void
+      def initialize(dash: nil, space: nil)
+        @dash = MetadataRecord.float(dash)
+        @space = MetadataRecord.float(space)
+        freeze
+      end
+    end
+
+    # The decoration at an end of a line, such as an arrow.
+    #
+    # @example
+    #   line_end = Elements::DrawingLineEnd.new(type: :triangle, width: :large)
+    #   line_end.type  #=> :triangle
+    #   line_end.width #=> :large
+    #
+    # @api public
+    class DrawingLineEnd
+      include MetadataRecord
+
+      value_attributes :type, :width, :length
+
+      # Kind (+:none+, +:triangle+, +:stealth+, +:diamond+, +:oval+, +:arrow+), or nil.
+      attr_reader :type #: (Symbol | String)?
+      # Width (+:small+, +:medium+, +:large+), or nil.
+      attr_reader :width #: (Symbol | String)?
+      # Length (+:small+, +:medium+, +:large+), or nil.
+      attr_reader :length #: (Symbol | String)?
+
+      # @param type [Symbol, String, nil] Kind; an OOXML name becomes its Symbol, as for the other two.
+      # @param width [Symbol, String, nil] Width.
+      # @param length [Symbol, String, nil] Length.
+      #: (?type: (Symbol | String)?, ?width: (Symbol | String)?, ?length: (Symbol | String)?) -> void
+      def initialize(type: nil, width: nil, length: nil)
+        @type = Enums.from_xml(:line_end_type, type)
+        @width = Enums.from_xml(:line_end_size, width)
+        @length = Enums.from_xml(:line_end_size, length)
+        freeze
+      end
+    end
+
     # The line of a part of a drawing or a chart: the outline of an image or a shape, the line of
     # a series, the border of a legend.
     #
@@ -432,10 +543,9 @@ module Xlsxrb
 
       value_attributes :color, :none, :width, :dash, :custom_dash, :cap, :compound, :alignment, :join, :miter_limit, :head_end, :tail_end
 
-      END_CATEGORIES = { type: :line_end_type, width: :line_end_size, length: :line_end_size }.freeze
       END_NAMES = { type: :type, w: :width, len: :length }.freeze
       DASH_STOP_NAMES = { d: :dash, sp: :space }.freeze
-      private_constant :END_CATEGORIES, :END_NAMES, :DASH_STOP_NAMES
+      private_constant :END_NAMES, :DASH_STOP_NAMES
 
       # Color of the line, or nil.
       attr_reader :color #: Elements::DrawingColor?
@@ -443,9 +553,8 @@ module Xlsxrb
       attr_reader :width #: Float?
       # Preset dash, such as +:dash+ or +:system_dot+, or nil.
       attr_reader :dash #: (Symbol | String)?
-      # Custom dash, each stop <tt>{ dash:, space: }</tt> in percent of the width of the line, or
-      # nil for a line that has none.
-      attr_reader :custom_dash #: Array[Hash[Symbol, untyped]]?
+      # Custom dash: its dashes in their order, or nil for a line that has none.
+      attr_reader :custom_dash #: Array[Elements::DrawingDashStop]?
       # Cap of the ends of the line (+:round+, +:square+, +:flat+), or nil.
       attr_reader :cap #: (Symbol | String)?
       # Compound type (+:single+, +:double+, +:thick_thin+, +:thin_thick+, +:triple+), or nil.
@@ -456,40 +565,41 @@ module Xlsxrb
       attr_reader :join #: (Symbol | String)?
       # Limit of a miter join in percent, or nil.
       attr_reader :miter_limit #: Float?
-      # Decoration at the start of the line, <tt>{ type:, width:, length: }</tt>, or nil.
-      attr_reader :head_end #: Hash[Symbol, untyped]?
-      # Decoration at the end of the line, <tt>{ type:, width:, length: }</tt>, or nil.
-      attr_reader :tail_end #: Hash[Symbol, untyped]?
+      # Decoration at the start of the line, or nil.
+      attr_reader :head_end #: Elements::DrawingLineEnd?
+      # Decoration at the end of the line, or nil.
+      attr_reader :tail_end #: Elements::DrawingLineEnd?
 
       # @param color [Elements::DrawingColor, Hash, String, nil] Color of the line.
       # @param none [Boolean, nil] true for a part that has no line.
       # @param width [Numeric, nil] Width in points; kept as a Float.
       # @param dash [Symbol, String, nil] Preset dash; an OOXML name such as "sysDash" becomes its Symbol.
-      # @param custom_dash [Array<Hash>, nil] Custom dash, each stop <tt>{ dash:, space: }</tt> in percent;
-      #   a length is kept as a Float.
+      # @param custom_dash [Array<Elements::DrawingDashStop, Hash>, nil] Custom dash, each stop an object or
+      #   <tt>{ dash:, space: }</tt> in percent.
       # @param cap [Symbol, String, nil] Cap of the ends of the line.
       # @param compound [Symbol, String, nil] Compound type.
       # @param alignment [Symbol, String, nil] Alignment of the line on the edge of the part.
       # @param join [Symbol, String, nil] Join of two segments.
       # @param miter_limit [Numeric, nil] Limit of a miter join in percent; kept as a Float.
-      # @param head_end [Hash, nil] Decoration at the start of the line, <tt>{ type:, width:, length: }</tt>.
-      # @param tail_end [Hash, nil] Decoration at the end of the line, in the same form.
+      # @param head_end [Elements::DrawingLineEnd, Hash, nil] Decoration at the start of the line, an object or
+      #   <tt>{ type:, width:, length: }</tt>.
+      # @param tail_end [Elements::DrawingLineEnd, Hash, nil] Decoration at the end of the line, in the same form.
       # @raise [ArgumentError] If +color+ is not a color, +custom_dash+ is not an Array of such
-      #   Hashes, or an end is not such a Hash.
-      #: (?color: untyped, ?none: bool?, ?width: Numeric?, ?dash: (Symbol | String)?, ?custom_dash: Array[Hash[Symbol, untyped]]?, ?cap: (Symbol | String)?, ?compound: (Symbol | String)?, ?alignment: (Symbol | String)?, ?join: (Symbol | String)?, ?miter_limit: Numeric?, ?head_end: Hash[Symbol, untyped]?, ?tail_end: Hash[Symbol, untyped]?) -> void
+      #   parts, or an end is not such a part.
+      #: (?color: untyped, ?none: bool?, ?width: Numeric?, ?dash: (Symbol | String)?, ?custom_dash: Array[Elements::DrawingDashStop | Hash[Symbol, untyped]]?, ?cap: (Symbol | String)?, ?compound: (Symbol | String)?, ?alignment: (Symbol | String)?, ?join: (Symbol | String)?, ?miter_limit: Numeric?, ?head_end: (Elements::DrawingLineEnd | Hash[Symbol, untyped])?, ?tail_end: (Elements::DrawingLineEnd | Hash[Symbol, untyped])?) -> void
       def initialize(color: nil, none: nil, width: nil, dash: nil, custom_dash: nil, cap: nil, compound: nil, alignment: nil, join: nil, miter_limit: nil, head_end: nil, tail_end: nil)
         @color = DrawingColor.normalize(color)
         @none = none
         @width = MetadataRecord.float(width)
         @dash = Enums.from_xml(:line_dash, dash)
-        @custom_dash = custom_dash && DrawingParts.records(:custom_dash, custom_dash, DASH_STOP_NAMES.values) { |_key, item| MetadataRecord.float(item) }
+        @custom_dash = MetadataRecord.parts(DrawingDashStop, :custom_dash, custom_dash)
         @cap = Enums.from_xml(:line_cap, cap)
         @compound = Enums.from_xml(:line_compound, compound)
         @alignment = Enums.from_xml(:line_alignment, alignment)
         @join = Enums.from_xml(:line_join, join)
         @miter_limit = MetadataRecord.float(miter_limit)
-        @head_end = DrawingLine.line_end(:head_end, head_end)
-        @tail_end = DrawingLine.line_end(:tail_end, tail_end)
+        @head_end = MetadataRecord.part(DrawingLineEnd, :head_end, head_end)
+        @tail_end = MetadataRecord.part(DrawingLineEnd, :tail_end, tail_end)
         freeze
       end
 
@@ -500,12 +610,6 @@ module Xlsxrb
       #: () -> bool
       def none?
         @none ? true : false
-      end
-
-      # @api private
-      #: (Symbol name, untyped value) -> Hash[Symbol, untyped]?
-      def self.line_end(name, value)
-        value && DrawingParts.record(name, value, END_CATEGORIES.keys) { |key, item| Enums.from_xml(END_CATEGORIES.fetch(key), item) }
       end
 
       # Returns the line a part holds in the units and tokens of DrawingML, or nil for a part
@@ -1354,6 +1458,34 @@ module Xlsxrb
         @before_percent = MetadataRecord.float(before_percent)
         @after = MetadataRecord.float(after)
         @after_percent = MetadataRecord.float(after_percent)
+        freeze
+      end
+    end
+
+    # A value that changes the outline of the preset of a shape, such as how round its corners are.
+    #
+    # @example
+    #   value = Elements::DrawingAdjustValue.new(name: "adj", formula: "val 25000")
+    #   value.name    #=> "adj"
+    #   value.formula #=> "val 25000"
+    #
+    # @api public
+    class DrawingAdjustValue
+      include MetadataRecord
+
+      value_attributes :name, :formula
+
+      # Name of the value in the preset, or nil.
+      attr_reader :name #: String?
+      # Formula of the value, such as +"val 25000"+, or nil.
+      attr_reader :formula #: String?
+
+      # @param name [String, nil] Name of the value in the preset.
+      # @param formula [String, nil] Formula of the value, such as +"val 25000"+.
+      #: (?name: String?, ?formula: String?) -> void
+      def initialize(name: nil, formula: nil)
+        @name = name
+        @formula = formula
         freeze
       end
     end

@@ -52,18 +52,22 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::DefinedName
   cover Xlsxrb::Elements::DimensionBounds
   cover Xlsxrb::Elements::DifferentialFormat
+  cover Xlsxrb::Elements::DrawingAdjustValue
   cover Xlsxrb::Elements::DrawingAutofit
   cover Xlsxrb::Elements::DrawingBlur
   cover Xlsxrb::Elements::DrawingBullet
   cover Xlsxrb::Elements::DrawingColor
+  cover Xlsxrb::Elements::DrawingDashStop
   cover Xlsxrb::Elements::DrawingEffects
   cover Xlsxrb::Elements::DrawingFill
   cover Xlsxrb::Elements::DrawingFont
   cover Xlsxrb::Elements::DrawingGlow
   cover Xlsxrb::Elements::DrawingGradient
+  cover Xlsxrb::Elements::DrawingGradientStop
   cover Xlsxrb::Elements::DrawingInnerShadow
   cover Xlsxrb::Elements::DrawingInsets
   cover Xlsxrb::Elements::DrawingLine
+  cover Xlsxrb::Elements::DrawingLineEnd
   cover Xlsxrb::Elements::DrawingOuterShadow
   cover Xlsxrb::Elements::DrawingParagraph
   cover Xlsxrb::Elements::DrawingParts
@@ -76,6 +80,7 @@ class ElementsTest < Test::Unit::TestCase
   cover Xlsxrb::Elements::DrawingTextParagraph
   cover Xlsxrb::Elements::DrawingTextRun
   cover Xlsxrb::Elements::DrawingTextWarp
+  cover Xlsxrb::Elements::DrawingTileRect
   cover Xlsxrb::Elements::DrawingUnits
   cover Xlsxrb::Elements::DynamicFilter
   cover Xlsxrb::Elements::Enums
@@ -402,7 +407,7 @@ class ElementsTest < Test::Unit::TestCase
     up_bars: [{}], down_bars: [{}], label: [{}], reflection: [{}], header_footer: [{ odd_header: "a" }], page_setup: [{ orientation: :landscape }], records: [[[1]]], effects: [{ glow: { color: "FF0000", radius: 1 } }],
     styles: [{ fonts: [] }], defined_names: [[{ name: "a", value: "1" }]], workbook_properties: [{ code_name: "a" }], workbook_view: [{ show_sheet_tabs: false }], calculation_properties: [{ full_calculation_on_load: true }],
     core_properties: [{ title: "a" }], app_properties: [{ company: "a" }], workbook_protection: [{ lock_structure: true }], sparklines: [[{ location_ref: "A1", data_ref: "A2:A3" }]], category_ref_type: %i[num],
-    stops: [[{ position: 0, color: "FF0000" }]], transforms: [[{ type: :tint, value: 1 }]], spacing: [{ before: 1 }], tab_stops: [[{ position: 1 }]], runs: [[{ text: "a" }]], paragraph: [{ level: 1 }], paragraphs: [[{ text: "a" }]],
+    stops: [[{ position: 0, color: "FF0000" }]], custom_dash: [[{ dash: 1, space: 1 }]], transforms: [[{ type: :tint, value: 1 }]], spacing: [{ before: 1 }], tab_stops: [[{ position: 1 }]], runs: [[{ text: "a" }]], paragraph: [{ level: 1 }], paragraphs: [[{ text: "a" }]],
     text_body: [{ wrap: :none }], adjust_values: [[{ name: "a", formula: "val 1" }]], custom_filters: [[{ operator: :equal, value: "1" }]], color_filter: [{ differential_format_id: 1 }], icon_filter: [{ icon_set: :three_arrows }],
     date_group_items: [[{ year: 2024, date_time_grouping: :year }]], icon_style: %i[three_arrows], icon_set: %i[three_arrows], operator: %i[equal], date_time_grouping: %i[year], legend: [{ position: :left }],
     category_axis: [{ delete: true }], value_axis: [{ delete: true }], series_axis: [{ delete: true }], view_3d: [{ rotation_x: 1 }], protection: [{ data: true }], print_settings: [{ page_margins: { left: 1 } }], custom_split: [[1]],
@@ -4831,10 +4836,10 @@ class ElementsTest < Test::Unit::TestCase
       case attr
       when :color, :foreground_color, :background_color then drawing_color
       when :transforms then [{ type: :tint, value: seed + 0.5 }]
-      when :stops then [{ position: seed + 0.5, color: drawing_color }]
-      when :custom_dash then [{ dash: seed + 0.5, space: seed + 1.5 }]
-      when :head_end, :tail_end then { type: :triangle, width: :small }
-      when :tile_rect then { left: seed + 0.5 }
+      when :stops then [Xlsxrb::Elements::DrawingGradientStop.new(position: seed + 0.5, color: drawing_color)]
+      when :custom_dash then [Xlsxrb::Elements::DrawingDashStop.new(dash: seed + 0.5, space: seed + 1.5)]
+      when :head_end, :tail_end then Xlsxrb::Elements::DrawingLineEnd.new(type: :triangle, width: :small)
+      when :tile_rect then Xlsxrb::Elements::DrawingTileRect.new(left: seed + 0.5)
       when :gradient then Xlsxrb::Elements::DrawingGradient.new(angle: seed)
       when :pattern then Xlsxrb::Elements::DrawingPattern.new(preset: :wave)
       when :alpha, :angle, :width, :miter_limit then seed + 0.5
@@ -4870,7 +4875,7 @@ class ElementsTest < Test::Unit::TestCase
         when :text_body then return Xlsxrb::Elements::DrawingTextBody.new(column_count: seed)
         when :paragraphs
           return [Xlsxrb::Elements::DrawingTextParagraph.new(text: "v#{seed}", font: drawing_font, paragraph: { level: 1 }, end_paragraph_font: drawing_font)]
-        when :adjust_values then return [{ name: "adj", formula: "val #{seed}" }]
+        when :adjust_values then return [Xlsxrb::Elements::DrawingAdjustValue.new(name: "adj", formula: "val #{seed}")]
         when :rotation then return seed.to_f
         end
       end
@@ -4956,7 +4961,7 @@ class ElementsTest < Test::Unit::TestCase
       val if val.is_a?(Class) && val.include?(Xlsxrb::Elements::MetadataRecord)
     end.uniq
 
-    assert_equal(128, metadata_classes.size)
+    assert_equal(133, metadata_classes.size)
 
     empty_defaults = {
       [Xlsxrb::Elements::FreezePane, :state] => :frozen,
@@ -7115,8 +7120,11 @@ class ElementsTest < Test::Unit::TestCase
       stops: [{ position: 0, color: "FF0000" }, { position: 100, color: { scheme: :accent2, alpha: 50 } }, { position: 50 }],
       angle: 90, scaled: true, path: "rect", flip: "xy", rotate_with_shape: false, tile_rect: { left: 10, bottom: -5 }
     )
-    assert_equal([{ position: 0.0, color: red }, { position: 100.0, color: color_class.new(scheme: :accent2, alpha: 50) }, { position: 50.0 }], gradient.stops)
-    assert_instance_of(Float, gradient.stops.first[:position])
+    stop_class = Xlsxrb::Elements::DrawingGradientStop
+    assert_equal([stop_class.new(position: 0, color: red), stop_class.new(position: 100, color: color_class.new(scheme: :accent2, alpha: 50)), stop_class.new(position: 50)], gradient.stops)
+    assert_equal([red, nil], [gradient.stops.first.color, gradient.stops.last.color])
+    assert_instance_of(Float, gradient.stops.first.position)
+    assert_same(gradient.stops.first, gradient_class.new(stops: gradient.stops).stops.first)
     assert_true(gradient.stops.frozen?)
     assert_equal(90.0, gradient.angle)
     assert_instance_of(Float, gradient.angle)
@@ -7126,8 +7134,9 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(:xy, gradient.flip)
     assert_false(gradient.to_h[:rotate_with_shape])
     assert_false(gradient.rotate_with_shape?)
-    assert_equal({ left: 10.0, bottom: -5.0 }, gradient.tile_rect)
-    assert_instance_of(Float, gradient.tile_rect[:left])
+    assert_equal(Xlsxrb::Elements::DrawingTileRect.new(left: 10, bottom: -5), gradient.tile_rect)
+    assert_instance_of(Float, gradient.tile_rect.left)
+    assert_same(gradient.tile_rect, gradient_class.new(tile_rect: gradient.tile_rect).tile_rect)
     assert_true(gradient.tile_rect.frozen?)
     assert_true(Ractor.shareable?(gradient))
 
@@ -7157,13 +7166,13 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(gradient_class.new(scaled: false).scaled?)
     assert_equal("newPath", gradient_class.new(path: "newPath").path)
     assert_equal("newFlip", gradient_class.new(flip: "newFlip").flip)
-    assert_same(red, gradient_class.new(stops: [{ color: red }]).stops.first[:color])
+    assert_same(red, gradient_class.new(stops: [{ color: red }]).stops.first.color)
 
-    assert_raise(ArgumentError.new("stops must be an Array (got 5)")) { gradient_class.new(stops: 5) } unless defined?(RBS::Test)
-    assert_raise(ArgumentError.new("stops must be a Hash of position:, color: (got {pos: 1})")) { gradient_class.new(stops: [{ pos: 1 }]) }
+    assert_raise(ArgumentError.new("stops must be an Array or nil (got 5)")) { gradient_class.new(stops: 5) } unless defined?(RBS::Test)
+    assert_raise(ArgumentError.new("unknown keyword: :pos for Xlsxrb::Elements::DrawingGradientStop")) { gradient_class.new(stops: [{ pos: 1 }]) }
     assert_raise(ArgumentError.new("invalid drawing color: 5")) { gradient_class.new(stops: [{ color: 5 }]) }
-    assert_raise(ArgumentError.new("tile_rect must be a Hash of left:, top:, right:, bottom: (got {l: 1})")) { gradient_class.new(tile_rect: { l: 1 }) }
-    assert_raise(ArgumentError.new("tile_rect must be a Hash of left:, top:, right:, bottom: (got [1])")) { gradient_class.new(tile_rect: [1]) } unless defined?(RBS::Test)
+    assert_raise(ArgumentError.new("unknown keyword: :l for Xlsxrb::Elements::DrawingTileRect")) { gradient_class.new(tile_rect: { l: 1 }) }
+    assert_raise(ArgumentError.new("tile_rect must be an Elements::DrawingTileRect, a Hash, or nil (got [1])")) { gradient_class.new(tile_rect: [1]) } unless defined?(RBS::Test)
   end
 
   test "DrawingGradient#to_h converts the color of a stop without a warning" do
@@ -7196,7 +7205,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(gradient_class.new(stops: [{ color: "FF0000" }]), gradient_class.from_ooxml({ stops: [{ color: "FF0000" }] }))
     assert_equal(gradient_class.new(stops: [{ position: 50 }]), gradient_class.from_ooxml({ stops: [{ pos: 50_000 }] }))
     error = assert_raise(ArgumentError) { gradient_class.from_ooxml({ tile_rect: { x: 1 } }) }
-    assert_equal("tile_rect must be a Hash of left:, top:, right:, bottom: (got {x: 0.001})", error.message)
+    assert_equal("unknown keyword: :x for Xlsxrb::Elements::DrawingTileRect", error.message)
   end
 
   test "DrawingFill holds one kind of fill" do
@@ -7262,6 +7271,11 @@ class ElementsTest < Test::Unit::TestCase
       elements::DrawingOuterShadow => { blur_radius: number, distance: number, direction: number, alignment: corner, rotate_with_shape: flag, color: color },
       elements::DrawingInnerShadow => { blur_radius: number, distance: number, direction: number, color: color },
       elements::DrawingGlow => { radius: number, color: color },
+      elements::DrawingGradientStop => { position: number, color: color },
+      elements::DrawingTileRect => { left: number, top: number, right: number, bottom: number },
+      elements::DrawingDashStop => { dash: number, space: number },
+      elements::DrawingLineEnd => { type: ["stealth", :stealth], width: ["med", :medium], length: ["lg", :large] },
+      elements::DrawingAdjustValue => { name: %w[adj adj], formula: ["val 1", "val 1"] },
       elements::DrawingSoftEdge => { radius: number },
       elements::DrawingReflection => {
         blur_radius: number, start_alpha: number, end_alpha: number, distance: number, direction: number, fade_direction: number,
@@ -7394,6 +7408,12 @@ class ElementsTest < Test::Unit::TestCase
 
   test "DrawingLine holds the parts of a line in points, percent, and canonical Symbols" do
     line_class = Xlsxrb::Elements::DrawingLine
+    unless defined?(RBS::Test)
+      %i[head_end tail_end].each do |name|
+        assert_raise(ArgumentError.new("#{name} must be an Elements::DrawingLineEnd, a Hash, or nil (got 5)")) { line_class.new(name => 5) }
+      end
+      assert_raise(ArgumentError.new("custom_dash must be an Array or nil (got 5)")) { line_class.new(custom_dash: 5) }
+    end
     color = Xlsxrb::Elements::DrawingColor.new(rgb: "FF0000")
     line = line_class.new(
       color: "FF0000", width: 1, dash: "sysDash", custom_dash: [{ dash: 300, space: 100 }], cap: "rnd", compound: "dbl", alignment: "ctr",
@@ -7405,8 +7425,9 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(1.0, line.width)
     assert_instance_of(Float, line.width)
     assert_equal(:system_dash, line.dash)
-    assert_equal([{ dash: 300.0, space: 100.0 }], line.custom_dash)
-    assert_instance_of(Float, line.custom_dash.first[:dash])
+    assert_equal([Xlsxrb::Elements::DrawingDashStop.new(dash: 300, space: 100)], line.custom_dash)
+    assert_equal([300.0, 100.0], [line.custom_dash.first.dash, line.custom_dash.first.space])
+    assert_instance_of(Float, line.custom_dash.first.dash)
     assert_true(line.custom_dash.frozen?)
     assert_equal(:round, line.cap)
     assert_equal(:double, line.compound)
@@ -7414,9 +7435,11 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(:miter, line.join)
     assert_equal(800.0, line.miter_limit)
     assert_instance_of(Float, line.miter_limit)
-    assert_equal({ type: :triangle, width: :small, length: :large }, line.head_end)
+    end_class = Xlsxrb::Elements::DrawingLineEnd
+    assert_equal(end_class.new(type: :triangle, width: :small, length: :large), line.head_end)
+    assert_equal(%i[triangle small large], [line.head_end.type, line.head_end.width, line.head_end.length])
     assert_true(line.head_end.frozen?)
-    assert_equal({ type: :arrow }, line.tail_end)
+    assert_equal(end_class.new(type: :arrow), line.tail_end)
     assert_true(Ractor.shareable?(line))
     expected = {
       color: { rgb: "FF0000", transforms: [] }, width: 1.0, dash: :system_dash, custom_dash: [{ dash: 300.0, space: 100.0 }], cap: :round, compound: :double,
@@ -7439,14 +7462,14 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([], line_class.new(custom_dash: []).custom_dash)
     assert_same(color, line_class.new(color: color).color)
     assert_equal(%w[a b c d e], line_class.new(dash: "a", cap: "b", compound: "c", alignment: "d", join: "e").then { |l| [l.dash, l.cap, l.compound, l.alignment, l.join] })
-    assert_equal({ type: "newType", width: "xl", length: :medium }, line_class.new(head_end: { type: "newType", width: "xl", length: "med" }).head_end)
-    assert_equal({ width: :large }, line_class.new(tail_end: { width: "lg" }).tail_end)
+    assert_equal({ type: "newType", width: "xl", length: :medium }, line_class.new(head_end: { type: "newType", width: "xl", length: "med" }).head_end.to_h)
+    assert_equal({ width: :large }, line_class.new(tail_end: { width: "lg" }).tail_end.to_h)
 
     assert_raise(ArgumentError.new("invalid drawing color: 5")) { line_class.new(color: 5) }
-    assert_raise(ArgumentError.new("custom_dash must be an Array (got {dash: 1})")) { line_class.new(custom_dash: { dash: 1 }) } unless defined?(RBS::Test)
-    assert_raise(ArgumentError.new("custom_dash must be a Hash of dash:, space: (got {d: 1})")) { line_class.new(custom_dash: [{ d: 1 }]) }
-    assert_raise(ArgumentError.new("head_end must be a Hash of type:, width:, length: (got {w: :small})")) { line_class.new(head_end: { w: :small }) }
-    assert_raise(ArgumentError.new("tail_end must be a Hash of type:, width:, length: (got :arrow)")) { line_class.new(tail_end: :arrow) } unless defined?(RBS::Test)
+    assert_raise(ArgumentError.new("custom_dash must be an Array or nil (got {dash: 1})")) { line_class.new(custom_dash: { dash: 1 }) } unless defined?(RBS::Test)
+    assert_raise(ArgumentError.new("unknown keyword: :d for Xlsxrb::Elements::DrawingDashStop")) { line_class.new(custom_dash: [{ d: 1 }]) }
+    assert_raise(ArgumentError.new("unknown keyword: :w for Xlsxrb::Elements::DrawingLineEnd")) { line_class.new(head_end: { w: :small }) }
+    assert_raise(ArgumentError.new("tail_end must be an Elements::DrawingLineEnd, a Hash, or nil (got :arrow)")) { line_class.new(tail_end: :arrow) } unless defined?(RBS::Test)
     assert_raise(ArgumentError.new("unknown keyword: :line_width for Xlsxrb::Elements::DrawingLine")) { line_class.new(line_width: 1) }
   end
 
@@ -8842,7 +8865,9 @@ class ElementsTest < Test::Unit::TestCase
     end
     others = { description: "d", title: "t", macro: "M", rotation: 45, edit_as: :one_cell, text_link: "$A$1", adjust_values: [{ name: "adj", formula: "val 1" }], id: 7 }
     shape = shape_class.new(**others)
-    others.each { |name, value| assert_equal(value, shape.public_send(name), name) }
+    others.except(:adjust_values).each { |name, value| assert_equal(value, shape.public_send(name), name) }
+    assert_equal([Xlsxrb::Elements::DrawingAdjustValue.new(name: "adj", formula: "val 1")], shape.adjust_values)
+    assert_equal(%w[adj] + ["val 1"], [shape.adjust_values.first.name, shape.adjust_values.first.formula])
     assert_equal(others.sort, shape.to_h.sort)
     assert_nil(shape_class.new(adjust_values: []).adjust_values)
   end
