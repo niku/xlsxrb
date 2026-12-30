@@ -1,4 +1,4 @@
-## [Unreleased]
+## [0.4.4] - 2026-12-30
 
 ### Added
 - `discard_unsupported:` of `with` of `Elements::Image`, `Elements::Shape`, `Elements::Chart`, and `Elements::PivotTable` says that the change may lose what the loaded file has for the object and the class does not hold ([ADR 0065](docs/adr/0065-with-that-loses-a-format-of-the-file-says-so.md)): `shape.with(rotation: 45, discard_unsupported: true)`.
