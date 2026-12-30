@@ -957,9 +957,10 @@ module Xlsxrb
   # other workbooks are kept, in {Elements::Workbook#unmapped_data}.
   #
   # An image, a shape, a chart, and a pivot table that are not changed are written as they were read, with what
-  # their classes do not hold, such as the theme style of a shape; connectors and groups stay with them. One
-  # that +with+ has given another attribute is written from its attributes, and the rest of it is lost. See
-  # docs/adr/0056-unchanged-drawings-charts-and-pivot-tables-are-written-as-read.md.
+  # their classes do not hold, such as the theme style of a shape; connectors and groups stay with them. An
+  # image, a shape, and a chart that +with+ has only moved or resized keep it too. One that +with+ has given
+  # another attribute is written from its attributes, and the rest of it is lost. See
+  # docs/adr/0063-a-loaded-drawing-that-is-only-moved-keeps-what-was-read.md.
   #
   # @example
   #   wb = Xlsxrb.load("report.xlsx")

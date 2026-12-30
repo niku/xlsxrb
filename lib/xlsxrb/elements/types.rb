@@ -500,7 +500,7 @@ module Xlsxrb
           current = { **current.except(:options), **current[:options] }
         end
         changed = self.class.new(**current, **changes)
-        # What a loaded object holds of its file is handed on as far as it still holds (ADR 0056).
+        # What a loaded object holds of its file is handed on as far as it still holds (ADR 0063).
         @kept ? @kept.carry(self, changed) : changed
       end
 

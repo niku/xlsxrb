@@ -20,7 +20,7 @@ module Xlsxrb
                 when :sp
                   write_shape_anchor_xml(xml, dp)
                 when :kept
-                  xml.raw(dp[:anchor].to_xml(numbers: dp[:numbers], written: dp[:written], relationship_ids: dp[:relationship_ids]))
+                  dp[:moved] ? write_moved_anchor_xml(xml, dp) : xml.raw(dp[:anchor].to_xml(**dp.slice(:numbers, :written, :relationship_ids)))
                 end
               end
             end
@@ -301,6 +301,18 @@ module Xlsxrb
         end
 
         private
+
+        # Writes a picture or a shape of a loaded file, as it was read, in an anchor for the place that it has now.
+        # : (XmlBuilder xml, untyped part) -> void
+        def write_moved_anchor_xml(xml, part)
+          kind, drawing = part[:moved]
+          drawing = drawing.to_ooxml if drawing.is_a?(Elements::Shape)
+          anchor = part[:anchor]
+          size = drawing.values_at(:width_emu, :height_emu) if kind == :image && (drawing[:width_emu] || drawing[:height_emu])
+          write_drawing_anchor_xml(xml, kind, drawing, declarations: anchor.declarations) do
+            xml.raw(anchor.content_xml(size: size, **part.slice(:numbers, :written, :relationship_ids)))
+          end
+        end
 
         # : (XmlBuilder xml, untyped part) -> void
         def write_pic_anchor_xml(xml, part)
@@ -876,22 +888,23 @@ module Xlsxrb
         private_constant :ANCHOR_KEYS
 
         # Writes the anchor of a drawing around what the block writes: a one-cell anchor for a
-        # drawing with a size and without an end, and a two-cell anchor for any other.
-        #: (XmlBuilder xml, Symbol kind, untyped drawing, ?edit_as: String?) { () -> void } -> void
-        def write_drawing_anchor_xml(xml, kind, drawing, edit_as: nil)
+        # drawing with a size and without an end, and a two-cell anchor for any other. It has the namespaces
+        # that +declarations+ gives.
+        #: (XmlBuilder xml, Symbol kind, untyped drawing, ?edit_as: String?, ?declarations: Hash[String, String]) { () -> void } -> void
+        def write_drawing_anchor_xml(xml, kind, drawing, edit_as: nil, declarations: XmlBuilder::EMPTY_HASH)
           place = DslHelpers.placed_drawing(kind, ANCHOR_KEYS.to_h { |key, name| [key, drawing[key] || drawing[name]] })
           from = [place[:from_column], place[:from_row]]
           from_offsets, to_offsets = %i[from to].map do |edge|
             { col_off: stored_number(place[:"#{edge}_column_offset"] || 0, :points), row_off: stored_number(place[:"#{edge}_row_offset"] || 0, :points) }
           end
           if DslHelpers.one_cell_drawing?(place)
-            xml.tag("xdr:oneCellAnchor") do
+            xml.tag("xdr:oneCellAnchor", declarations) do
               write_anchor_xml(xml, "from", *from, **from_offsets)
               xml.empty_tag("xdr:ext", { cx: place[:width_emu].to_i, cy: place[:height_emu].to_i })
               yield
             end
           else
-            xml.tag("xdr:twoCellAnchor", { editAs: Elements::Enums.to_xml(:edit_as, drawing[:edit_as]) || edit_as }) do
+            xml.tag("xdr:twoCellAnchor", { **declarations, editAs: Elements::Enums.to_xml(:edit_as, drawing[:edit_as]) || edit_as }) do
               write_anchor_xml(xml, "from", *from, **from_offsets)
               write_anchor_xml(xml, "to", place[:to_column], place[:to_row], **to_offsets)
               yield

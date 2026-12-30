@@ -1294,6 +1294,26 @@ class XsdValidationTest < Test::Unit::TestCase
     end
   end
 
+  def test_moved_shapes_and_images_of_a_loaded_workbook_xsd_validation
+    bytes = Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        s.shape(preset: :rect, text: "A", rotation: 15, from_column: 1, from_row: 1, to_column: 3, to_row: 4)
+        s.shape(preset: :ellipse, from_column: 4, from_row: 1, width_emu: 900_000, height_emu: 600_000)
+        s.image("\x89PNG\r\n\x1A\n".b, extension: :png, rotation: 30, from_column: 6, from_row: 1, width_emu: 800_000, height_emu: 500_000)
+        s.image("\x89PNG\r\n\x1A\n".b, extension: :png, from_column: 6, from_row: 8, to_column: 8, to_row: 12)
+      end
+    end
+    workbook = Xlsxrb.load(StringIO.new(bytes))
+    sheet = workbook[0]
+    [{ from_column: 0 }, { to_column: 9, to_row: 20 }, { width_emu: 100_000, height_emu: 200_000 }, { from_row_offset: 2.5, edit_as: :absolute, to_row: 30 }].each do |place|
+      moved = sheet.with(shapes: sheet.shapes.map { |shape| shape.with(**place) }, images: sheet.images.map { |image| image.with(**place) })
+      Tempfile.create(["xsd_moved", ".xlsx"]) do |file|
+        Xlsxrb.write(file.path, workbook.with(sheets: [moved]))
+        validate_xlsx_file(file.path)
+      end
+    end
+  end
+
   def test_font_charset_xsd_validation
     definition = lambda do |w|
       w.default_font("MS PGothic", 11, charset: 128, family: 3)

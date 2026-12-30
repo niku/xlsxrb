@@ -473,7 +473,10 @@ module Xlsxrb
                              end
               [link.id, "rId#{relate.call(relationship)}"]
             end
-            { kind: :kept, anchor: entry[:anchor], relationship_ids: relationship_ids, place: entry[:place] }
+            if (moved = entry[:moved])
+              moved = moved[:kind] == :pic ? [:image, sheet[:images][moved[:index]]] : [:shape, sheet[:shapes][moved[:index]]]
+            end
+            { kind: :kept, anchor: entry[:anchor], relationship_ids: relationship_ids, place: entry[:place], moved: moved }
           when :pic
             img = sheet[:images][entry[:index]]
             part = { kind: :pic, img: img, id: entry[:id], place: entry[:place] }

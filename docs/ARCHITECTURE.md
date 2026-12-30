@@ -102,7 +102,7 @@ lib/
       cfb.rb                         #   Compound File Binary (CFB) format parser
       formula_names.rb               #   Function names of a file and those that Excel shows (ADR 0049)
       formula_template.rb            #   Formulas of the cells of a shared formula
-      kept_parts.rb                  #   Source of unchanged drawings, charts, and pivot tables (ADR 0056)
+      kept_parts.rb                  #   Source of unchanged drawings, charts, and pivot tables (ADR 0063)
       plain_markup.rb                #   Brings the markup of a sheet to the spelling that the scanners read
       zlib_stream.rb                 #   Deflate and inflate in a process that receives signals
       crypto.rb                      #   Password encryption and agile/standard crypto
@@ -430,7 +430,7 @@ When the Ooxml layer encounters an XML element or attribute not in its recognize
 
 Note: `unmapped_data` is reserved for unknown XML preservation; internal `:facade` build state is no longer stored there ([docs/UPGRADING-0.3.md](UPGRADING-0.3.md)).
 
-The images, shapes, charts, and pivot tables of a loaded workbook have no `unmapped_data` for what their classes do not hold. `Ooxml::KeptParts` keeps their source next to the attributes, and `Ooxml::WorkbookWriter` writes it for those that are not changed ([ADR 0056](adr/0056-unchanged-drawings-charts-and-pivot-tables-are-written-as-read.md)). The source is no attribute: `==`, `to_h`, and `inspect` do not show it.
+The images, shapes, charts, and pivot tables of a loaded workbook have no `unmapped_data` for what their classes do not hold. `Ooxml::KeptParts` keeps their source next to the attributes, and `Ooxml::WorkbookWriter` writes it for those that are not changed. An image or a shape that is only moved keeps the content of its anchor in a new one ([ADR 0063](adr/0063-a-loaded-drawing-that-is-only-moved-keeps-what-was-read.md)). The source is no attribute: `==`, `to_h`, and `inspect` do not show it.
 
 ---
 

@@ -1,3 +1,8 @@
+## [Unreleased]
+
+### Changed
+- An image and a shape of a loaded workbook that `with` has only moved or resized are written with the content that was read, such as a theme style, a hyperlink, and effects, in an anchor for the new place ([ADR 0063](docs/adr/0063-a-loaded-drawing-that-is-only-moved-keeps-what-was-read.md)). They were written from their attributes, without what these do not hold. A member of a group still is.
+
 ## [0.4.1] - 2026-12-30
 
 ### Added

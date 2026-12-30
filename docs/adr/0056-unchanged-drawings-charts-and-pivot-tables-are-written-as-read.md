@@ -1,6 +1,6 @@
 # ADR 0056: A Drawing, a Chart, and a Pivot Table That Are Not Changed Are Written as They Were Read
 
-* Status: Accepted
+* Status: Superseded by [ADR 0063](0063-a-loaded-drawing-that-is-only-moved-keeps-what-was-read.md)
 * Date: 2026-12-29
 * Deciders: xlsxrb maintainers
 * Relevant Components: [`Xlsxrb.load` and `Xlsxrb.write`](../../lib/xlsxrb.rb), `Xlsxrb::Elements::Image`, `Xlsxrb::Elements::Shape`, `Xlsxrb::Elements::Chart`, `Xlsxrb::Elements::PivotTable`

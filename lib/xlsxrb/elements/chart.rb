@@ -72,7 +72,7 @@ module Xlsxrb
         title = held[:title]
         changes = { **changes, title: title.with(text: changes[:title]) } if title && DslHelpers.text?(changes[:title])
         changed = self.class.holding({ **held.except(*changes.keys), **given_members(changes) })
-        # What a loaded chart holds of its file is handed on as far as it still holds (ADR 0056).
+        # What a loaded chart holds of its file is handed on as far as it still holds (ADR 0063).
         @kept ? @kept.carry(self, changed) : changed
       end
 

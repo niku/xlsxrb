@@ -9,7 +9,7 @@ require_relative "xml_parser"
 module Xlsxrb
   module Ooxml
     # What Xlsxrb.load keeps of the drawings, the charts, and the pivot tables of a file, so that
-    # Xlsxrb.write can write each object that is not changed as it was read (ADR 0056).
+    # Xlsxrb.write can write each object that is not changed as it was read (ADR 0063).
     #
     # A workbook, a sheet, an image, a shape, a chart, and a pivot table that were loaded hold it in the
     # instance variable @kept, which is no attribute: it is not in ==, hash, to_h, inspect, or a pattern.
@@ -52,6 +52,10 @@ module Xlsxrb
       CHART_FRAME_KEYS = %i[
         name description frame_title frame_hidden frame_macro frame_no_group published edit_as locks_with_sheet prints_with_sheet
         from_column from_row to_column to_row from_column_offset from_row_offset to_column_offset to_row_offset width_emu height_emu
+      ].freeze
+      # The attributes of an image and of a shape that say where it is and how large.
+      PLACE_KEYS = %i[
+        from_column from_row to_column to_row from_column_offset from_row_offset to_column_offset to_row_offset width_emu height_emu edit_as
       ].freeze
       private_constant :STRICT_NAMESPACES, :STRICT_NAMESPACE, :STRICT_PREFIX, :DECLARATION, :NO_XML, :SPELLED_NAMESPACE, :ATTACHED_ATTRIBUTE
 
@@ -218,7 +222,8 @@ module Xlsxrb
       # the ids that are different in another drawing.
       class Anchor
         # The place of the id of an object, of the id of a relationship, or a tag that connects a line
-        # with an object of the drawing, which is left out when the object is not written.
+        # with an object of the drawing, which is left out when the object is not written. An :offset and an
+        # :extent are the tags that say where a picture or a shape is, beside its anchor.
         class Place
           attr_reader :kind #: Symbol
           attr_reader :value #: untyped
@@ -242,12 +247,18 @@ module Xlsxrb
         attr_reader :connected_ids #: Array[Integer]
         # How many images, charts, and shapes were read from the anchor.
         attr_reader :object_count #: Integer
+        # What the anchor declares for a picture or a shape that is all there is in it, or nil if the object
+        # cannot stand in another anchor.
+        attr_reader :declarations #: Hash[String, String]?
 
-        #: (Array[String | Place] pieces, Array[Link] links, Integer object_count) -> void
-        def initialize(pieces, links, object_count)
+        #: (Array[String | Place] pieces, Array[Link] links, Integer object_count, ?content: Range[Integer]?, ?declarations: Hash[String, String]?) -> void
+        def initialize(pieces, links, object_count, content: nil, declarations: nil)
           @pieces = pieces.freeze
+          @content = content
+          @declarations = (declarations.freeze if content && object_count == 1)
           @links = links.freeze
           places = pieces.grep(Place)
+          @sized = places.any? { |place| place.kind == :extent }
           @ids = places.filter_map { |place| place.value if place.kind == :object }.freeze
           @connected_ids = places.filter_map { |place| place.value if place.kind == :connection }.freeze
           @object_count = object_count
@@ -261,13 +272,48 @@ module Xlsxrb
         # @param relationship_ids [Hash] The id that each relationship is written with.
         #: (numbers: Hash[Integer, Integer], written: Hash[Integer, bool], relationship_ids: Hash[String, String]) -> String
         def to_xml(numbers:, written:, relationship_ids:)
-          @pieces.map do |piece|
-            next piece if piece.is_a?(String)
-            next relationship_ids.fetch(piece.value) if piece.kind == :relationship
+          @pieces.map { |piece| text_of(piece, numbers, written, relationship_ids) }.join
+        end
 
+        # Returns whether what is in the anchor can stand in one for the place of +object+: a picture without a size
+        # has nowhere to state the one of an object that ends at a cell.
+        #: (Elements::Image | Elements::Shape object) -> bool
+        def movable_to?(object)
+          return false unless @declarations
+          return true if @sized || !object.is_a?(Elements::Image) || (object.width_emu.nil? && object.height_emu.nil?)
+
+          DslHelpers.one_cell_drawing?(object.deconstruct_keys(nil))
+        end
+
+        # Returns the text of what is in the anchor, for another one around it. The object has the place and
+        # the size of that anchor: a picture states its size, and a shape states neither.
+        #
+        # @param size [Array<Integer, nil>, nil] The width and the height of a picture, or nil for an object that
+        #   states no size.
+        #: (size: [untyped, untyped]?, numbers: Hash[Integer, Integer], written: Hash[Integer, bool], relationship_ids: Hash[String, String]) -> String
+        def content_xml(size:, numbers:, written:, relationship_ids:)
+          (@pieces[@content || (0...0)] || []).map do |piece|
+            next text_of(piece, numbers, written, relationship_ids) if piece.is_a?(String) || !%i[offset extent].include?(piece.kind)
+            next if size.nil?
+
+            values = piece.kind == :offset ? { "x" => 0, "y" => 0 } : { "cx" => size[0].to_i, "cy" => size[1].to_i }
+            KeptParts.with_root_attributes(piece.before, values)
+          end.join
+        end
+
+        private
+
+        #: (String | Place piece, Hash[Integer, Integer] numbers, Hash[Integer, bool] written, Hash[String, String] relationship_ids) -> String?
+        def text_of(piece, numbers, written, relationship_ids)
+          return piece if piece.is_a?(String)
+
+          case piece.kind
+          when :relationship then relationship_ids.fetch(piece.value)
+          when :offset, :extent then piece.before
+          else
             number = numbers.fetch(piece.value) { piece.value if written.key?(piece.value) }
             "#{piece.before}#{number}#{piece.after}" if number
-          end.join
+          end
         end
       end
 
@@ -275,6 +321,13 @@ module Xlsxrb
       class DrawingMarkup
         # An anchor while it is read.
         class Part
+          ANCHORS = %w[twoCellAnchor oneCellAnchor absoluteAnchor].freeze
+          ANCHOR_PLACES = %w[from to pos ext].freeze
+          OBJECTS = %w[sp pic].freeze
+          PLACE_TAGS = { "off" => :offset, "ext" => :extent }.freeze
+          PLACE_ATTRIBUTES = %w[x y cx cy].freeze
+          private_constant :ANCHORS, :ANCHOR_PLACES, :OBJECTS, :PLACE_TAGS, :PLACE_ATTRIBUTES
+
           attr_reader :relationship_ids #: Array[String]
 
           #: (String bytes, Markup::Tag tag, Hash[String, String] uris, String declarations) -> void
@@ -285,13 +338,15 @@ module Xlsxrb
             @pieces = [] #: Array[String | Anchor::Place]
             @relationship_ids = [] #: Array[String]
             @refused = false
+            @path = [] #: Array[String]
+            @movable = ANCHORS.include?(tag.name) && tag.attributes.all? { |key, _, _| key == "editAs" }
             cut(tag.name_stop, tag.name_stop)
             @pieces << declarations
           end
 
           #: (Markup::Tag tag) -> void
           def tag(tag)
-            return if tag.kind == :close
+            return if place_tag?(tag) || tag.kind == :close
 
             attributes = tag.attributes
             attributes.each { |key, value, _| declare(key, value) if key.start_with?("xmlns:") }
@@ -319,7 +374,45 @@ module Xlsxrb
             @pieces unless @refused
           end
 
+          # Returns the places of the pieces of the picture or the shape in the anchor, and of what follows it, or
+          # nil if the anchor has something else.
+          #: () -> Range[Integer]?
+          def content
+            first = @content_first
+            first...@content_stop if @movable && first && @content_stop
+          end
+
           private
+
+          # Follows the elements of the anchor, to find the first one that is not its place, and the end. Returns
+          # whether the tag says where the object in it is or how large.
+          #: (Markup::Tag tag) -> bool
+          def place_tag?(tag)
+            if tag.kind == :close
+              @path.pop
+              if @path.empty?
+                cut(tag.first, tag.first)
+                @content_stop = @pieces.size
+              end
+              return false
+            end
+            if @path.size == 1 && @content_first.nil? && !ANCHOR_PLACES.include?(tag.name)
+              @movable = false unless OBJECTS.include?(tag.name)
+              cut(tag.first, tag.first)
+              @content_first = @pieces.size
+            end
+            kind = PLACE_TAGS[tag.name] if @path.size == 4 && @path[2] == "spPr" && @path[3] == "xfrm"
+            if kind && (tag.kind != :empty || tag.attributes.any? { |key, value, _| !PLACE_ATTRIBUTES.include?(key) || !value.match?(/\A-?\d+\z/) })
+              @movable = false
+              kind = nil
+            end
+            @path << tag.name if tag.kind == :open
+            return false unless kind
+
+            cut(tag.first, tag.stop)
+            @pieces << Anchor::Place.new(kind, nil, before: slice(tag.first, tag.stop))
+            true
+          end
 
           # A prefix that stands for two namespaces would have to be looked up by its place. An attribute without
           # a prefix is in no namespace, so the default namespace can change.
@@ -370,13 +463,15 @@ module Xlsxrb
         end
         private_constant :Part
 
-        # Returns the pieces of each child of the root with the ids of its relationships, or nil in the
+        # Returns the pieces of each child of the root with the ids of its relationships, the places of the pieces
+        # of an object that can stand in another anchor, and what the root declares for it, or nil in the
         # place of one that cannot be kept. Returns nil for a drawing that cannot be read this way.
-        #: (String xml) -> Array[[Array[String | Anchor::Place], Array[String]]?]?
+        #: (String xml) -> Array[[Array[String | Anchor::Place], Array[String], Range[Integer]?, Hash[String, String]?]?]?
         def self.parts(xml)
           bytes = xml.b.freeze
-          parts = [] #: Array[[Array[String | Anchor::Place], Array[String]]?]
+          parts = [] #: Array[[Array[String | Anchor::Place], Array[String], Range[Integer]?, Hash[String, String]?]?]
           declarations = [] #: Array[[String, String]]
+          movable = nil #: Hash[String, String]?
           # What the declarations of the root add to the anchors is limited to the size of the drawing.
           room = [bytes.bytesize, MIN_DECLARATIONS_SIZE].max
           uris = {} #: Hash[String, String]
@@ -389,6 +484,7 @@ module Xlsxrb
               root = tag
               tag.attributes.each { |key, value, _| uris[key.delete_prefix("xmlns:")] = value if key.start_with?("xmlns:") }
               declarations = declarations_of(tag)
+              movable = declared_values(tag, declarations)
             elsif depth == 1 && tag.kind != :close
               inherited = missing_declarations(declarations, tag)
               room -= inherited.bytesize
@@ -401,7 +497,7 @@ module Xlsxrb
             next unless part && depth == 1
 
             pieces = part.finish(tag.stop)
-            parts << (pieces && [pieces, part.relationship_ids])
+            parts << (pieces && [pieces, part.relationship_ids, (part.content if movable), movable])
             part = nil
           end
           # The root is still open when a tag in it cannot be read.
@@ -422,6 +518,14 @@ module Xlsxrb
           end
         end
 
+        # Returns the values of +declarations+ of the root by their names, for an anchor that the writer makes, or
+        # nil if they stand in the way of its own names.
+        #: (Markup::Tag root, Array[[String, String]] declarations) -> Hash[String, String]?
+        def self.declared_values(root, declarations)
+          values = declarations.to_h { |key, _| [key, root[key].to_s.freeze] }
+          values unless values.keys.intersect?(DRAWING_NAMESPACES.keys) || values.any? { |_, value| value.match?(/[&\t\r\n]/) }
+        end
+
         # Returns the declarations of the root that +tag+ does not have itself.
         #: (Array[[String, String]] declarations, Markup::Tag tag) -> String
         def self.missing_declarations(declarations, tag)
@@ -429,7 +533,7 @@ module Xlsxrb
           declarations.reject { |key, _| own.key?(key) }.map(&:last).join.freeze
         end
         MIN_DECLARATIONS_SIZE = 65_536
-        private_class_method :declarations_of, :missing_declarations
+        private_class_method :declarations_of, :declared_values, :missing_declarations
         private_constant :MIN_DECLARATIONS_SIZE
       end
 
@@ -524,15 +628,18 @@ module Xlsxrb
         attr_reader :id #: Integer?
         attr_reader :anchor #: Anchor?
         attr_reader :part #: ChartPart?
+        # Whether the object of the anchor has another place than the anchor.
+        attr_reader :moved #: bool
 
-        #: (drawing: DrawingSource, place: Integer, member: Integer, id: Integer?, anchor: Anchor?, ?part: ChartPart?) -> void
-        def initialize(drawing:, place:, member:, id:, anchor:, part: nil)
+        #: (drawing: DrawingSource, place: Integer, member: Integer, id: Integer?, anchor: Anchor?, ?part: ChartPart?, ?moved: bool) -> void
+        def initialize(drawing:, place:, member:, id:, anchor:, part: nil, moved: false)
           @drawing = drawing
           @place = place
           @member = member
           @id = id
           @anchor = anchor
           @part = part
+          @moved = moved
           freeze
         end
 
@@ -540,7 +647,8 @@ module Xlsxrb
         def file = @drawing.file
 
         # Returns +original+ if +changed+ is equal to it, and otherwise +changed+ with what still holds:
-        # the anchor of a chart with a new title, the part of a chart in another place.
+        # the anchor of a chart with a new title, the part of a chart in another place, what is in the anchor of a
+        # picture or a shape in another place.
         #: (untyped original, untyped changed) -> untyped
         def carry(original, changed)
           return original if changed.eql?(original)
@@ -552,8 +660,10 @@ module Xlsxrb
             after = changed.to_h
             framed = before.slice(*CHART_FRAME_KEYS) == after.slice(*CHART_FRAME_KEYS)
             content = before.except(*CHART_FRAME_KEYS) == after.except(*CHART_FRAME_KEYS)
+          elsif @anchor&.movable_to?(changed)
+            framed = moved = original.deconstruct_keys(nil).except(*PLACE_KEYS) == changed.deconstruct_keys(nil).except(*PLACE_KEYS)
           end
-          source = self.class.new(drawing: @drawing, place: @place, member: @member, id: @id, anchor: (@anchor if framed), part: (@part if content))
+          source = self.class.new(drawing: @drawing, place: @place, member: @member, id: @id, anchor: (@anchor if framed), part: (@part if content), moved: moved || false)
           KeptParts.keep(changed, source)
         end
       end
@@ -698,7 +808,7 @@ module Xlsxrb
           entries = relationships.to_h { |entry| [entry[:id], entry] }
           before = [0, 0, 0]
           anchors = counts.each_with_index.map do |after, place|
-            pieces, ids = parts[place]
+            pieces, ids, content, declarations = parts[place]
             charts = chart_ids[before[2]...after[2]] || []
             first = after[0] - before[0] + after[1] - before[1]
             members = after.zip(before).sum { |stop, start| stop - start.to_i }
@@ -706,7 +816,7 @@ module Xlsxrb
             next [nil, members] unless pieces && ids
 
             links = links_of(path, entries.values_at(*ids.uniq)) { |id| charts.index(id)&.+(first) }
-            [links && Anchor.new(pieces, links, members), members]
+            [links && Anchor.new(pieces, links, members, content: content, declarations: declarations), members]
           end
           others = anchors.each_with_index.filter_map { |(anchor, members), place| [place, anchor] if anchor && members.zero? } #: Array[[Integer, Anchor]]
           drawing = DrawingSource.new(@file, others)
@@ -878,7 +988,7 @@ module Xlsxrb
 
       # Returns what the drawing of +sheet+ is written from, in its order: a Hash with the :kind and
       # the :index for each image, chart, and shape, and one with the :anchor for each anchor that is
-      # written as it was read.
+      # written as it was read. An object in another place than its anchor is the :moved one.
       #: (Elements::Worksheet sheet, WorkbookSource workbook) -> Array[Hash[Symbol, untyped]]
       def self.drawing_entries(sheet, workbook)
         drawing = of(sheet)
@@ -928,7 +1038,7 @@ module Xlsxrb
 
       #: (Anchor anchor, Array[Hash[Symbol, untyped]] members) -> Hash[Symbol, untyped]
       def self.kept_entry(anchor, members)
-        { kind: :kept, anchor: anchor, objects: members, place: members.first&.fetch(:place) }
+        { kind: :kept, anchor: anchor, objects: members, place: members.first&.fetch(:place), moved: (members.first if members.first&.fetch(:source)&.moved) }
       end
       private_class_method :kept_entry
     end

@@ -3,7 +3,7 @@
 require "test_helper"
 require_relative "../support/excel_rules"
 
-# What of a loaded workbook is written as it was read (ADR 0056).
+# What of a loaded workbook is written as it was read (ADR 0063).
 class KeptPartsTest < Test::Unit::TestCase
   REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
   PACKAGE_REL = "http://schemas.openxmlformats.org/package/2006/relationships"
@@ -717,6 +717,96 @@ class KeptPartsTest < Test::Unit::TestCase
     assert_equal drawing.scan("<xdr:cNvPr ").size, drawing.scan(/<xdr:cNvPr id="(\d+)"/).uniq.size
     assert_not_equal numbers["First"], numbers["A"]
     assert_include drawing, %(<a:stCxn id="#{numbers["A"]}" idx="3"/><a:endCxn id="#{numbers["B"]}" idx="1"/>)
+  end
+
+  # The first anchor of the drawing of a workbook.
+  def first_anchor(workbook)
+    drawing_of(workbook)[%r{<xdr:(\w+Anchor)[ >].*?</xdr:\1>}].sub(%( xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"), "")
+  end
+
+  test "a shape in another place is written with the content that was read, in an anchor for that place" do
+    link = '<a:hlinkClick r:id="rId5"/><a:extLst><a:ext uri="{A}"><a16:creationId xmlns:a16="urn:a16" id="{B}"/></a:ext></a:extLst>'
+    turned = shape(3, "One", STYLE, link: link).sub("<a:xfrm>", '<a:xfrm rot="600000" flipH="1">')
+    workbook = read(with_drawing(anchor(turned).sub("<xdr:clientData/>", '<xdr:clientData fPrintsWithSheet="0"/>'), anchor(connector(9, 3, 3)), rels: [["rId5", "hyperlink", "https://example.com/", "External"]]))
+    shape = workbook[0].shapes.first
+    content = "#{turned.sub('<a:off x="0" y="0"/><a:ext cx="9" cy="9"/>', "").sub("rId5", "rId1")}<xdr:clientData fPrintsWithSheet=\"0\"/>"
+
+    moved = shape.with(from_column: 2, to_column: 6)
+    changed = with_sheet(workbook, shapes: [moved])
+    assert_equal "<xdr:twoCellAnchor><xdr:from><xdr:col>2</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>1</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>" \
+                 "<xdr:to><xdr:col>6</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>4</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>#{content}</xdr:twoCellAnchor>", first_anchor(changed)
+    assert_include drawing_of(changed), '<a:stCxn id="3" idx="3"/>'
+    assert_equal moved, read(Xlsxrb.write(changed))[0].shapes.first
+
+    sized = shape.with(width_emu: 900_000, height_emu: 450_000)
+    assert_equal "<xdr:oneCellAnchor><xdr:from><xdr:col>1</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>1</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>" \
+                 "<xdr:ext cx=\"900000\" cy=\"450000\"/>#{content}</xdr:oneCellAnchor>", first_anchor(with_sheet(workbook, shapes: [sized]))
+
+    # The content stays through several changes of the place, back to the first one, and to another sheet.
+    back = sized.with(from_row: 7).with(from_row: 1, to_column: 3, to_row: 4, to_column_offset: 0, to_row_offset: 0, width_emu: nil, height_emu: nil)
+    assert_equal shape, back
+    assert_include first_anchor(with_sheet(workbook, shapes: [back])), content
+    elsewhere = with_sheet(with_sheet(workbook, shapes: []), 1, shapes: [moved])
+    assert_include parts_of(Xlsxrb.write(elsewhere))["xl/drawings/drawing2.xml"], content
+
+    # Another change, before or after, and another workbook give an object that is written from its attributes.
+    [moved.with(name: "New"), shape.with(name: "New").with(from_column: 0), shape.with(from_column: 0, name: "New")].each do |other|
+      assert_not_include drawing_of(with_sheet(workbook, shapes: [other])), "a16:creationId"
+    end
+    assert_not_include drawing_of(plain(changed)), "a16:creationId"
+  end
+
+  test "a picture in another place is written with the content that was read, and its size" do
+    content = framed_picture(4, "rId3").sub('name="P4"/>', 'name="P4"><a:hlinkClick r:id="rId5"/></xdr:cNvPr>')
+    workbook = read(with_drawing(anchor(content), rels: [["rId3", "image", "../media/image1.png"], ["rId5", "hyperlink", "https://example.com/", "External"]], parts: { "xl/media/image1.png" => PNG }))
+    image = workbook[0].images.first
+    assert_equal [9, 9], [image.width_emu, image.height_emu]
+    { image.with(from_column: 0, from_row_offset: 1.5) => [9, 9], image.with(width_emu: 500, height_emu: 700) => [500, 700], image.with(edit_as: :absolute) => [9, 9],
+      image.with(width_emu: 20, to_column: 9, height_emu: nil) => [20, 0] }.each do |moved, (width, height)|
+      changed = with_sheet(workbook, images: [moved])
+      written = first_anchor(changed)
+      ['<a:prstDash val="dash"/>', '<a:hlinkClick r:id="rId1"/>', "<a:off x=\"0\" y=\"0\"/><a:ext cx=\"#{width}\" cy=\"#{height}\"/>"].each { |text| assert_include written, text }
+      result = read(Xlsxrb.write(changed))[0].images.first
+      assert_equal moved.to_h.merge(filename: result.filename, height_emu: height), result.to_h
+    end
+    unsized = image.with(width_emu: nil, height_emu: nil, to_column: 5)
+    written = first_anchor(with_sheet(workbook, images: [unsized]))
+    assert_include written, "<a:xfrm></a:xfrm>"
+    assert_include written, "prstDash"
+
+    # A picture that states no size gets one from its anchor only.
+    workbook = read(with_drawing(anchor(content.sub(%r{<a:xfrm>.*?</a:xfrm>}, "").sub(/<a:hlinkClick[^>]*>/, "")), rels: [["rId3", "image", "../media/image1.png"]], parts: { "xl/media/image1.png" => PNG }))
+    image = workbook[0].images.first
+    assert_nil image.width_emu
+    { { from_column: 0 } => true, { width_emu: 5, height_emu: 6 } => true, { width_emu: 5, height_emu: 6, to_column: 7 } => false }.each do |changes, kept|
+      moved = image.with(**changes)
+      changed = with_sheet(workbook, images: [moved])
+      assert_equal kept, first_anchor(changed).include?("prstDash"), changes.inspect
+      result = read(Xlsxrb.write(changed))[0].images.first
+      assert_equal moved.to_h.merge(filename: result.filename), result.to_h
+    end
+  end
+
+  test "an object is written from its attributes in another place if its anchor has more than it" do
+    one = shape(7, "A")
+    { anchor(group(6, one)) => false, anchor("<mc:AlternateContent xmlns:mc=\"urn:mc\"><mc:Choice>#{one}</mc:Choice></mc:AlternateContent>") => false,
+      anchor(one).sub("<xdr:twoCellAnchor>", '<xdr:twoCellAnchor xmlns:q="urn:q">') => false, anchor(one).sub('<a:off x="0" y="0"/>', '<a:off x="0" y="0"></a:off>') => false,
+      anchor(one).sub('<a:off x="0" y="0"/>', '<a:off x="1in" y="0"/>') => false, anchor(one).sub("<xdr:twoCellAnchor>", '<xdr:twoCellAnchor editAs="absolute">') => true }.each do |xml, kept|
+      workbook = read(with_drawing(xml))
+      moved = workbook[0].shapes.first.with(from_column: 0)
+      assert_equal kept, drawing_of(with_sheet(workbook, shapes: [moved])).include?("<xdr:style>"), xml
+      assert_include drawing_of(workbook), "<xdr:style>"
+    end
+  end
+
+  test "what the root of a drawing declares is declared by the anchor of a moved object" do
+    declared = %( xmlns:mc="urn:mc" xmlns:q='urn:"q"' mc:Ignorable="q")
+    moved = lambda do |declarations|
+      workbook = read(with_drawing(anchor(shape(3, "One", "#{STYLE}<!-- 日本 -->")), declarations: declarations))
+      first_anchor(with_sheet(workbook, shapes: [workbook[0].shapes.first.with(from_column: 0)]))
+    end
+    assert_match(/\A<xdr:twoCellAnchor [^>]*xmlns:mc="urn:mc" xmlns:q="urn:&quot;q&quot;" mc:Ignorable="q">.*<!-- 日本 -->/, moved.call(declared))
+    assert_not_include moved.call(' xmlns:q="urn:a&amp;b"'), "<xdr:style>"
   end
 
   test "a changed object keeps its number, so that a line stays connected with it" do

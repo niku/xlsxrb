@@ -56,6 +56,10 @@ module Xlsxrb
 
         private
 
+        # Writes a picture or a shape of a loaded file, as it was read, in an anchor for the place that it has now.
+        # : (XmlBuilder xml, untyped part) -> void
+        def write_moved_anchor_xml: (untyped xml, untyped part) -> untyped
+
         # : (XmlBuilder xml, untyped part) -> void
         def write_pic_anchor_xml: (untyped xml, untyped part) -> untyped
 
@@ -133,9 +137,10 @@ module Xlsxrb
         ANCHOR_KEYS: untyped
 
         # Writes the anchor of a drawing around what the block writes: a one-cell anchor for a
-        # drawing with a size and without an end, and a two-cell anchor for any other.
-        # : (XmlBuilder xml, Symbol kind, untyped drawing, ?edit_as: String?) { () -> void } -> void
-        def write_drawing_anchor_xml: (XmlBuilder xml, Symbol kind, untyped drawing, ?edit_as: String?) { () -> void } -> void
+        # drawing with a size and without an end, and a two-cell anchor for any other. It has the namespaces
+        # that +declarations+ gives.
+        # : (XmlBuilder xml, Symbol kind, untyped drawing, ?edit_as: String?, ?declarations: Hash[String, String]) { () -> void } -> void
+        def write_drawing_anchor_xml: (XmlBuilder xml, Symbol kind, untyped drawing, ?edit_as: String?, ?declarations: Hash[String, String]) { () -> void } -> void
 
         # Returns +value+, a number of points or degrees, as the Integer that the file has for it, and nil for nil.
         # : (untyped value, ::Symbol unit) -> untyped
