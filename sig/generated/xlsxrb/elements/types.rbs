@@ -788,12 +788,12 @@ module Xlsxrb
       # : () -> Hash[Symbol, String]
       def to_h: () -> Hash[Symbol, String]
 
-      # Returns the target URL or location string.
+      # Returns the target URL or location string, or an empty String for a link that has neither.
       #
-      # @return [String, nil]
+      # @return [String]
       # @api public
-      # : () -> String?
-      def to_s: () -> String?
+      # : () -> String
+      def to_s: () -> String
     end
   end
 end

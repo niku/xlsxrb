@@ -1139,13 +1139,13 @@ module Xlsxrb
         h.freeze
       end
 
-      # Returns the target URL or location string.
+      # Returns the target URL or location string, or an empty String for a link that has neither.
       #
-      # @return [String, nil]
+      # @return [String]
       # @api public
-      #: () -> String?
+      #: () -> String
       def to_s
-        url || location
+        url || location || ""
       end
     end
   end

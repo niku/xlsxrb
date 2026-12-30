@@ -57,3 +57,4 @@ These methods are not public:
 | A sheet of `Xlsxrb.read` that is used after the block, as in `Xlsxrb.read(path) { \|sheet\| @sheet = sheet }` | Raises `Xlsxrb::Error` when it would read from the file. Use it in the block, or load the workbook with `Xlsxrb.load`. What was read in the block stays | Warns since 0.4.1, for a path since 0.4.5 |
 | `max_uncompressed_size: nil` of `Xlsxrb.read` and `Xlsxrb.load`, for the default of 500 MiB | No limit. Leave the option out for the default | Warns since 0.4.1 |
 | `each`, `each_row`, `each_row_values`, and `each_cell` with a block return an Array in a loaded workbook and nil in `Xlsxrb.read` | They return their receiver. Use `rows`, `cells`, or `sheets` for the Array | No warning |
+| `Elements::Hyperlink#to_s` is nil for a link without a target | `""` | No warning |

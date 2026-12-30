@@ -19,6 +19,7 @@ Upgrading from 0.4.x: see [docs/UPGRADING-0.5.md](docs/UPGRADING-0.5.md). This r
 - A sheet of `Xlsxrb.read` that is used after the block raises `Xlsxrb::Error` when it would read from the file. What was read in the block stays. It read the file again, and warned since 0.4.1, for a path since 0.4.5.
 - `max_uncompressed_size: nil` of `Xlsxrb.read` and `Xlsxrb.load` turns the limit off, as nil does for the other limits. It was taken for the default of 500 MiB, and warned since 0.4.1. The default is the same.
 - `each`, `each_row`, `each_row_values`, and `each_cell` with a block return their receiver, as `each` of the core classes does: those of `Elements::Workbook`, `Elements::Worksheet`, `Elements::Row`, `Elements::RichText`, `StreamSheet`, and `StreamRow`. In a loaded workbook they returned the list that they went through, and in `Xlsxrb.read` nil.
+- `Elements::Hyperlink#to_s` returns `""` for a link without a target. It returned nil.
 
 ### Removed
 - `dxf:` of `conditional_format`, and `dxf` and `dxf=` in its block ([ADR 0060](docs/adr/0060-names-spell-out-shortened-words-and-say-what-a-part-holds.md)). Use `differential_format`.

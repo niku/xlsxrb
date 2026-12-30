@@ -3056,7 +3056,7 @@ class ElementsTest < Test::Unit::TestCase
     # A link with a reference alone leads nowhere.
     parts = [{ ref: "A1" }, { url: "u" }, { display: "d" }, { tooltip: "t" }, { location: "S!A1" }]
     assert_equal([true, false, false, false, false], parts.map { |part| klass.new(**part).empty? })
-    assert_equal(["https://example.com", "S!A1", "https://example.com", nil], [link.to_s, klass.new(location: "S!A1").to_s, klass.new(url: "https://example.com", location: "S!A1").to_s, klass.new.to_s])
+    assert_equal(["https://example.com", "S!A1", "https://example.com", ""], [link.to_s, klass.new(location: "S!A1").to_s, klass.new(url: "https://example.com", location: "S!A1").to_s, klass.new.to_s])
     assert_equal([["A1", "t"], ["B2", "https://example.com"], [nil, "https://example.com"]], [link.with(tooltip: "t"), link.with(ref: "B2"), link.with(ref: nil)].map { |copy| [copy.ref, copy.tooltip || copy.url] })
     assert_equal({ url: "https://example.com", display: nil, tooltip: nil, location: nil, ref: "A1" }, link.deconstruct_keys(nil))
     matched = case link

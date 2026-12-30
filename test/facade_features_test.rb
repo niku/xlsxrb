@@ -5176,6 +5176,11 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "to_s of a hyperlink is a String for each link" do
+    links = [{ url: "http://example.com/" }, { location: "S!A1" }, { url: "http://example.com/", location: "S!A1" }, { tooltip: "x" }, {}]
+    assert_equal(["http://example.com/", "S!A1", "http://example.com/", "", ""], links.map { |link| Xlsxrb::Elements::Hyperlink.new(**link).to_s })
+  end
+
   test "a sheet of a file raises after the block, whatever the source is" do
     file = Xlsxrb.write { |w| %w[S T].each { |name| w.sheet(name) { |s| s.row([1]) } } }
     closed = Xlsxrb::Error.new("A sheet of Xlsxrb.read is used after the block, when its file is closed; use it in the block, or load the workbook with Xlsxrb.load")

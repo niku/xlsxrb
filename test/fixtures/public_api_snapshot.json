@@ -7683,7 +7683,7 @@
     "Xlsxrb::Elements::Hyperlink#to_s": {
       "kind": "method",
       "signatures": [
-        "() -> String?"
+        "() -> String"
       ],
       "deprecated": false
     },
