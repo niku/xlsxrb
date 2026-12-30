@@ -31,6 +31,28 @@ class DeprecationsTest < Test::Unit::TestCase
     end
   end
 
+  test "the old name of the format of a rule" do
+    message = "dxf: of a conditional format will be rejected in version 0.5.0. Use differential_format:."
+    rule = { type: :expression, formulas: "A1>0" }
+    border = { border: { top: :thin } }
+    each_mode do |sheet|
+      assert_deprecated(message) { sheet.conditional_format("A1:A2", **rule, dxf: border) }
+      assert_deprecated(message) { sheet.conditional_format("A1:A2", **rule, dxf: border) { |format| format.priority = 9 } }
+      assert_quiet { sheet.conditional_format("A1:A2", **rule, differential_format: border) }
+      sheet.conditional_format("A1:A2", **rule) do |format|
+        assert_quiet { format.differential_format = border }
+        assert_deprecated("ConditionalFormatBuilder#dxf will be removed in version 0.5.0. Use differential_format.") { assert_equal(border, format.dxf) }
+        assert_deprecated("ConditionalFormatBuilder#dxf= will be removed in version 0.5.0. Use differential_format=.") { format.dxf = border }
+      end
+      both = ArgumentError.new("a conditional format is given differential_format: and dxf:, which is its old name")
+      assert_raise(both) { sheet.conditional_format("A1:A2", **rule, dxf: border, differential_format: border) }
+    end
+    written = %i[dxf differential_format].map do |name|
+      Xlsxrb.write { |workbook| workbook.sheet("S") { |sheet| capture_warnings { sheet.conditional_format("A1", **rule, name => border) } } }
+    end
+    assert_equal(1, written.map { |file| Xlsxrb.load(StringIO.new(file)).styles.differential_formats }.uniq.size)
+  end
+
   test "a type of a chart besides another one" do
     each_mode do |sheet|
       assert_deprecated("chart is given the type :pie and type: :line, and the second is not used. #{REJECTED}") { sheet.chart(:pie, type: :line) }

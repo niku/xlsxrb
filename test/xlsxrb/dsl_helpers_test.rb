@@ -610,16 +610,16 @@ class DslHelpersTest < Test::Unit::TestCase
     # Validates nested font/fill/dxf hashes in conditional formatting
     given = {
       type: :cell_is, operator: :equal, formulas: "0", font: { underline: :double },
-      dxf: { font: { scheme: :minor }, fill: { pattern_type: :solid }, protection: { locked: false } }
+      differential_format: { font: { scheme: :minor }, fill: { pattern_type: :solid }, protection: { locked: false } }
     }
     cf_dxf = Xlsxrb::DslHelpers.normalize_conditional_format("D1:D10", **given)
-    assert_equal("fill: of a conditional format is given with another one in dxf:; give one of them",
+    assert_equal("fill: of a conditional format is given with another one in differential_format:; give one of them",
                  rejection { Xlsxrb::DslHelpers.normalize_conditional_format("D1:D10", **given, fill: { pattern_type: :none }) })
-    assert_equal(:minor, cf_dxf.first[:dxf][:font][:scheme])
+    assert_equal(:minor, cf_dxf.first[:differential_format][:font][:scheme])
     assert_raise(ArgumentError) do
       Xlsxrb::DslHelpers.normalize_conditional_format("D1:D10", time_period: :last_7_days)
     end
-    assert_match(/\Aconditional_format font: Invalid underline: "double"/, rejection { Xlsxrb::DslHelpers.normalize_conditional_format("D1:D10", type: :cell_is, operator: :equal, formulas: 1, dxf: { font: { underline: "double" } }) })
+    assert_match(/\Aconditional_format font: Invalid underline: "double"/, rejection { Xlsxrb::DslHelpers.normalize_conditional_format("D1:D10", type: :cell_is, operator: :equal, formulas: 1, differential_format: { font: { underline: "double" } }) })
 
     # Rank inference -> top10
     rules_top = Xlsxrb::DslHelpers.normalize_conditional_format("E1:E10", rank: 10, percent: true)
@@ -1063,7 +1063,7 @@ class DslHelpersTest < Test::Unit::TestCase
     end
     assert_equal("", quiet)
     dxf = { font: { bold: true }, fill: stored, protection: { locked: false } }
-    assert_equal(dxf, rule.call(dxf: dxf)[:dxf])
+    assert_equal(dxf, rule.call(differential_format: dxf)[:differential_format])
 
     removed = {
       font: { sz: :size, vert_align: :vertical_align },
@@ -1071,14 +1071,14 @@ class DslHelpersTest < Test::Unit::TestCase
     }
     removed.each do |part, names|
       names.each do |old, new|
-        [[{ part => { old => nil } }, part], [{ dxf: { part.to_s => { old.to_s => nil } } }, "dxf #{part}"]].each do |given, context|
+        [[{ part => { old => nil } }, part], [{ differential_format: { part.to_s => { old.to_s => nil } } }, "differential_format #{part}"]].each do |given, context|
           assert_raise(ArgumentError.new("unknown keyword: #{old.inspect} for conditional_format #{context}; use #{new.inspect}")) { rule.call(**given) }
         end
       end
     end
-    assert_raise(ArgumentError.new("unknown keyword: :num_fmt for conditional_format dxf; use :number_format")) { rule.call(dxf: { num_fmt: { format_code: "0" } }) }
-    error = ArgumentError.new("unknown keyword: :num_fmt_id for conditional_format dxf number_format; use :number_format_id")
-    assert_raise(error) { rule.call(dxf: { number_format: { num_fmt_id: 2 } }) }
+    assert_raise(ArgumentError.new("unknown keyword: :num_fmt for conditional_format differential_format; use :number_format")) { rule.call(differential_format: { num_fmt: { format_code: "0" } }) }
+    error = ArgumentError.new("unknown keyword: :num_fmt_id for conditional_format differential_format number_format; use :number_format_id")
+    assert_raise(error) { rule.call(differential_format: { number_format: { num_fmt_id: 2 } }) }
   end
 
   test "reject_removed_keywords raises for a removed name in a Hash and in each Hash of an Array" do
@@ -1108,7 +1108,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_same(both, Xlsxrb::DslHelpers.differential_fill(both))
     assert_nil(given.fill.background_color)
     border = { border: { left: { style: :thin } } }
-    assert_equal(both.with(**border), Xlsxrb::DslHelpers.normalize_conditional_format("A1", type: :expression, formulas: "TRUE", dxf: given.with(**border))[0][:dxf])
+    assert_equal(both.with(**border), Xlsxrb::DslHelpers.normalize_conditional_format("A1", type: :expression, formulas: "TRUE", differential_format: given.with(**border))[0][:differential_format])
   end
 
   test "extract_dxf_from_rule! merges the short options into font and fill and removes them from the rule" do
@@ -1219,13 +1219,13 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal([{ differential_format_id: 3 }, { differential_format_id: nil }], [cf.call(differential_format_id: 3), cf.call(differential_format_id: nil)])
     [
       { type: "cellIs" }, { operator: "equal" }, { time_period: "today" }, { underline: "single" }, { font: { underline: "single" } },
-      { fill: { pattern: "solid" } }, { dxf: { font: { underline: "single" } } }, { dxf: { fill: { pattern: "solid" } } }
+      { fill: { pattern: "solid" } }, { differential_format: { font: { underline: "single" } } }, { differential_format: { fill: { pattern: "solid" } } }
     ].each { |given| assert_raise(ArgumentError, given.inspect) { cf.call(**given) } }
     dxf = Xlsxrb::Elements::DifferentialFormat.new(font: { bold: true }, protection: { locked: false })
-    assert_equal({ dxf: dxf }, cf.call(dxf: dxf))
+    assert_equal({ differential_format: dxf }, cf.call(differential_format: dxf))
   end
 
-  test "normalize_conditional_format takes a value by one keyword, and rejects dxf: with nothing but a font and a fill" do
+  test "normalize_conditional_format takes a value by one keyword, and rejects differential_format: with nothing but a font and a fill" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
     helpers = Xlsxrb::DslHelpers
     cf = ->(**opts) { helpers.normalize_conditional_format("A1", **opts).first.except(:sqref) }
@@ -1242,18 +1242,18 @@ class DslHelpersTest < Test::Unit::TestCase
 
     font = { bold: true }
     format = Xlsxrb::Elements::DifferentialFormat.new(font: font, fill: { pattern_type: :solid })
-    refused = ArgumentError.new("dxf: of conditional_format takes a format with a border:, a number_format:, an alignment:, or a protection:; for a font and a fill alone, use font: and fill:")
+    refused = ArgumentError.new("differential_format: of conditional_format takes a format with a border:, a number_format:, an alignment:, or a protection:; for a font and a fill alone, use font: and fill:")
     [{ font: font }, { "fill" => nil, font: font, border: nil }, {}, { fill: { pattern_type: :solid } }, { "font" => font }, { "fill" => { pattern_type: :solid } }, format].each do |dxf|
-      assert_raise(refused, dxf.inspect) { cf.call(dxf: dxf) }
-      assert_raise(refused, dxf.inspect) { helpers.normalize_conditional_format("A1") { |rule| rule.dxf = dxf } }
+      assert_raise(refused, dxf.inspect) { cf.call(differential_format: dxf) }
+      assert_raise(refused, dxf.inspect) { helpers.normalize_conditional_format("A1") { |rule| rule.differential_format = dxf } }
     end
     # No other keyword takes a border, a number format, an alignment, or a protection.
     others = { border: { left: { style: :thin } }, number_format: { number_format_id: 164, format_code: "0.00" }, alignment: { horizontal: :center }, protection: { locked: false } }
     quiet = capture_warnings do
-      others.each { |part, value| assert_equal({ font: font, part => value }, cf.call(dxf: { font: font, part => value })[:dxf]) }
-      assert_equal({ border: {} }, cf.call(dxf: { "border" => {} })[:dxf])
-      others.each { |part, value| assert_equal(format.with(part => value), cf.call(dxf: format.with(part => value))[:dxf]) }
-      assert_equal([nil, false], [cf.call(dxf: nil)[:dxf], cf.call(dxf: false)[:dxf]])
+      others.each { |part, value| assert_equal({ font: font, part => value }, cf.call(differential_format: { font: font, part => value })[:differential_format]) }
+      assert_equal({ border: {} }, cf.call(differential_format: { "border" => {} })[:differential_format])
+      others.each { |part, value| assert_equal(format.with(part => value), cf.call(differential_format: format.with(part => value))[:differential_format]) }
+      assert_equal([nil, false], [cf.call(differential_format: nil)[:differential_format], cf.call(differential_format: false)[:differential_format]])
     end
     assert_equal("", quiet)
     # A misspelled keyword is answered with a keyword that is taken.
@@ -1305,7 +1305,7 @@ class DslHelpersTest < Test::Unit::TestCase
   test "option_group! returns a Hash, nil, and what converts to a Hash, takes false as nil, and raises for another value" do
     [nil, {}, { bold: true }, Xlsxrb::Elements::Font.new(bold: true)].each { |value| assert_same(value, Xlsxrb::DslHelpers.option_group!(:font, value)) }
     assert_nil(Xlsxrb::DslHelpers.option_group!(:font, false))
-    [[:border, :thin, "{ top: :thin }, or border_all: :thin"], [:protection, true, "{ locked: false }, or locked: false"], [:dxf, "x", "{ border: { top: { style: :thin } } }"]].each do |group, value, form|
+    [[:border, :thin, "{ top: :thin }, or border_all: :thin"], [:protection, true, "{ locked: false }, or locked: false"], [:differential_format, "x", "{ border: { top: { style: :thin } } }"]].each do |group, value, form|
       assert_raise(ArgumentError.new("Invalid #{group}: #{value.inspect} (expected a Hash such as #{form})")) { Xlsxrb::DslHelpers.option_group!(group, value) }
     end
   end
@@ -7043,9 +7043,9 @@ class DslHelpersConditionalFormatTest < Test::Unit::TestCase
     thin = Xlsxrb::Elements::Border.new(top: { style: :thin })
     {
       { fill_color: :red } => { fill_color: red }, { font_color: :red } => { font_color: red }, { font: { color: :red } } => { font: { color: red } }, { fill: { foreground_color: :red } } => { fill: { foreground_color: red } },
-      { dxf: { font: { color: :red }, border: { top: :thin } } } => { dxf: { font: { color: red }, border: thin } }, { dxf: { "border" => { "top" => :thin } } } => { dxf: { border: thin } },
+      { differential_format: { font: { color: :red }, border: { top: :thin } } } => { differential_format: { font: { color: red }, border: thin } }, { differential_format: { "border" => { "top" => :thin } } } => { differential_format: { border: thin } },
       { font: { "bold" => true } } => { font: { bold: true } }, { fill: { "foreground_color" => "FF0000" } } => { fill: { foreground_color: "FF0000" } },
-      { fill_color: nil, bold: nil, font_size: nil } => {}, { font: false, fill: false } => {}, { bold: false, stop_if_true: nil } => { bold: false, stop_if_true: nil }, { dxf: false } => { dxf: false }
+      { fill_color: nil, bold: nil, font_size: nil } => {}, { font: false, fill: false } => {}, { bold: false, stop_if_true: nil } => { bold: false, stop_if_true: nil }, { differential_format: false } => { differential_format: false }
     }.each { |given, held| assert_equal(held, format_of(**given), given.inspect) }
   end
 
@@ -7053,14 +7053,14 @@ class DslHelpersConditionalFormatTest < Test::Unit::TestCase
     font = "(expected a Hash such as { name: \"Arial\", size: 12 }, or font_name: \"Arial\")"
     fill = "(expected a Hash such as { pattern_type: :solid, foreground_color: \"FFFF00\" }, or fill_color: \"FFFF00\")"
     {
-      { font: 1 } => "Invalid font: 1 #{font}", { fill: 1 } => "Invalid fill: 1 #{fill}", { dxf: 1 } => "Invalid dxf: 1 (expected a Hash such as { border: { top: { style: :thin } } })",
+      { font: 1 } => "Invalid font: 1 #{font}", { fill: 1 } => "Invalid fill: 1 #{fill}", { differential_format: 1 } => "Invalid differential_format: 1 (expected a Hash such as { border: { top: { style: :thin } } })",
       { font: { name: 1 } } => "conditional_format font: Invalid font_name: 1 (expected a String)", { rank: "x" } => 'conditional_format rank: takes an Integer in 0..4294967295, got "x"',
       { style: {} } => "unknown keyword: :style for conditional_format; use font: and fill:", { formula: "1" } => "unknown keyword: :formula for conditional_format; use :formulas",
       { fill: { gradient: {}, pattern_type: :solid } } => "keyword :pattern_type for a conditional_format fill with a gradient is not written to the file"
     }.each { |given, message| assert_equal(message, format_of(**given), given.inspect) }
     border = { top: :thin }
-    [{ fill: { pattern_type: "solid" } }, { dxf: { fill: { pattern_type: "solid" }, border: border } }].each { |given| assert_match(/\AInvalid pattern_type: "solid" .* did you mean :solid\?\z/, format_of(**given)) }
-    [{ font: { scheme: "minor" } }, { dxf: { font: { scheme: "minor" }, border: border } }].each { |given| assert_match(/\Aconditional_format font: Invalid scheme: "minor" .* did you mean :minor\?\z/, format_of(**given)) }
+    [{ fill: { pattern_type: "solid" } }, { differential_format: { fill: { pattern_type: "solid" }, border: border } }].each { |given| assert_match(/\AInvalid pattern_type: "solid" .* did you mean :solid\?\z/, format_of(**given)) }
+    [{ font: { scheme: "minor" } }, { differential_format: { font: { scheme: "minor" }, border: border } }].each { |given| assert_match(/\Aconditional_format font: Invalid scheme: "minor" .* did you mean :minor\?\z/, format_of(**given)) }
     assert_match(/\AInvalid underline: "double" /, format_of(underline: "double"))
   end
 
@@ -7113,31 +7113,31 @@ class DslHelpersConditionalFormatTest < Test::Unit::TestCase
     assert_equal("The conditional format on #{parts[0]} is of type :expression and has no formulas:", rejection { rules.call(cells.join(" ")) })
   end
 
-  test "a part of the format is given once, as an option of the rule or in dxf:" do
+  test "a part of the format is given once, as an option of the rule or in differential_format:" do
     helper = Xlsxrb::DslHelpers.method(:with_one_format)
     thin = { top: { style: :thin } }
     red = Xlsxrb::Elements::Color.normalize("FF0000")
     {
-      {} => {}, { bold: true } => { bold: true }, { dxf: { border: thin } } => { dxf: { border: thin } }, { differential_format_id: 0, text: "a" } => { differential_format_id: 0, text: "a" },
-      { dxf: nil, differential_format_id: nil, bold: true } => { dxf: nil, differential_format_id: nil, bold: true }, { differential_format_id: nil, dxf: { border: thin } } => { differential_format_id: nil, dxf: { border: thin } },
-      { differential_format_id: 0, dxf: false } => { differential_format_id: 0 },
-      { bold: true, text: "a", dxf: { border: thin, fill: nil } } => { text: "a", dxf: { border: thin, font: { bold: true } } },
-      { bold: true, dxf: { border: thin, font: { italic: true } } } => { dxf: { border: thin, font: { italic: true, bold: true } } },
-      { font: { color: "FF0000" }, dxf: { font: { color: "FF0000", bold: nil } } } => { dxf: { font: { color: red } } },
-      { font: { superscript: true }, dxf: { border: thin } } => { dxf: { border: thin, font: { vertical_align: :superscript } } },
-      { bold: true, dxf: { font: { subscript: true } } } => { dxf: { font: { vertical_align: :subscript, bold: true } } },
-      { font: { bold: true, size: nil }, dxf: { font: { size: 5 } } } => { dxf: { font: { size: 5, bold: true } } },
-      { fill_color: "FF0000", dxf: { fill: { pattern_type: :solid, foreground_color: "FF0000", background_color: "FF0000" } } } => { dxf: { fill: { pattern_type: :solid, foreground_color: red, background_color: red } } },
-      { bold: true, dxf: Xlsxrb::Elements::DifferentialFormat.new(font: { italic: true }) } => { dxf: { font: { italic: true, bold: true } } }
+      {} => {}, { bold: true } => { bold: true }, { differential_format: { border: thin } } => { differential_format: { border: thin } }, { differential_format_id: 0, text: "a" } => { differential_format_id: 0, text: "a" },
+      { differential_format: nil, differential_format_id: nil, bold: true } => { differential_format: nil, differential_format_id: nil, bold: true }, { differential_format_id: nil, differential_format: { border: thin } } => { differential_format_id: nil, differential_format: { border: thin } },
+      { differential_format_id: 0, differential_format: false } => { differential_format_id: 0 },
+      { bold: true, text: "a", differential_format: { border: thin, fill: nil } } => { text: "a", differential_format: { border: thin, font: { bold: true } } },
+      { bold: true, differential_format: { border: thin, font: { italic: true } } } => { differential_format: { border: thin, font: { italic: true, bold: true } } },
+      { font: { color: "FF0000" }, differential_format: { font: { color: "FF0000", bold: nil } } } => { differential_format: { font: { color: red } } },
+      { font: { superscript: true }, differential_format: { border: thin } } => { differential_format: { border: thin, font: { vertical_align: :superscript } } },
+      { bold: true, differential_format: { font: { subscript: true } } } => { differential_format: { font: { vertical_align: :subscript, bold: true } } },
+      { font: { bold: true, size: nil }, differential_format: { font: { size: 5 } } } => { differential_format: { font: { size: 5, bold: true } } },
+      { fill_color: "FF0000", differential_format: { fill: { pattern_type: :solid, foreground_color: "FF0000", background_color: "FF0000" } } } => { differential_format: { fill: { pattern_type: :solid, foreground_color: red, background_color: red } } },
+      { bold: true, differential_format: Xlsxrb::Elements::DifferentialFormat.new(font: { italic: true }) } => { differential_format: { font: { italic: true, bold: true } } }
     }.each do |given, held|
       assert_equal([given, held], given.dup.then { |options| [options, helper.call(options)] })
     end
     own = "next to differential_format_id:, which is the whole format"
     {
-      { bold: true, dxf: { font: { bold: false } } } => "font: of a conditional format is given with another one in dxf:; give one of them",
-      { fill: { pattern_type: :solid }, dxf: { fill: { foreground_color: "FF0000" } } } => "fill: of a conditional format is given with another one in dxf:; give one of them",
-      { differential_format_id: 0, bold: true } => "font: of a conditional format is not written #{own}", { differential_format_id: 0, dxf: { border: thin } } => "dxf: of a conditional format is not written #{own}",
-      { differential_format_id: 0, fill_color: "FF0000", dxf: {} } => "fill: and dxf: of a conditional format are not written #{own}"
+      { bold: true, differential_format: { font: { bold: false } } } => "font: of a conditional format is given with another one in differential_format:; give one of them",
+      { fill: { pattern_type: :solid }, differential_format: { fill: { foreground_color: "FF0000" } } } => "fill: of a conditional format is given with another one in differential_format:; give one of them",
+      { differential_format_id: 0, bold: true } => "font: of a conditional format is not written #{own}", { differential_format_id: 0, differential_format: { border: thin } } => "differential_format: of a conditional format is not written #{own}",
+      { differential_format_id: 0, fill_color: "FF0000", differential_format: {} } => "fill: and differential_format: of a conditional format are not written #{own}"
     }.each { |given, message| assert_equal(message, rejection { helper.call(given) }, given.inspect) }
   end
 end
@@ -7180,12 +7180,12 @@ class DslHelpersDifferentialFormatTest < Test::Unit::TestCase
   end
 
   test "rule_format_problem says what a format cannot hold, and changes nothing" do
-    number_format = "conditional_format dxf number_format: takes a Hash of number_format_id: and format_code:, got 1"
+    number_format = "conditional_format differential_format number_format: takes a Hash of number_format_id: and format_code:, got 1"
     percent = { number_format_id: 9, format_code: "0%" }
     results = {
-      {} => nil, { bold: true } => nil, { differential_format_id: 0, dxf: { bogus: 1 } } => nil, { dxf: 1 } => nil, { dxf: { number_format: 1 } } => number_format,
-      { dxf: { number_format: percent } } => nil, { dxf: { number_format: @elements::NumberFormat.new(**percent) } } => nil, { dxf: { number_format: nil } } => nil,
-      { dxf: { bogus: 1 } } => "unknown keyword: :bogus for Xlsxrb::Elements::DifferentialFormat", { font: { bogus: 1 } } => "unknown keyword: :bogus for Xlsxrb::Elements::Font", { fill_color: "zz" } => 'invalid color rgb: "zz"'
+      {} => nil, { bold: true } => nil, { differential_format_id: 0, differential_format: { bogus: 1 } } => nil, { differential_format: 1 } => nil, { differential_format: { number_format: 1 } } => number_format,
+      { differential_format: { number_format: percent } } => nil, { differential_format: { number_format: @elements::NumberFormat.new(**percent) } } => nil, { differential_format: { number_format: nil } } => nil,
+      { differential_format: { bogus: 1 } } => "unknown keyword: :bogus for Xlsxrb::Elements::DifferentialFormat", { font: { bogus: 1 } } => "unknown keyword: :bogus for Xlsxrb::Elements::Font", { fill_color: "zz" } => 'invalid color rgb: "zz"'
     }
     assert_results(:rule_format_problem, results)
     assert_equal([{ bold: true }, { font: { bogus: 1 } }], results.keys.values_at(1, 9))

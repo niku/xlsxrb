@@ -1531,6 +1531,20 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::ConditionalFormatBuilder#differential_format": {
+      "kind": "method",
+      "signatures": [
+        "() -> Hash[Symbol, untyped]?"
+      ],
+      "deprecated": false
+    },
+    "Xlsxrb::ConditionalFormatBuilder#differential_format=": {
+      "kind": "method",
+      "signatures": [
+        "(Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::ConditionalFormatBuilder#differential_format_id": {
       "kind": "method",
       "signatures": [
@@ -1550,14 +1564,14 @@
       "signatures": [
         "() -> Hash[Symbol, untyped]?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::ConditionalFormatBuilder#dxf=": {
       "kind": "method",
       "signatures": [
         "(Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?"
       ],
-      "deprecated": false
+      "deprecated": true
     },
     "Xlsxrb::ConditionalFormatBuilder#equal_average=": {
       "kind": "method",
@@ -17948,6 +17962,7 @@
       "color_scale",
       "columns",
       "data_bar",
+      "differential_format",
       "differential_format_id",
       "dxf",
       "equal_average",
@@ -18258,6 +18273,7 @@
       "color_scale",
       "columns",
       "data_bar",
+      "differential_format",
       "differential_format_id",
       "dxf",
       "equal_average",
@@ -19018,6 +19034,7 @@
       "color_scale",
       "columns",
       "data_bar",
+      "differential_format",
       "differential_format_id",
       "dxf",
       "equal_average",

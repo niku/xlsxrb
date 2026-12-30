@@ -997,7 +997,7 @@ module Xlsxrb
         normalized_list = DslHelpers.normalize_conditional_format(sqref, **opts, &)
         normalized_list.each do |rule|
           if rule[:differential_format_id].nil?
-            dxf = rule.delete(:dxf) || DslHelpers.extract_dxf_from_rule!(rule)
+            dxf = rule.delete(:differential_format) || DslHelpers.extract_dxf_from_rule!(rule)
             rule[:differential_format_id] = @differential_formats.index(dxf) || add_dxf(**dxf) if dxf && !dxf.empty?
           end
           @conditional_formats[sheet_name] << rule

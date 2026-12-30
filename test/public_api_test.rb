@@ -1423,13 +1423,13 @@ class PublicApiTest < Test::Unit::TestCase
           assert_true(cf.formulas.frozen?)
         end
         s.conditional_format("B1:B9", type: :expression, formulas: "B1>0") do |cf|
-          assert_equal([{ border: {} }, { border: {} }], [cf.public_send(:dxf=, { border: {} }), cf.dxf])
+          assert_equal([{ border: {} }, { border: {} }], [cf.public_send(:differential_format=, { border: {} }), cf.differential_format])
         end
         s.conditional_format("C1:C9", type: :color_scale, color_scale: { colors: %w[FF0000 00FF00] })
         s.conditional_format("D1:D9", type: :data_bar, data_bar: { color: "FF0000" })
         s.conditional_format("E1:E9", type: :icon_set, icon_set: { icon_style: :three_flags })
         s.conditional_format("F1:F9", type: :expression, formulas: "F1>0", font: { bold: true }, fill: { pattern_type: :solid, foreground_color: "FFFF00" })
-        s.conditional_format("G1:G9", type: :expression, formulas: "G1>0", dxf: { border: { left: { style: :thin } } })
+        s.conditional_format("G1:G9", type: :expression, formulas: "G1>0", differential_format: { border: { left: { style: :thin } } })
       end
     end
     percent = ->(value) { %(<cfvo type="percent" val="#{value}"/>) }

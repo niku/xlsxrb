@@ -3359,7 +3359,15 @@ module Xlsxrb
     # : (Array[Integer?] given) -> Array[Integer]
     def self.rule_priorities: (Array[Integer?] given) -> Array[Integer]
 
-    # Returns the options of a rule with the font and the fill of its keywords put into dxf:, which a
+    # Returns the options of a conditional format with what +dxf:+ gives under the name +differential_format:+, and warns
+    # about the old name.
+    #
+    # @raise [ArgumentError] If both are given.
+    # @api private
+    # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    def self.named_rule_format: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+
+    # Returns the options of a rule with the font and the fill of its keywords put into differential_format:, which a
     # rule has one of. A number of a format of the workbook takes none of them.
     #
     # @api private
@@ -3483,7 +3491,7 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] rule, String sqref) -> Hash[Symbol, untyped]?
     def self.rule_formula: (Hash[Symbol, untyped] rule, String sqref) -> Hash[Symbol, untyped]?
 
-    # Returns the format that +dxf:+ gives a conditional format, with its border as a style holds the
+    # Returns the format that +differential_format:+ gives a conditional format, with its border as a style holds the
     # same border, so that a side can be given by its line alone, as in <tt>{ top: :thin }</tt>.
     #
     # @api private
@@ -3525,7 +3533,7 @@ module Xlsxrb
     # : (Symbol group, Hash[Symbol, untyped] options) -> void
     def self.check_format_options: (Symbol group, Hash[Symbol, untyped] options) -> void
 
-    # Raises for dxf: of a conditional format that holds a font, a fill, or both, which font: and fill:
+    # Raises for differential_format: of a conditional format that holds a font, a fill, or both, which font: and fill:
     # take. A format with another part (a border, a number format, an alignment, or a protection) has
     # no other keyword.
     #

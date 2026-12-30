@@ -102,7 +102,7 @@ To upgrade:
 | `colors`, `color`, and `icon_style` beside the type | `color_scale: { colors: }`, `data_bar: { color: }`, `icon_set: { icon_style: }` | The keywords raise; the methods of the block are removed |
 | `icon_set: { icon_set: }` | `icon_set: { icon_style: }` | Raises; the icon set that a rule holds has the new name |
 | `cfvo:`, `val:`, and `gte:` in `color_scale:`, `data_bar:`, and `icon_set:` | `thresholds:`, `value:`, and `greater_than_or_equal:` | Raises; the parts that a rule holds have the new names |
-| `dxf:` with only a font, a fill, or both | `font:` and `fill:` | Raises; `dxf:` stays for a border, a number format, an alignment, or a protection |
+| `dxf:` with only a font, a fill, or both | `font:` and `fill:` | Raises; `differential_format:`, whose name was `dxf:` until 0.4.0, stays for a border, a number format, an alignment, or a protection. `dxf:` warns from 0.4.1 on |
 
 ## Filters and sorting
 

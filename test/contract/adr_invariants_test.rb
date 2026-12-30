@@ -1280,7 +1280,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     dsl = lambda do |w|
       w.sheet("S") do |s|
         s.row([1, 2])
-        s.conditional_format("A1:B1", type: :cell_is, operator: :greater_than, formulas: "1", dxf: { number_format: { number_format_id: 164, format_code: "0.00" } })
+        s.conditional_format("A1:B1", type: :cell_is, operator: :greater_than, formulas: "1", differential_format: { number_format: { number_format_id: 164, format_code: "0.00" } })
       end
     end
     format = Xlsxrb::Elements::NumberFormat.new(number_format_id: 164, format_code: "0.00")

@@ -985,7 +985,7 @@ class StyleBuilderTest < Test::Unit::TestCase
     assert_nothing_raised { Xlsxrb::StyleBuilder.new.fill = false }
     assert_raise(error.call(:border, :thin)) { Xlsxrb.build { |w| w.style(:a, border: :thin) } }
     assert_raise(error.call(:fill, :solid)) { rule.call(fill: :solid) }
-    assert_raise(ArgumentError.new('Invalid dxf: "x" (expected a Hash such as { border: { top: { style: :thin } } })')) { rule.call(dxf: "x") }
+    assert_raise(ArgumentError.new('Invalid differential_format: "x" (expected a Hash such as { border: { top: { style: :thin } } })')) { rule.call(differential_format: "x") }
     gradient = '{ type: :linear, stops: [{ position: 0, color: "FFFFFF" }, { position: 1, color: "FFFF00" }] }'
     assert_raise(ArgumentError.new("Invalid fill_gradient: 90 (expected a Hash such as #{gradient})")) { Xlsxrb.build { |w| w.style(:a, fill_gradient: 90) } }
   end

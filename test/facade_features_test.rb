@@ -3832,9 +3832,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       { font: { size: 12 } } => { font: { size: 12.0 } },
       { font: { superscript: true } } => { font: { vertical_align: :superscript } },
       { font: { subscript: true, bold: true } } => { font: { bold: true, vertical_align: :subscript } },
-      { dxf: { fill: { foreground_color: "FFFF00" }, protection: { locked: false } } } => { fill: yellow, protection: { locked: false } },
+      { differential_format: { fill: { foreground_color: "FFFF00" }, protection: { locked: false } } } => { fill: yellow, protection: { locked: false } },
       { font: { size: 12, vertical_align: :subscript, superscript: true } } => { font: { size: 12.0, vertical_align: :subscript } },
-      { dxf: { number_format: number_format, font: { bold: true } } } => { font: { bold: true }, number_format: number_format }
+      { differential_format: { number_format: number_format, font: { bold: true } } } => { font: { bold: true }, number_format: number_format }
     }.each do |options, dxf|
       definition = lambda do |w|
         w.sheet("Rules") do |s|
@@ -3911,7 +3911,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     definition = lambda do |w|
       w.sheet("Rules") do |s|
         s.row([1])
-        s.conditional_format("A1:A5", type: :expression, formulas: "A1>0", dxf: { font: { bold: true }, protection: { locked: false } }, italic: true, fill_color: "FFFF00")
+        s.conditional_format("A1:A5", type: :expression, formulas: "A1>0", differential_format: { font: { bold: true }, protection: { locked: false } }, italic: true, fill_color: "FFFF00")
         s.conditional_format("B1:B5", type: :expression, formulas: "B1>0", differential_format_id: 0)
       end
     end
@@ -3929,7 +3929,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     )
     assert_equal(loaded.sheets[0].conditional_formats, built.sheets[0].conditional_formats)
 
-    { { bold: true } => "font: of a conditional format is", { dxf: { protection: { locked: true } } } => "dxf: of a conditional format is", { bold: true, fill: { foreground_color: "FFFF00" } } => "font: and fill: of a conditional format are" }.each do |format, given|
+    { { bold: true } => "font: of a conditional format is", { differential_format: { protection: { locked: true } } } => "differential_format: of a conditional format is", { bold: true, fill: { foreground_color: "FFFF00" } } => "font: and fill: of a conditional format are" }.each do |format, given|
       assert_rejected("#{given} not written next to differential_format_id:, which is the whole format") { |s, _w| s.conditional_format("B1:B5", type: :expression, formulas: "B1>0", differential_format_id: 0, **format) }
     end
   end
@@ -3945,10 +3945,10 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(solid, fills.call(fill_color: "FFFF00"))
     assert_equal(solid, fills.call(fill: { pattern_type: :solid, foreground_color: "FFFF00" }))
     locked = "<protection locked=\"0\"/></dxf>"
-    assert_equal([solid[0].sub("</dxf>", locked)], fills.call(dxf: format.with(protection: { locked: false })))
+    assert_equal([solid[0].sub("</dxf>", locked)], fills.call(differential_format: format.with(protection: { locked: false })))
     assert_equal(solid, fills.call(fill: { foreground_color: "FFFF00" }))
     border = { top: { style: :thin } }
-    assert_equal(["<dxf><fill><patternFill patternType=\"solid\">#{both}</patternFill></fill><border><top style=\"thin\"/></border></dxf>"], fills.call(dxf: { fill: { foreground_color: "FFFF00" }, border: border }))
+    assert_equal(["<dxf><fill><patternFill patternType=\"solid\">#{both}</patternFill></fill><border><top style=\"thin\"/></border></dxf>"], fills.call(differential_format: { fill: { foreground_color: "FFFF00" }, border: border }))
     assert_equal(['<dxf><fill><patternFill patternType="gray125"><fgColor rgb="FFFFFF00"/></patternFill></fill></dxf>'], fills.call(fill: { pattern_type: :gray125, foreground_color: "FFFF00" }))
   end
 
@@ -4835,12 +4835,12 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     build = ->(definition) { Xlsxrb.write(Xlsxrb.build(&definition)) }
     stream = ->(definition) { Xlsxrb.write(&definition) }
     { { font_color: "zz" } => 'invalid color rgb: "zz"', { fill_color: "zz" } => 'invalid color rgb: "zz"', { font: { color: "zz" } } => 'invalid color rgb: "zz"', { fill: { foreground_color: "zz" } } => 'invalid color rgb: "zz"',
-      { dxf: { number_format: "0.0" } } => 'conditional_format dxf number_format: takes a Hash of number_format_id: and format_code:, got "0.0"',
-      { font: { zz: 1 } } => "unknown keyword: :zz for Xlsxrb::Elements::Font", { fill: { zz: 1 } } => "unknown keyword: :zz for Xlsxrb::Elements::Fill", { dxf: { zz: 1 } } => "unknown keyword: :zz for Xlsxrb::Elements::DifferentialFormat",
-      { dxf: { border: { "zz" => 1 } } } => "unknown keyword: :zz for Xlsxrb::Elements::Border", { dxf: { font: { color: "zz" }, border: {} } } => 'invalid color rgb: "zz"' }.each do |options, message|
+      { differential_format: { number_format: "0.0" } } => 'conditional_format differential_format number_format: takes a Hash of number_format_id: and format_code:, got "0.0"',
+      { font: { zz: 1 } } => "unknown keyword: :zz for Xlsxrb::Elements::Font", { fill: { zz: 1 } } => "unknown keyword: :zz for Xlsxrb::Elements::Fill", { differential_format: { zz: 1 } } => "unknown keyword: :zz for Xlsxrb::Elements::DifferentialFormat",
+      { differential_format: { border: { "zz" => 1 } } } => "unknown keyword: :zz for Xlsxrb::Elements::Border", { differential_format: { font: { color: "zz" }, border: {} } } => 'invalid color rgb: "zz"' }.each do |options, message|
       assert_rejected(message) { |s, _w| s.conditional_format("A1", **rule, **options) }
     end
-    { { font: { "bold" => true } } => "<font><b/></font>", { dxf: { "border" => { "top" => { "style" => :thin } } } } => '<border><top style="thin"/></border>' }.each do |options, xml|
+    { { font: { "bold" => true } } => "<font><b/></font>", { differential_format: { "border" => { "top" => { "style" => :thin } } } } => '<border><top style="thin"/></border>' }.each do |options, xml|
       [build, stream].each { |write| assert_include(zip_entry(write.call(->(w) { w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", **rule, **options) } }), "xl/styles.xml"), xml) }
     end
   end
@@ -4857,13 +4857,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
     # A side given by its line alone, and all sides at once, as border: of a style takes them.
     long = { left: { style: :thin }, right: { style: :thin }, top: { style: :thin }, bottom: { style: :thin } }
-    assert_equal(outcomes.call(dxf: { border: long }), outcomes.call(dxf: { border: { all: :thin } }))
-    assert_equal(outcomes.call(dxf: { border: { top: { style: :thin } } }), outcomes.call(dxf: { border: { top: :thin } }))
-    assert_equal([[]] * 2, outcomes.call(dxf: { border: { top: :thin, left: { style: :thin, color: "FF0000" } } }).map(&:last))
+    assert_equal(outcomes.call(differential_format: { border: long }), outcomes.call(differential_format: { border: { all: :thin } }))
+    assert_equal(outcomes.call(differential_format: { border: { top: { style: :thin } } }), outcomes.call(differential_format: { border: { top: :thin } }))
+    assert_equal([[]] * 2, outcomes.call(differential_format: { border: { top: :thin, left: { style: :thin, color: "FF0000" } } }).map(&:last))
     [{ border: { top: "x" } }, { border: { top: 1.5 } }, { border: { top: :zzz } }, { border: "x" }, { font: 5 }, { alignment: [1] }, { protection: true }].each do |dxf|
-      assert_raise(ArgumentError, dxf.inspect) { outcomes.call(dxf: dxf) }
+      assert_raise(ArgumentError, dxf.inspect) { outcomes.call(differential_format: dxf) }
     end
-    { { font: { size: "big" } } => "font: ", { dxf: { border: { top: { style: "thin" } } } } => "border: ", { dxf: { alignment: { wrap_text: 1 } } } => "alignment: ", { dxf: { protection: { locked: "no" }, border: {} } } => "protection: " }.each do |options, part|
+    { { font: { size: "big" } } => "font: ", { differential_format: { border: { top: { style: "thin" } } } } => "border: ", { differential_format: { alignment: { wrap_text: 1 } } } => "alignment: ", { differential_format: { protection: { locked: "no" }, border: {} } } => "protection: " }.each do |options, part|
       messages = %i[build write].map { |way| rejection { Xlsxrb.public_send(way) { |w| w.sheet("S") { |s| s.conditional_format("A1", type: :expression, formulas: "A1>0", **options) } } } }
       assert_equal(1, messages.uniq.size, options.inspect)
       assert_match(/\Aconditional_format #{part}/, messages[0])
@@ -8815,7 +8815,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   test "the number format of a conditional format is written with a number" do
     { { number_format_id: 170, format_code: "0.0%" } => "170", { format_code: "0.0%" } => "164", { number_format_id: 165, format_code: "0.0%" } => "165" }.each do |format, number|
-      define = ->(w) { w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", type: :expression, formulas: "TRUE", dxf: { number_format: format }) } }
+      define = ->(w) { w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", type: :expression, formulas: "TRUE", differential_format: { number_format: format }) } }
       files = nil
       capture_warnings { files = [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)] }
       files.each { |bytes| assert_include(zip_entry(bytes, "xl/styles.xml"), %(<dxf><numFmt numFmtId="#{number}" formatCode="0.0%"/></dxf>), format.inspect) }
@@ -8828,15 +8828,15 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].map { |bytes| zip_entry(bytes, "xl/styles.xml")[%r{<dxfs.*</dxfs>}m] }
     end
     border = { border: { top: { style: :thin } } }
-    [{ bold: true, fill_color: "FF0000", dxf: border }, { font: { bold: true }, fill: { pattern_type: :solid, foreground_color: "FF0000" }, dxf: Xlsxrb::Elements::DifferentialFormat.new(border: { top: { style: "thin" } }) }].each do |options|
+    [{ bold: true, fill_color: "FF0000", differential_format: border }, { font: { bold: true }, fill: { pattern_type: :solid, foreground_color: "FF0000" }, differential_format: Xlsxrb::Elements::DifferentialFormat.new(border: { top: { style: "thin" } }) }].each do |options|
       styles.call(**options).each { |xml| assert_match(%r{<font><b/></font><fill>.*FFFF0000.*</fill><border><top style="thin"/></border>}m, xml) }
     end
-    styles.call(font: { italic: true }, dxf: { font: { bold: true }, **border }).each { |xml| assert_include(xml, "<font><b/><i/></font><border>") }
+    styles.call(font: { italic: true }, differential_format: { font: { bold: true }, **border }).each { |xml| assert_include(xml, "<font><b/><i/></font><border>") }
     fill = { pattern_type: :solid, foreground_color: "FF0000" }
-    styles.call(font: { italic: true, bold: nil }, fill: fill, dxf: { font: { bold: true }, fill: fill, **border }).each { |xml| assert_include(xml, "<font><b/><i/></font><fill>") }
+    styles.call(font: { italic: true, bold: nil }, fill: fill, differential_format: { font: { bold: true }, fill: fill, **border }).each { |xml| assert_include(xml, "<font><b/><i/></font><fill>") }
     rule = { type: :cell_is, operator: :equal, formulas: 1 }
-    assert_rejected("font: of a conditional format is given with another one in dxf:; give one of them") { |s, _w| s.conditional_format("A1", **rule, font: { color: "0000FF" }, dxf: { font: { color: "FF0000" }, **border }) }
-    assert_rejected("font: and dxf: of a conditional format are not written next to differential_format_id:, which is the whole format") { |s, _w| s.conditional_format("A1", **rule, bold: true, dxf: border, differential_format_id: 0) }
+    assert_rejected("font: of a conditional format is given with another one in differential_format:; give one of them") { |s, _w| s.conditional_format("A1", **rule, font: { color: "0000FF" }, differential_format: { font: { color: "FF0000" }, **border }) }
+    assert_rejected("font: and differential_format: of a conditional format are not written next to differential_format_id:, which is the whole format") { |s, _w| s.conditional_format("A1", **rule, bold: true, differential_format: border, differential_format_id: 0) }
   end
 
   test "a validation that only holds a text for an error refuses nothing after it is read and written" do
@@ -8854,7 +8854,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   test "the text of a conditional format is turned down as that of a style is" do
     { -45 => "135", 45 => "45", 135 => "135", 255 => "255" }.each do |degrees, written|
-      define = ->(w) { w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", type: :expression, formulas: "TRUE", dxf: { alignment: { text_rotation: degrees } }) } }
+      define = ->(w) { w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", type: :expression, formulas: "TRUE", differential_format: { alignment: { text_rotation: degrees } }) } }
       [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].each { |bytes| assert_include(zip_entry(bytes, "xl/styles.xml"), %(<dxf><alignment textRotation="#{written}"/></dxf>)) }
       loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(&define)))
       assert_equal(degrees == 135 ? -45 : degrees, loaded.styles.differential_formats[0].alignment.text_rotation)
@@ -8941,12 +8941,12 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   test "a built-in number format of a conditional format is written with its code" do
     written = lambda do |format|
-      define = ->(w) { w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", type: :expression, formulas: "TRUE", dxf: { number_format: format }) } }
+      define = ->(w) { w.sheet("S") { |s| s.row([1]) || s.conditional_format("A1", type: :expression, formulas: "TRUE", differential_format: { number_format: format }) } }
       [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].map { |bytes| zip_entry(bytes, "xl/styles.xml")[/<dxf>.*?<numFmt[^>]*>/] }.uniq
     end
     assert_equal(['<dxf><numFmt numFmtId="9" formatCode="0%"/>'], written.call({ number_format_id: 9 }))
     message = "number_format of a conditional format has no format_code:, and 170 is not the number of a built-in format"
-    assert_rejected(message) { |s, _w| s.conditional_format("A1", type: :expression, formulas: "TRUE", dxf: { number_format: { number_format_id: 170 } }) }
+    assert_rejected(message) { |s, _w| s.conditional_format("A1", type: :expression, formulas: "TRUE", differential_format: { number_format: { number_format_id: 170 } }) }
   end
 
   test "errors tells of a date in a cell that no file holds" do
@@ -9544,7 +9544,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   test "a line of the border of a conditional format is given by its number as in a style" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
-    border = ->(sides) { Xlsxrb.build { |w| w.sheet("S") { |s| s.conditional_format("A1", type: :expression, formulas: ["TRUE"], dxf: { border: sides }) } }.styles.differential_formats.first.border }
+    border = ->(sides) { Xlsxrb.build { |w| w.sheet("S") { |s| s.conditional_format("A1", type: :expression, formulas: ["TRUE"], differential_format: { border: sides }) } }.styles.differential_formats.first.border }
     assert_equal(%i[thin double], border.call({ left: { style: 1 }, top: { style: 6 } }).then { |held| [held.left.style, held.top.style] })
     assert_equal(border.call({ left: :thin }), border.call({ left: { style: 1 } }))
   end

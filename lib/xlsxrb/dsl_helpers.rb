@@ -6092,7 +6092,7 @@ module Xlsxrb
     REMOVED_FORMAT_KEYWORDS = {
       nested: {
         **conditional_format_parts,
-        dxf: {
+        differential_format: {
           removed: { num_fmt: :number_format }.freeze,
           nested: { **conditional_format_parts, number_format: { removed: { num_fmt_id: :number_format_id }.freeze }.freeze }.freeze
         }.freeze
@@ -6108,7 +6108,7 @@ module Xlsxrb
       border: "{ top: :thin }, or border_all: :thin",
       alignment: "{ horizontal: :center }, or align_horizontal: :center",
       protection: "{ locked: false }, or locked: false",
-      dxf: "{ border: { top: { style: :thin } } }"
+      differential_format: "{ border: { top: { style: :thin } } }"
     }.freeze
     private_constant :OPTION_GROUP_FORMS
 
@@ -6154,35 +6154,49 @@ module Xlsxrb
       end
     end
 
-    # Returns the options of a rule with the font and the fill of its keywords put into dxf:, which a
+    # Returns the options of a conditional format with what +dxf:+ gives under the name +differential_format:+, and warns
+    # about the old name.
+    #
+    # @raise [ArgumentError] If both are given.
+    # @api private
+    #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
+    def self.named_rule_format(opts)
+      return opts unless opts.key?(:dxf)
+      raise ArgumentError, "a conditional format is given differential_format: and dxf:, which is its old name" if opts.key?(:differential_format)
+
+      Deprecation.warn("dxf: of a conditional format will be rejected in version 0.5.0. Use differential_format:.", uplevel: nil)
+      opts.transform_keys { |key| key == :dxf ? :differential_format : key }
+    end
+
+    # Returns the options of a rule with the font and the fill of its keywords put into differential_format:, which a
     # rule has one of. A number of a format of the workbook takes none of them.
     #
     # @api private
     #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
     def self.with_one_format(opts)
-      return opts unless opts[:dxf] || opts[:differential_format_id]
+      return opts unless opts[:differential_format] || opts[:differential_format_id]
 
       opts = opts.dup
       flat = extract_dxf_from_rule!(opts)
       if opts[:differential_format_id]
-        given = [*flat&.keys, *(:dxf if opts[:dxf])]
+        given = [*flat&.keys, *(:differential_format if opts[:differential_format])]
         raise ArgumentError, "#{given.map { |part| "#{part}:" }.join(" and ")} of a conditional format #{given.one? ? "is" : "are"} not written next to differential_format_id:, which is the whole format" if given.any?
 
-        return opts.except(:dxf)
+        return opts.except(:differential_format)
       end
       return opts if flat.nil?
 
-      held = dxf_keywords(opts[:dxf].to_h.compact)
+      held = dxf_keywords(opts[:differential_format].to_h.compact)
       dxf_keywords(flat).each do |part, value|
         value = value.compact
         before = normalize_colors(held[part].to_h.compact, %i[color foreground_color background_color])
         value = { **before, **value } if part == :font
         lost = before.any? { |key, old| value[key] != old }
-        raise ArgumentError, "#{part}: of a conditional format is given with another one in dxf:; give one of them" if lost
+        raise ArgumentError, "#{part}: of a conditional format is given with another one in differential_format:; give one of them" if lost
 
         held[part] = value
       end
-      opts.merge(dxf: held)
+      opts.merge(differential_format: held)
     end
 
     # Returns what is wrong with the format of a conditional format, such as an option that a font
@@ -6197,12 +6211,12 @@ module Xlsxrb
       flat = extract_dxf_from_rule!(rule.dup)
       return if rule[:differential_format_id]
 
-      dxf = rule[:dxf] || flat
+      dxf = rule[:differential_format] || flat
       return unless dxf.is_a?(Hash)
 
       case number_format = dxf[:number_format]
       when nil, Hash, Elements::NumberFormat then nil
-      else reject_value("conditional_format dxf number_format", "a Hash of number_format_id: and format_code:", number_format)
+      else reject_value("conditional_format differential_format number_format", "a Hash of number_format_id: and format_code:", number_format)
       end
       begin
         Elements::DifferentialFormat.new(**dxf_keywords(dxf))
@@ -6316,16 +6330,17 @@ module Xlsxrb
       else
         opts = validate_allowed_keywords(opts, allowed: CONDITIONAL_FORMAT_KEYS, context: "conditional_format", aliases: { **CONDITIONAL_FORMAT_HINTS, **REMOVED_RULE_KEYWORDS })
       end
-      opts = opts.merge(named_colors(opts.slice(:fill_color, :font_color, :font, :fill, :dxf)))
+      opts = named_rule_format(opts)
+      opts = opts.merge(named_colors(opts.slice(:fill_color, :font_color, :font, :fill, :differential_format)))
       # A format is made for each of them that is held.
       opts = opts.reject { |key, value| (value.nil? && (key == :fill_color || DXF_FONT_KEYS.key?(key))) || (value == false && %i[font fill].include?(key)) }
       sqrefs = target_sqrefs(sqref, opts, "conditional format")
-      opts.slice(:fill, :dxf).each { |group, value| option_group!(group, value) }
-      opts = opts.merge(opts.slice(:font, :fill, :dxf).transform_values { |part| symbol_format_keys(part) })
+      opts.slice(:fill, :differential_format).each { |group, value| option_group!(group, value) }
+      opts = opts.merge(opts.slice(:font, :fill, :differential_format).transform_values { |part| symbol_format_keys(part) })
       reject_removed_keywords(opts, REMOVED_FORMAT_KEYWORDS, "conditional_format")
       conditional_format_dxf(opts.slice(:font))
-      opts[:dxf] = conditional_format_dxf(opts.fetch(:dxf)) if opts[:dxf]
-      reject_dxf_of_font_and_fill(opts[:dxf])
+      opts[:differential_format] = conditional_format_dxf(opts.fetch(:differential_format)) if opts[:differential_format]
+      reject_dxf_of_font_and_fill(opts[:differential_format])
       opts = opts.except(*TARGET_KEYS)
 
       check_option_types(:conditional_format, opts)
@@ -6334,9 +6349,9 @@ module Xlsxrb
       opts[:type] = type if type
       validate_enum_fields!(opts, CONDITIONAL_FORMAT_ENUMS)
       # The fonts were checked with the other options of a style.
-      dxf_fill = case dxf = opts[:dxf] when Hash then dxf[:fill] end
+      dxf_fill = case dxf = opts[:differential_format] when Hash then dxf[:fill] end
       [opts, opts[:fill], dxf_fill].each { |part| case part when Hash then validate_font_fill_enums!(part) end }
-      opts[:dxf] = differential_fill(opts[:dxf]) if opts[:dxf]
+      opts[:differential_format] = differential_fill(opts[:differential_format]) if opts[:differential_format]
       opts[:fill] = gradient_only(opts[:fill].to_h) if opts[:fill].to_h[:gradient]
 
       formulas = opts.delete(:formulas)
@@ -6471,7 +6486,7 @@ module Xlsxrb
       { operator: operator, **rule.compact.slice(:operator), formulas: [formula] }.compact
     end
 
-    # Returns the format that +dxf:+ gives a conditional format, with its border as a style holds the
+    # Returns the format that +differential_format:+ gives a conditional format, with its border as a style holds the
     # same border, so that a side can be given by its line alone, as in <tt>{ top: :thin }</tt>.
     #
     # @api private
@@ -6515,7 +6530,7 @@ module Xlsxrb
     # @raise [ArgumentError] If a side of a border is of a kind that is not written.
     #: (Symbol group, Hash[Symbol, untyped] options) -> untyped
     def self.conditional_format_style(group, options)
-      problem = rule_format_problem({ dxf: { group => options } })
+      problem = rule_format_problem({ differential_format: { group => options } })
       # A line of a border is also given by its number, which only the options of a style are read with.
       problem ||= "a numbered line" if group == :border && options.values.any? { |side| side.is_a?(Hash) && side[:style].is_a?(Integer) }
       taken = StyleBuilder::NESTED_OPTION_KEYS.fetch(group)
@@ -6552,7 +6567,7 @@ module Xlsxrb
       raise ArgumentError, "conditional_format #{group}: #{e.message}"
     end
 
-    # Raises for dxf: of a conditional format that holds a font, a fill, or both, which font: and fill:
+    # Raises for differential_format: of a conditional format that holds a font, a fill, or both, which font: and fill:
     # take. A format with another part (a border, a number format, an alignment, or a protection) has
     # no other keyword.
     #
@@ -6565,7 +6580,7 @@ module Xlsxrb
                when Elements::DifferentialFormat then [dxf.border, dxf.number_format, dxf.alignment, dxf.protection].compact
                else return
                end
-      raise ArgumentError, "dxf: of conditional_format takes a format with a border:, a number_format:, an alignment:, or a protection:; for a font and a fill alone, use font: and fill:" if others.empty?
+      raise ArgumentError, "differential_format: of conditional_format takes a format with a border:, a number_format:, an alignment:, or a protection:; for a font and a fill alone, use font: and fill:" if others.empty?
     end
 
     # Returns the rule type that the given options imply, or nil.
@@ -7142,7 +7157,7 @@ module Xlsxrb
     TABLE_STYLE_VALUES = { name: :text, **%i[show_first_column show_last_column show_row_stripes show_column_stripes].to_h { |key| [key, :boolean] } }.freeze
     private_constant :TABLE_NUMBER, :TABLE_COLUMN_VALUES, :TABLE_STYLE_VALUES
     CONDITIONAL_FORMAT_KEYS = %i[
-      sqref columns rows except_rows type operator formulas priority dxf differential_format_id
+      sqref columns rows except_rows type operator formulas priority dxf differential_format differential_format_id
       font fill fill_color font_color bold italic underline font_name font_size stop_if_true
       above_average equal_average standard_deviation rank percent bottom text time_period
       color_scale data_bar icon_set pivot

@@ -736,7 +736,7 @@ module Xlsxrb
     # @option opts [Elements::IconSet, Hash] :icon_set The icon set of an +:icon_set+ rule (e.g. +{ icon_style: :three_arrows }+).
     #   Each of the three also takes +thresholds:+ (+cfvo+ in the file), where its colors or icons change: an Array of
     #   {Elements::ConditionalFormatThreshold}, or of Hashes of +type:+ (+:number+, +:percent+, +:percentile+, +:formula+, +:min+, or +:max+), +value:+, and +greater_than_or_equal:+.
-    # @option opts [Hash] :dxf The format of matching cells as one Hash, where it has a border, a number format, an
+    # @option opts [Hash] :differential_format The format of matching cells as one Hash, where it has a border, a number format, an
     #   alignment, or a protection. A font and a fill alone are given as +font:+ and +fill:+.
     # @option opts [Integer] :differential_format_id Pre-registered differential format index (dxfId).
     # @yield [conditional_format_builder] Optional block for configuration.
@@ -3232,6 +3232,7 @@ module Xlsxrb
       unless validated.empty?
         DslHelpers.validate_enum_fields!(validated, { type: :cf_type, operator: :cf_operator, time_period: :cf_time_period })
         DslHelpers.validate_font_fill_enums!(validated)
+        validated = DslHelpers.named_rule_format(validated)
       end
       @options = validated
       @options[:sqref] = sqref if sqref
@@ -3824,8 +3825,8 @@ module Xlsxrb
     # @return [Hash{Symbol => Object}, nil]
     # @api public
     #: () -> Hash[Symbol, untyped]?
-    def dxf
-      Elements.frozen_value(@options[:dxf])
+    def differential_format
+      Elements.frozen_value(@options[:differential_format])
     end
 
     # Sets the differential formatting options Hash (`dxf`).
@@ -3834,8 +3835,31 @@ module Xlsxrb
     # @return [Hash{Symbol => Object}, nil]
     # @api public
     #: (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
+    def differential_format=(val)
+      @options[:differential_format] = val
+    end
+
+    # Returns the differential formatting options Hash.
+    #
+    # @deprecated Use {#differential_format}. It will be removed in 0.5.0.
+    # @return [Hash{Symbol => Object}, nil]
+    # @api public
+    #: () -> Hash[Symbol, untyped]?
+    def dxf
+      Deprecation.warn("ConditionalFormatBuilder#dxf will be removed in version 0.5.0. Use differential_format.")
+      differential_format
+    end
+
+    # Sets the differential formatting options Hash.
+    #
+    # @deprecated Use {#differential_format=}. It will be removed in 0.5.0.
+    # @param val [Hash{Symbol => Object}, nil] Differential format options.
+    # @return [Hash{Symbol => Object}, nil]
+    # @api public
+    #: (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
     def dxf=(val)
-      @options[:dxf] = val
+      Deprecation.warn("ConditionalFormatBuilder#dxf= will be removed in version 0.5.0. Use differential_format=.")
+      self.differential_format = val
     end
 
     # Gets the differential format identifier (dxfId).

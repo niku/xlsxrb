@@ -1383,7 +1383,7 @@ module Xlsxrb
             next rule if rule.respond_to?(:differential_format_id) ? rule.differential_format_id : (rule.is_a?(Hash) && rule[:differential_format_id])
 
             normalized = rule.is_a?(Hash) ? rule.dup : rule.to_h.dup
-            dxf = normalized.delete(:dxf) || extract_dxf_from_rule!(normalized)
+            dxf = normalized.delete(:differential_format) || extract_dxf_from_rule!(normalized)
             next normalized if dxf.nil? || dxf.empty?
 
             dxf_id = if @styles.respond_to?(:differential_formats)

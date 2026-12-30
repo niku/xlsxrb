@@ -1,5 +1,8 @@
 ## [Unreleased]
 
+### Added
+- `differential_format:` of `conditional_format`, also in its block, is the format of a rule with more than a font and a fill. It is the new name of `dxf:` ([ADR 0054](docs/adr/0054-names-spell-out-shortened-words-and-say-what-a-part-holds.md)). `to_h` of a rule of a workbook that is being built has the new name too.
+
 ### Deprecated
 - These calls warn through `Xlsxrb::Deprecation` and raise `ArgumentError` in 0.5.0, because a part of what they are given is not written or does nothing ([ADR 0053](docs/adr/0053-a-value-that-is-given-is-written-or-rejected.md)):
   - `filter_column` with criteria of two kinds, such as `filters:` and `custom_filters:`. A column has one kind, and the others are left out.
@@ -10,6 +13,8 @@
   - `Elements::Styles.new` with a list of `number_formats` whose entries are not Hashes of `number_format_id` and `format_code`.
   - `merge("A1")`, which merges a cell with no other.
   - `freeze_pane(row: 0)`, which freezes nothing.
+- These names warn through `Xlsxrb::Deprecation` and are removed or rejected in 0.5.0:
+  - `dxf:` of `conditional_format`, and `dxf` and `dxf=` in its block. Use `differential_format`.
 
 ### Changed
 - `Xlsxrb.parse_ref`, `Xlsxrb.parse_range`, and `sheet["A1"]` read a reference without `$` with fewer steps: `parse_ref` allocates 3 objects for one, not 9, and takes less than half of the time. They had taken longer since 0.3.3.
