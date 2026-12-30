@@ -146,6 +146,10 @@ module Xlsxrb
 
       private
 
+      # Warns about the first use after the archive was closed, which a file in memory or a path still allows.
+      # : () -> void
+      def warn_closed: () -> void
+
       def io: () -> untyped
 
       def catalog: () -> untyped

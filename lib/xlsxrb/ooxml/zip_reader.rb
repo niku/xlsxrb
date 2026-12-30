@@ -304,6 +304,7 @@ module Xlsxrb
         @filepath = filepath
         @tempfile = nil
         @io = nil
+        @closed = false
         @catalog = nil
         @ci_catalog = nil
         @archive_size = 0
@@ -511,12 +512,24 @@ module Xlsxrb
           @tempfile.unlink
           @tempfile = nil
         end
+        @closed = true
         nil
       end
 
       private
 
+      # Warns about the first use after the archive was closed, which a file in memory or a path still allows.
+      #: () -> void
+      def warn_closed
+        @closed = false
+        return if @io.respond_to?(:closed?) && @io.closed?
+
+        Deprecation.warn("A sheet of Xlsxrb.read is used after the block, when its file is closed. It will raise Xlsxrb::Error in version 0.5.0. " \
+                         "Use it in the block, or load the workbook with Xlsxrb.load.", uplevel: nil)
+      end
+
       def io
+        warn_closed if @closed
         @io ||= begin
           prepared = if @raw_io.is_a?(StringIO) || (@raw_io.respond_to?(:read) && @raw_io.respond_to?(:seek) && @raw_io.respond_to?(:pos))
                        @raw_io

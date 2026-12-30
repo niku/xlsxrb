@@ -145,6 +145,15 @@ class DeprecationsTest < Test::Unit::TestCase
     end
   end
 
+  test "a sheet of a file that is read after the block" do
+    file = Xlsxrb.write { |workbook| workbook.sheet("S") { |sheet| sheet.row([1]) } }
+    message = "A sheet of Xlsxrb.read is used after the block, when its file is closed. It will raise Xlsxrb::Error in version 0.5.0. " \
+              "Use it in the block, or load the workbook with Xlsxrb.load."
+    held = nil
+    assert_quiet { Xlsxrb.read(StringIO.new(file)) { |sheet| held = sheet.tap { |read| read.each_row.to_a } } }
+    assert_deprecated(message) { assert_equal([[1]], held.each_row.map(&:values)) }
+  end
+
   test "the field of view of a chart in three dimensions" do
     each_mode do |sheet|
       { 30 => 15, 45 => 22.5 }.each do |half, degrees|
