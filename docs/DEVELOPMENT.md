@@ -171,3 +171,11 @@ You can also use a custom file path by exporting the `DEVCONTAINER_OVERRIDE_CONF
 ```bash
 export DEVCONTAINER_OVERRIDE_CONFIG="/path/to/your/custom-override.json"
 ```
+
+## Releases
+
+1. Give the `## [Unreleased]` section of `CHANGELOG.md` the version and the date, and set the same version in `lib/xlsxrb/version.rb`. Commit both as `release: bump version to X.Y.Z`.
+2. When CI has passed for the commit on `main`, tag it `vX.Y.Z` and push the tag.
+3. Create the GitHub Release of the tag. Publishing it starts `.github/workflows/release.yml`, which publishes the gem and the documentation.
+
+The body of the GitHub Release is the section of the version in `CHANGELOG.md`, without its heading. For a version with breaking changes, the first line links the upgrade guide, such as `docs/UPGRADING-0.5.md`. Write links to files of the repository as full URLs of the tag, since relative links do not work in a Release.
