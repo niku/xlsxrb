@@ -9554,13 +9554,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Shape#height": {
-      "kind": "attr_reader",
-      "signatures": [
-        "(Float | Integer)?"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::Elements::Shape#height_emu": {
       "kind": "attr_reader",
       "signatures": [
@@ -9579,13 +9572,6 @@
       "kind": "attr_reader",
       "signatures": [
         "Integer?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::Shape#left": {
-      "kind": "attr_reader",
-      "signatures": [
-        "(Float | Integer)?"
       ],
       "deprecated": false
     },
@@ -9740,27 +9726,6 @@
       "kind": "attr_reader",
       "signatures": [
         "Float?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::Shape#top": {
-      "kind": "attr_reader",
-      "signatures": [
-        "(Float | Integer)?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::Shape#type": {
-      "kind": "attr_reader",
-      "signatures": [
-        "String?"
-      ],
-      "deprecated": false
-    },
-    "Xlsxrb::Elements::Shape#width": {
-      "kind": "attr_reader",
-      "signatures": [
-        "(Float | Integer)?"
       ],
       "deprecated": false
     },

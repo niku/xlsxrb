@@ -414,7 +414,7 @@ class ElementsTest < Test::Unit::TestCase
   # A comment has its place with all of these, and the others are taken from a file under other names, or not at all.
   KEYWORDS_APART = {
     Comment: %i[from_column from_column_offset from_row from_row_offset to_column to_column_offset to_row to_row_offset], PivotTable: %i[source_name items field_attrs], Worksheet: %i[selection],
-    Shape: %i[type width height left top custom_geometry]
+    Shape: %i[custom_geometry]
   }.freeze
   # The attributes of a file that are on where they are not given, by the class that has them.
   PREDICATES_ON_BY_DEFAULT = {
@@ -5003,8 +5003,8 @@ class ElementsTest < Test::Unit::TestCase
 
       kwargs = {}
       attrs.each_with_index do |attr, idx|
-        # A shape rejects the attributes that are not written. Its preset takes the place of an outline.
-        next if klass == Xlsxrb::Elements::Shape && %i[width height left top type custom_geometry].include?(attr)
+        # The preset of a shape takes the place of an outline.
+        next if klass == Xlsxrb::Elements::Shape && attr == :custom_geometry
 
         kwargs[attr] = sample_value_for.call(klass, attr, idx + 1)
       end

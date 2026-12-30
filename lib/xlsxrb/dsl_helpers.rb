@@ -5588,26 +5588,13 @@ module Xlsxrb
     # @api private
     #: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
     def self.held_shape_changes(given, held)
-      given.each do |key, value|
+      given.each_key do |key|
         hint = Elements::Shape::REMOVED_KEYWORDS[key]
         raise ArgumentError, "unknown keyword: #{key.inspect} for #{Elements::Shape}; #{hint}" if hint
-
-        reject_unwritten_shape_keyword(key, held) unless value.nil?
       end
       given = { **given, text: "" } if held.empty? && shape_text(given) == ""
       checked_shape(given, "Elements::Shape")
     end
-
-    # @raise [ArgumentError] If +key+ is an attribute of a shape that a file has no place for.
-    # @api private
-    #: (Symbol key, Hash[Symbol, untyped] held) -> void
-    def self.reject_unwritten_shape_keyword(key, held)
-      return unless UNWRITTEN_SHAPE_KEYWORDS.key?(key)
-
-      replacement = UNWRITTEN_SHAPE_KEYWORDS.fetch(key)
-      raise ArgumentError, "unknown keyword: #{key.inspect} for Elements::Shape#{"#with" unless held.empty?}#{"; use #{replacement.inspect}" if replacement}"
-    end
-    private_class_method :reject_unwritten_shape_keyword
 
     # Returns the keywords given to {Elements::ConditionalFormat} with the formula, and the operator
     # of a rule on a text, that follow from them. Excel evaluates the formula of such a rule and not
@@ -7125,10 +7112,6 @@ module Xlsxrb
     CHART_PLACE_KEYS = %i[from_column from_row to_column to_row width_emu height_emu].freeze
     CHART_OFFSET_KEYS = %i[from_column_offset from_row_offset to_column_offset to_row_offset].freeze
     private_constant :CHART_PLACE_KEYS, :CHART_OFFSET_KEYS
-
-    # The attributes of a shape that no file holds, each with the keyword that is written.
-    UNWRITTEN_SHAPE_KEYWORDS = { width: :width_emu, height: :height_emu, left: :from_column, top: :from_row, type: nil }.freeze
-    private_constant :UNWRITTEN_SHAPE_KEYWORDS
 
     # The keywords of a line and a fill that stood beside those of the part before 0.4.0, each with the
     # keyword and the key that replace it.

@@ -29,11 +29,13 @@ module Xlsxrb
         **DslHelpers::REMOVED_SHAPE_KEYWORDS.to_h { |old, name| [old, "use #{name}".freeze] },
         anchor: "use :from_column, :from_row, :to_column, :to_row",
         from: "use :from_column, :from_row",
-        to: "use :to_column, :to_row"
+        to: "use :to_column, :to_row",
+        width: "use :width_emu", height: "use :height_emu", left: "use :from_column", top: "use :from_row",
+        type: "a file has no type of a shape; use :preset for its outline"
       }.freeze
 
       value_attributes(
-        :id, :name, :type, :text, :preset, :width, :height, :left, :top,
+        :id, :name, :text, :preset,
         :from_column, :from_row, :to_column, :to_row,
         :from_column_offset, :from_row_offset, :to_column_offset, :to_row_offset, :width_emu, :height_emu,
         :edit_as, :rotation, :description, :title, :hidden, :macro, :published, :locks_with_sheet, :prints_with_sheet,
@@ -45,20 +47,10 @@ module Xlsxrb
       attr_reader :id #: Integer?
       # Shape name.
       attr_reader :name #: String?
-      # Always nil: a shape has no keyword for the type of its element.
-      attr_reader :type #: String?
       # Text of the shape, with a line break between its paragraphs, or nil for a shape without a text.
       attr_reader :text #: String?
       # Preset geometry (:rect, :round_rect, :ellipse, etc.).
       attr_reader :preset #: (Symbol | String)?
-      # Always nil: `width_emu` has the width of a shape with a size.
-      attr_reader :width #: (Float | Integer)?
-      # Always nil: `height_emu` has the height of a shape with a size.
-      attr_reader :height #: (Float | Integer)?
-      # Always nil: `from_column` and `from_column_offset` have the place of a shape.
-      attr_reader :left #: (Float | Integer)?
-      # Always nil: `from_row` and `from_row_offset` have the place of a shape.
-      attr_reader :top #: (Float | Integer)?
       # 0-based starting column index.
       attr_reader :from_column #: Integer?
       # 0-based starting row index.
@@ -119,17 +111,12 @@ module Xlsxrb
       #   its keywords, or nil. +paragraphs:+ takes the place of +text:+, +font:+, +paragraph:+, and
       #   +end_paragraph_font:+.
       # @raise [ArgumentError] If a keyword is unknown, or a value is not what its keyword takes.
-      #: (?id: Integer?, ?name: String?, ?type: String?, ?text: untyped, ?preset: (Symbol | String)?, ?width: (Float | Integer)?, ?height: (Float | Integer)?, ?left: (Float | Integer)?, ?top: (Float | Integer)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Numeric?, ?from_row_offset: Numeric?, ?to_column_offset: Numeric?, ?to_row_offset: Numeric?, ?width_emu: Integer?, ?height_emu: Integer?, ?edit_as: (Symbol | String)?, ?rotation: Numeric?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?published: bool?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?adjust_values: Array[Hash[Symbol, untyped]]?, ?custom_geometry: Hash[Symbol, untyped]?, ?fill: untyped, ?line: untyped, ?effects: untyped, ?font: untyped, ?paragraph: untyped, ?end_paragraph_font: untyped, ?paragraphs: Array[untyped]?, ?text_body: untyped, ?text_link: String?, ?locks_text: bool?, ?no_group: bool?, ?no_rotation: bool?) -> void
-      def initialize(id: nil, name: nil, type: nil, text: nil, preset: nil, width: nil, height: nil, left: nil, top: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, width_emu: nil, height_emu: nil, edit_as: nil, rotation: nil, description: nil, title: nil, hidden: nil, macro: nil, published: nil, locks_with_sheet: nil, prints_with_sheet: nil, adjust_values: nil, custom_geometry: nil, fill: nil, line: nil, effects: nil, font: nil, paragraph: nil, end_paragraph_font: nil, paragraphs: nil, text_body: nil, text_link: nil, locks_text: nil, no_group: nil, no_rotation: nil)
+      #: (?id: Integer?, ?name: String?, ?text: untyped, ?preset: (Symbol | String)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Numeric?, ?from_row_offset: Numeric?, ?to_column_offset: Numeric?, ?to_row_offset: Numeric?, ?width_emu: Integer?, ?height_emu: Integer?, ?edit_as: (Symbol | String)?, ?rotation: Numeric?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?published: bool?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?adjust_values: Array[Hash[Symbol, untyped]]?, ?custom_geometry: Hash[Symbol, untyped]?, ?fill: untyped, ?line: untyped, ?effects: untyped, ?font: untyped, ?paragraph: untyped, ?end_paragraph_font: untyped, ?paragraphs: Array[untyped]?, ?text_body: untyped, ?text_link: String?, ?locks_text: bool?, ?no_group: bool?, ?no_rotation: bool?) -> void
+      def initialize(id: nil, name: nil, text: nil, preset: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, width_emu: nil, height_emu: nil, edit_as: nil, rotation: nil, description: nil, title: nil, hidden: nil, macro: nil, published: nil, locks_with_sheet: nil, prints_with_sheet: nil, adjust_values: nil, custom_geometry: nil, fill: nil, line: nil, effects: nil, font: nil, paragraph: nil, end_paragraph_font: nil, paragraphs: nil, text_body: nil, text_link: nil, locks_text: nil, no_group: nil, no_rotation: nil)
         DslHelpers.custom_geometry!(custom_geometry)
         @id = id
         @name = name
-        @type = type
         @preset = Enums.from_xml(:shape_preset, preset)
-        @width = width
-        @height = height
-        @left = left
-        @top = top
         @from_column = from_column
         @from_row = from_row
         @to_column = to_column

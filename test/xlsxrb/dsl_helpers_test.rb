@@ -7250,8 +7250,9 @@ class DslHelpersHeldChangesTest < Test::Unit::TestCase
       [rule, { bogus: 1 }] => "unknown keyword: :bogus for Xlsxrb::Elements::ConditionalFormat", [rule, { typ: 1 }] => "unknown keyword: :typ for Xlsxrb::Elements::ConditionalFormat; did you mean :type?",
       [rule, { text: "a", bogus: 1 }, { bogus: 2 }] => "unknown keyword: :bogus for Xlsxrb::Elements::ConditionalFormat", [rule, { bogus: nil, text: "a" }] => nil, [rule, { bogus: 1 }, { bogus: 1 }] => nil, [rule, { bogus: nil }, { bogus: 1 }] => nil,
       # The constructor names what replaces a removed keyword.
-      [rule, { dxf_id: 1 }] => nil, [shape, { bold: true }] => "unknown keyword: :bold for Xlsxrb::Elements::Shape", [shape, { width: 1 }] => "unknown keyword: :width for Elements::Shape; use :width_emu",
-      [shape, { left: 1 }, { text: "a" }] => "unknown keyword: :left for Elements::Shape#with; use :from_column", [shape, { type: "sp" }] => "unknown keyword: :type for Elements::Shape", [shape, { width: nil }] => nil,
+      [rule, { dxf_id: 1 }] => nil, [shape, { bold: true }] => "unknown keyword: :bold for Xlsxrb::Elements::Shape", [shape, { width: 1 }] => "unknown keyword: :width for Xlsxrb::Elements::Shape; use :width_emu",
+      [shape, { left: 1 }, { text: "a" }] => "unknown keyword: :left for Xlsxrb::Elements::Shape; use :from_column", [shape, { width: nil }] => "unknown keyword: :width for Xlsxrb::Elements::Shape; use :width_emu",
+      [shape, { type: "sp" }] => "unknown keyword: :type for Xlsxrb::Elements::Shape; a file has no type of a shape; use :preset for its outline",
       [shape, { anchor: nil }] => "unknown keyword: :anchor for Xlsxrb::Elements::Shape; use :from_column, :from_row, :to_column, :to_row"
     }.each { |given, message| assert_equal(message, options.call(*given), given.inspect) }
   end

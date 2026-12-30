@@ -9848,11 +9848,13 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal([7, 1, 12, 10], [written.from_column, written.from_row, written.to_column, written.to_row])
   end
 
-  test "a shape rejects the attributes that are not written" do
-    { width: "use :width_emu", height: "use :height_emu", left: "use :from_column", top: "use :from_row", type: nil }.each do |key, replacement|
-      message = ->(method) { "unknown keyword: #{key.inspect} for Elements::Shape#{method}#{"; #{replacement}" if replacement}" }
-      assert_raise(ArgumentError.new(message.call(""))) { Xlsxrb::Elements::Shape.new(preset: :rect, key => 1) }
-      assert_raise(ArgumentError.new(message.call("#with"))) { Xlsxrb::Elements::Shape.new(preset: :rect).with(key => 1) }
+  test "a shape has no attribute that no file holds, and names what replaces it" do
+    shape = Xlsxrb::Elements::Shape.new(preset: :rect)
+    { width: "use :width_emu", height: "use :height_emu", left: "use :from_column", top: "use :from_row", type: "a file has no type of a shape; use :preset for its outline" }.each do |key, replacement|
+      error = ArgumentError.new("unknown keyword: #{key.inspect} for Xlsxrb::Elements::Shape; #{replacement}")
+      assert_raise(error) { Xlsxrb::Elements::Shape.new(preset: :rect, key => 1) }
+      assert_raise(error) { shape.with(key => 1) }
+      assert_not_respond_to(shape, key)
     end
   end
 

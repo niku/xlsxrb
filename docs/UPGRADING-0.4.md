@@ -261,6 +261,7 @@ The old keywords took English Metric Units, thousandths of a percent, 60,000ths 
 | `ln_spc_reduction` of `autofit:` | `line_spacing_reduction` | Raises |
 | `width:`, `height:`, `left:`, `top:` of `Elements::Shape.new` | `width_emu:`, `height_emu:`, `from_column:`, `from_row:` | Raises |
 | `type:` of `Elements::Shape.new` | None; no file has it | Raises |
+| `Elements::Shape#width`, `#height`, `#left`, `#top`, `#type` | `width_emu`, `height_emu`, `from_column`, `from_row`; `type` has none | They returned `nil` for every shape, without a notice in 0.3.x; removed in 0.4.0 |
 
 ## Charts
 

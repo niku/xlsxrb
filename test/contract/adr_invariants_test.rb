@@ -450,7 +450,6 @@ class AdrInvariantsTest < Test::Unit::TestCase
       head_end: { type: :triangle, width: :medium, length: :large }, tail_end: { type: :oval }
     }
     gradient = { stops: [{ position: 0, color: "FF0000" }, { position: 100, color: scheme }], flip: :xy, rotate_with_shape: false, tile_rect: { left: 10, bottom: -5 } }
-    unwritten = %i[type width height left top]
     assert_made_again(
       :shape, :shapes,
       { text: "x", id: 9, name: "All", preset: :round_rect, description: "d", title: "t", hidden: true, macro: "M", rotation: 30, published: true, edit_as: :one_cell, text_link: "$A$1",
@@ -469,7 +468,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
         elements::DrawingFont, elements::DrawingParagraph, elements::DrawingSpacing, elements::DrawingTabStop, elements::DrawingBullet, elements::DrawingTextBody,
         elements::DrawingInsets, elements::DrawingTextWarp, elements::DrawingAutofit, elements::DrawingTextParagraph, elements::DrawingTextRun
       ],
-      except: { elements::Shape => [*unwritten, :custom_geometry] }
+      except: { elements::Shape => %i[custom_geometry] }
     )
   end
 

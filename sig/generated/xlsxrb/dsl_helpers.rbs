@@ -3045,11 +3045,6 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
     def self.held_shape_changes: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
 
-    # @raise [ArgumentError] If +key+ is an attribute of a shape that a file has no place for.
-    # @api private
-    # : (Symbol key, Hash[Symbol, untyped] held) -> void
-    def self.reject_unwritten_shape_keyword: (Symbol key, Hash[Symbol, untyped] held) -> void
-
     # Returns the keywords given to {Elements::ConditionalFormat} with the formula, and the operator
     # of a rule on a text, that follow from them. Excel evaluates the formula of such a rule and not
     # its text, so one that was made from the rule is made again, and one that differs is kept.
@@ -3841,9 +3836,6 @@ module Xlsxrb
     CHART_PLACE_KEYS: untyped
 
     CHART_OFFSET_KEYS: untyped
-
-    # The attributes of a shape that no file holds, each with the keyword that is written.
-    UNWRITTEN_SHAPE_KEYWORDS: untyped
 
     # The keywords of a line and a fill that stood beside those of the part before 0.4.0, each with the
     # keyword and the key that replace it.
