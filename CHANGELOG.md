@@ -22,6 +22,7 @@
 - A chart, a shape, or an image whose `id` is not an Integer no longer raises `NoMethodError` when the sheet gives its drawings their numbers.
 - `inspect` of an element leaves out `options` when there are none, as it does for every other attribute that is nil.
 - The message about an unknown value of an enumeration suggests a Symbol for a value with a typing error, as in `did you mean :medium_dashed?`. It suggested the word of the file.
+- The rotation of the labels of a chart that Excel chooses by itself is read as nil. It was read as -1000 degrees, and `shape` and `chart` do not take that.
 
 ## [0.4.0] - 2026-12-30
 

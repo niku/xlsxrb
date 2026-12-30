@@ -309,8 +309,11 @@ module Xlsxrb
         # : (String? value) -> bool?
         def flag: (String? value) -> bool?
 
+        # Returns the rotation of a text in degrees, or nil where Excel chooses it, for which it writes -1000 degrees.
         # : (Node? node) -> Float?
         def rotation: (Node? node) -> Float?
+
+        AUTOMATIC_ROTATION: ::String
 
         # : (Node? node) -> Elements::ChartLayout?
         def layout: (Node? node) -> Elements::ChartLayout?

@@ -9809,6 +9809,17 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(['Sheet "S" (index 0): shape rotation: takes a finite number, got "45"'], turned.errors.map(&:to_s))
   end
 
+  test "a rotation of the labels of a chart that Excel chooses is read as none" do
+    written = Xlsxrb.write do |w|
+      w.sheet("S") { |sheet| sheet.chart(:line, series: [{ values: "S!A1:A2" }], category_axis: { label_rotation: 30 }, title: { text: "t", rotation: 0 }) }
+    end
+    file = rewrite_entry(written, "xl/charts/chart1.xml") { |xml| xml.sub('rot="1800000"', 'rot="-60000000"') }
+    chart = Xlsxrb.load(StringIO.new(file)).sheet(0).charts.first
+    assert_nil(chart.category_axis.label_rotation)
+    assert_equal(0, chart.title.rotation)
+    assert_nothing_raised { Xlsxrb::Elements::Chart.new(**chart.to_h) }
+  end
+
   test "an end given with a size is the end of the drawing" do
     file = Xlsxrb.write { |w| w.sheet("S") { |s| s.image(MINIMAL_PNG, width_emu: 1, height_emu: 2, to_column: 3) } }
     image = Xlsxrb.load(StringIO.new(file)).sheet(0).images.first

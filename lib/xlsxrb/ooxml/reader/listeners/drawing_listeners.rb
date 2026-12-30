@@ -1590,11 +1590,15 @@ module Xlsxrb
           Utils.true_text?(value) unless value.nil?
         end
 
+        # Returns the rotation of a text in degrees, or nil where Excel chooses it, for which it writes -1000 degrees.
         #: (Node? node) -> Float?
         def rotation(node)
           turn = (body = node&.child("bodyPr")) && body.attributes["rot"]
-          Elements::DrawingUnits.from_ooxml(turn.to_i, :degrees) if turn
+          Elements::DrawingUnits.from_ooxml(turn.to_i, :degrees) unless turn.nil? || turn == AUTOMATIC_ROTATION
         end
+
+        AUTOMATIC_ROTATION = "-60000000"
+        private_constant :AUTOMATIC_ROTATION
 
         #: (Node? node) -> Elements::ChartLayout?
         def layout(node)
