@@ -429,7 +429,7 @@ These Symbols were given to `conditional_format`, `table`, `pivot_table`, and `c
 
 ## Value objects in place of Hashes
 
-These attributes return value objects, or an Array of them, where 0.3.x returned a Hash or a String. The changelog of 0.3.x announced them, and no warning can show them. The Hash is still taken where the part is given ([ADR 0057](adr/0057-to-h-of-a-value-object-is-taken-by-the-method-that-makes-it.md)).
+These attributes return value objects, or an Array of them, where 0.3.x returned a Hash or a String. No warning can show them. The changelog of 0.3.x announced them, except the ones of `Elements::DrawingLine`, `Elements::DrawingGradient`, `adjust_values`, the number format of a part of a chart, `styles.table_styles`, and `styles.colors`. The Hash is still taken where the part is given ([ADR 0057](adr/0057-to-h-of-a-value-object-is-taken-by-the-method-that-makes-it.md)).
 
 | 0.3.x | 0.4.0 |
 | :--- | :--- |
@@ -526,6 +526,9 @@ These keywords and readers keep their names and take and return another unit in 
 | `reading_order:` over 2, or `justify_last_line: "yes"`, in the alignment of a style | 0, 1, or 2, and `true` or `false` |
 | `s.header_footer(first_header: "a")`, a text of the first page or of even pages without the flag that shows it | `s.header_footer(first_header: "a", different_first: true)`, or `different_odd_even: true` for even pages |
 | `Elements::ChartLegend.new(overlay: 1)`, or a value of another type given to `new` or `with` of a chart or one of its parts, without a warning in 0.3.x | A value of the type that the message names |
+| `chart.with(type: :bar)` of a chart whose series have markers, without a warning in 0.3.x | The series without them: `chart.with(type: :bar, series: chart.series.map { \|series\| series.with(marker: nil) })` |
+| `Elements::Image.new(filename: :logo)`, a name that is not a String, without a warning in 0.3.x | A String, as `"logo.png"` |
+| `sheet_properties(code_name:)` and `workbook_properties(code_name:)` with more than 31 characters, without a warning in 0.3.x | A shorter name |
 | A block given to `Xlsxrb.load` or `Elements::Workbook#sheet` | `Xlsxrb.read(source) { \|sheet\| ... }`, or the call without the block |
 | A keyword that is not written, as `table("A1:B9", connection_id: 3)`, `chart(:column, hole_size: 40)`, or `Elements::Chart.new(titel: "x")` ([ADR 0053](adr/0053-a-value-that-is-given-is-written-or-rejected.md)) | Leave it out, or use the one that the message names |
 | An option with a value of another type, as `conditional_format(..., bold: 1)` or `comment("A1", ["text"])` | A value of the type that the message names |
