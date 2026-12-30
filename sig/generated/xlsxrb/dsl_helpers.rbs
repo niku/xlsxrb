@@ -319,6 +319,13 @@ module Xlsxrb
     # : (untyped filter) -> Hash[Symbol, untyped]
     def self.filter_criteria: (untyped filter) -> Hash[Symbol, untyped]
 
+    # The attributes of a filter column that a file holds one kind of, in the order in which they are written.
+    FILTER_KINDS: untyped
+
+    # Warns about the criteria of a second kind, which are not written.
+    # : (untyped filter) -> void
+    def self.warn_filter_kinds: (untyped filter) -> void
+
     # Returns the criteria of a filter column of one type, or the attributes of a {Elements::FilterColumn}
     # as a Hash without a type.
     #
@@ -2771,6 +2778,11 @@ module Xlsxrb
     # : (Symbol? type, Hash[Symbol, untyped] options, sheet: String?, strict: bool) ?{ (ChartBuilder) -> void } -> Elements::Chart
     def self.chart_entry: (Symbol? type, Hash[Symbol, untyped] options, sheet: String?, strict: bool) ?{ (ChartBuilder) -> void } -> Elements::Chart
 
+    # Warns about a type of a chart that is given besides another one. The +to_h+ of a chart with vertical bars has
+    # the type +:bar+ and a direction.
+    # : (Symbol type, Hash[Symbol, untyped] options) -> void
+    def self.warn_second_chart_type: (Symbol type, Hash[Symbol, untyped] options) -> void
+
     # Returns the values and the parts that the keywords of a part of a chart give, by the attribute that
     # holds each: a part as the value object of its kind, an enumeration value as its Symbol, and a
     # number as the Float or the Integer that a file gives for it. A keyword that is nil is left out.
@@ -3211,6 +3223,13 @@ module Xlsxrb
     # @api private
     # : (String what, String form, untyped value) -> bot
     def self.reject_value: (String what, String form, untyped value) -> bot
+
+    # Warns about a value that a caller gives and that is not written as given or does nothing, which 0.5.0
+    # rejects (ADR 0053). It is said at the first caller outside this library.
+    #
+    # @api private
+    # : (String problem) -> void
+    def self.warn_rejected_value: (String problem) -> void
 
     # Returns the number that a setter of a builder is given.
     #

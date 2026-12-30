@@ -1,5 +1,16 @@
 ## [Unreleased]
 
+### Deprecated
+- These calls warn through `Xlsxrb::Deprecation` and raise `ArgumentError` in 0.5.0, because a part of what they are given is not written or does nothing ([ADR 0053](docs/adr/0053-a-value-that-is-given-is-written-or-rejected.md)):
+  - `filter_column` with criteria of two kinds, such as `filters:` and `custom_filters:`. A column has one kind, and the others are left out.
+  - `chart(:pie, type: :line)`, with two types. The first is used.
+  - A column of `table` with `formula:` and `calculated_column_formula:` that differ. The second is used.
+  - `field_attrs:` and `items:` of `pivot_table` and `Elements::PivotTable` for something that is not the index of a field, such as its name.
+  - `field_attrs:` of `pivot_table` with a value that `fields:` does not take, such as `sort_type: :asc`, which is written as it is.
+  - `Elements::Styles.new` with a list of `number_formats` whose entries are not Hashes of `number_format_id` and `format_code`.
+  - `merge("A1")`, which merges a cell with no other.
+  - `freeze_pane(row: 0)`, which freezes nothing.
+
 ### Changed
 - `Xlsxrb.parse_ref`, `Xlsxrb.parse_range`, and `sheet["A1"]` read a reference without `$` with fewer steps: `parse_ref` allocates 3 objects for one, not 9, and takes less than half of the time. They had taken longer since 0.3.3.
 

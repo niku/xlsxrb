@@ -67,6 +67,14 @@ module Xlsxrb
       # : (PivotTable table) -> Integer
       def self.field_count: (PivotTable table) -> Integer
 
+      # Warns about what +items:+ and +field_attrs:+ give for a field that the pivot table does not have, which is
+      # not written, and about a value of +field_attrs:+ that +fields:+ does not take.
+      # : (Integer count, Hash[untyped, untyped]? items, untyped attributes) -> void
+      def self.warn_field_options: (Integer count, Hash[untyped, untyped]? items, untyped attributes) -> void
+
+      # : (Hash[Symbol, untyped] given) -> void
+      def self.warn_field_values: (Hash[Symbol, untyped] given) -> void
+
       # Returns the cache and the fields of a pivot table with the values that +items:+ gives for its fields, and
       # with the attributes of +field_attrs:+.
       # : (PivotTable table, Hash[Integer, Array[untyped]?]? items, untyped attributes) -> [PivotCache, Array[PivotField]]

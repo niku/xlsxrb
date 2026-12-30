@@ -567,10 +567,30 @@ module Xlsxrb
                reject_value("filter_column", "a Hash of criteria, an Array of values, or one value", filter) if value_form(FILTER_VALUES.fetch(:custom).fetch(:value), filter) || filter.nil?
                { type: :filters, values: [filter.to_s] }
              end
+      warn_filter_kinds(filter)
       criteria = checked_filter(spec, spec[:type])
       check_characters(criteria)
       Elements.frozen_value(criteria)
     end
+
+    # The attributes of a filter column that a file holds one kind of, in the order in which they are written.
+    FILTER_KINDS = [%i[filters blank calendar_type date_group_items], %i[custom_filters], %i[dynamic_filter], %i[top10], %i[color_filter], %i[icon_filter]].each(&:freeze).freeze
+    private_constant :FILTER_KINDS
+
+    # Warns about the criteria of a second kind, which are not written.
+    #: (untyped filter) -> void
+    def self.warn_filter_kinds(filter)
+      return unless filter.is_a?(Hash) || filter.is_a?(Elements::FilterColumn)
+
+      given = symbol_keys(filter.to_h)
+      return if given[:type]
+
+      first, *others = FILTER_KINDS.filter_map { |keys| keys.find { |key| ![nil, false, []].include?(given[key]) } }
+      return if others.empty?
+
+      warn_rejected_value("filter_column has #{[first, *others].map { |key| "#{key}:" }.join(" and ")}, a column has criteria of one kind, and only #{first}: is written")
+    end
+    private_class_method :warn_filter_kinds
 
     # Returns the criteria of a filter column of one type, or the attributes of a {Elements::FilterColumn}
     # as a Hash without a type.
@@ -1665,8 +1685,10 @@ module Xlsxrb
     #: (String | Symbol range, ?strict_excel_mode: bool) -> String
     def self.normalize_merge_range(range, strict_excel_mode: true)
       str = canonical_range(range) || range.to_s
-      raise ArgumentError, "Invalid merge range format: '#{range}'. Expected format like 'A1:B2'." if strict_excel_mode && !parse_merge_bounds(str)
+      bounds = parse_merge_bounds(str)
+      raise ArgumentError, "Invalid merge range format: '#{range}'. Expected format like 'A1:B2'." if strict_excel_mode && !bounds
 
+      warn_rejected_value("merge(#{range.inspect}) merges a cell with no other") if bounds && bounds.first(2) == bounds.last(2)
       str
     end
 
@@ -2098,7 +2120,9 @@ module Xlsxrb
         validate_enum_fields!(column, { totals_row_function: :totals_row_function })
         check_criterion_values(column, TABLE_COLUMN_VALUES, "table column")
         column.slice(:name).each { |key, name| column[key] = own_text(name.to_s) }
-        formula = [column[:calculated_column_formula], column.delete(:formula)].compact.first
+        formulas = [column[:calculated_column_formula], column.delete(:formula)].compact
+        formula = formulas.first
+        warn_rejected_value("A table column has calculated_column_formula: #{formula.inspect} and formula: #{formulas.last.inspect}, and the second is not written") if formulas.uniq.size > 1
         column[:calculated_column_formula] = formula_string(formula) unless formula.nil?
         total = column[:totals_row_formula]
         total.nil? ? column : { totals_row_function: :custom, **column, totals_row_formula: formula_string(total) }
@@ -4946,6 +4970,7 @@ module Xlsxrb
     def self.chart_entry(type, options, sheet:, strict:)
       type = Elements::Enums.normalize_input!(:chart_type, type, name: :type)
       options = symbol_keys(options)
+      warn_second_chart_type(type, options) if type && options[:type]
       options = { **options, type: type } if type
       if block_given?
         chart_members(:chart, options, [], strict: true)
@@ -4968,6 +4993,17 @@ module Xlsxrb
       placed = place_drawing!(:chart, { **CHART_OFFSET_KEYS.to_h { |key| [key, 0.0] }, **held, **offsets, **stacked })
       Elements::Chart.holding({ **placed, **placed.slice(*offsets.keys).transform_values(&:to_f) })
     end
+
+    # Warns about a type of a chart that is given besides another one. The +to_h+ of a chart with vertical bars has
+    # the type +:bar+ and a direction.
+    #: (Symbol type, Hash[Symbol, untyped] options) -> void
+    def self.warn_second_chart_type(type, options)
+      other = options[:type].to_s.to_sym
+      return if other == type || (COLUMN_TYPES[other] == type && [nil, :column].include?(options[:bar_direction]))
+
+      warn_rejected_value("chart is given the type #{type.inspect} and type: #{options[:type].inspect}, and the second is not used")
+    end
+    private_class_method :warn_second_chart_type
 
     # Returns the values and the parts that the keywords of a part of a chart give, by the attribute that
     # holds each: a part as the value object of its kind, an enumeration value as its Symbol, and a
@@ -5899,6 +5935,15 @@ module Xlsxrb
     #: (String what, String form, untyped value) -> bot
     def self.reject_value(what, form, value)
       raise ArgumentError, "#{what}: takes #{form}, got #{value.inspect}"
+    end
+
+    # Warns about a value that a caller gives and that is not written as given or does nothing, which 0.5.0
+    # rejects (ADR 0053). It is said at the first caller outside this library.
+    #
+    # @api private
+    #: (String problem) -> void
+    def self.warn_rejected_value(problem)
+      Deprecation.warn("#{problem}. It will raise ArgumentError in version 0.5.0.", uplevel: nil)
     end
 
     # Returns the number that a setter of a builder is given.
@@ -7677,6 +7722,7 @@ module Xlsxrb
       raise ArgumentError, "row: #{row} of a freeze_pane freezes no row" if row.negative?
 
       column = column ? Elements::Cell._column_index(column) : 0
+      warn_rejected_value("freeze_pane without a row: or a column: above 0 freezes nothing") if row.zero? && column.zero?
       default_pane = if column.positive? && row.positive?
                        :bottom_right
                      elsif column.positive?
@@ -8558,6 +8604,9 @@ module Xlsxrb
       end
       check_pivot_table_values(pivot_table)
       check_characters(pivot_table)
+      used = [*row_fields, *column_fields, *[*pivot_table[:page_fields], *data_fields].map { |field| field[:field] }]
+      count = [field_names, cache[:fields]].find { |fields| fields && !fields.empty? }&.size || pivot_field_count(source_ref, nil, used)
+      Elements::PivotParts.warn_field_options(count, items, pivot_table[:field_attrs])
       pivot_table
     end
   end

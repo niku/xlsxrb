@@ -38,6 +38,7 @@ module Xlsxrb
       #: (?Hash[untyped, untyped]? initial_hash) -> void
       def initialize(initial_hash = nil)
         @data = initial_hash.is_a?(Hash) ? Elements.frozen_value(held_entries(initial_hash)) : EMPTY_HASH
+        warn_number_formats(@data[:number_formats])
         (@data.keys - ENTRIES).each { |name| DslHelpers.reject_unwritten_keyword(name, nil, "Elements::Styles") }
         # Frozen styles cannot build a collection when it is first read, so each is built here.
         @fonts = build { build_fonts }
@@ -523,6 +524,17 @@ module Xlsxrb
           entries = { indexed_colors: palette.indexed, recent_colors: palette.recent }.merge(entries.except(:colors))
         end
         entries
+      end
+
+      # Warns about an entry in a list of number formats that has another form than the list, which is not written.
+      #: (untyped formats) -> void
+      def warn_number_formats(formats)
+        return unless formats.is_a?(Array)
+
+        unread = formats.find { |format| !format.is_a?(Hash) || %i[number_format_id format_code].any? { |key| (format[key] || format[key.name]).nil? } }
+        return unless unread
+
+        DslHelpers.warn_rejected_value("Elements::Styles number_formats: takes a Hash of format codes by their id, such as { 164 => \"0.000\" }, and #{unread.inspect} is not written")
       end
 
       #: () -> Array[String?]

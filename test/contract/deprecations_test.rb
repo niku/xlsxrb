@@ -1,0 +1,109 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+# What 0.4.x warns about, because 0.5.0 changes it. Each warning names the line of the caller.
+class DeprecationsTest < Test::Unit::TestCase
+  E = Xlsxrb::Elements
+  REJECTED = "It will raise ArgumentError in version 0.5.0."
+
+  # Yields a sheet of a built workbook and one of a stream.
+  def each_mode(&)
+    Xlsxrb.build { |workbook| workbook.sheet("Data", &) }
+    Xlsxrb.write(StringIO.new) { |workbook| workbook.sheet("Data", &) }
+  end
+
+  def assert_quiet(&)
+    assert_equal("", capture_warnings(&))
+  end
+
+  test "criteria of a second kind for one column of a filter" do
+    message = "filter_column has filters: and custom_filters:, a column has criteria of one kind, and only filters: is written. #{REJECTED}"
+    both = { filters: ["a"], custom_filters: [{ operator: :equal, value: "b" }] }
+    each_mode do |sheet|
+      sheet.auto_filter = "A1:C3"
+      assert_deprecated(message) { sheet.filter_column(0, both) }
+      assert_deprecated(message) { sheet.filter_column(1, E::FilterColumn.new(column_id: 1, **both)) }
+      assert_quiet do
+        sheet.filter_column(2, { filters: ["a"], blank: true, custom_filters: [], top10: nil })
+        sheet.filter_column(2, { type: :custom, filters: [{ operator: :equal, value: "b" }] })
+      end
+    end
+  end
+
+  test "a type of a chart besides another one" do
+    each_mode do |sheet|
+      assert_deprecated("chart is given the type :pie and type: :line, and the second is not used. #{REJECTED}") { sheet.chart(:pie, type: :line) }
+      column = Xlsxrb.build { |workbook| workbook.sheet("S") { |other| other.chart(:column, series: [{ values: "A1:A2" }]) } }[0].charts.first
+      assert_quiet do
+        sheet.chart(:pie, type: "pie")
+        sheet.chart(:column, **column.to_h)
+        sheet.chart(nil, type: :line)
+      end
+    end
+  end
+
+  test "a formula of a table column under two keys" do
+    each_mode do |sheet|
+      column = { name: "A", calculated_column_formula: "1+1" }
+      message = "A table column has calculated_column_formula: \"1+1\" and formula: \"2+2\", and the second is not written. #{REJECTED}"
+      assert_deprecated(message) { sheet.table("A1:A3", columns: [{ **column, formula: "2+2" }], header_row_count: 0) }
+      assert_quiet { sheet.table("C1:C3", columns: [{ **column, formula: "1+1" }], header_row_count: 0) }
+    end
+  end
+
+  test "a merge of one cell" do
+    each_mode do |sheet|
+      assert_deprecated("merge(\"A1\") merges a cell with no other. #{REJECTED}") { sheet.merge("A1") }
+      assert_deprecated("merge(\"$B$2:B2\") merges a cell with no other. #{REJECTED}") { sheet.merge("$B$2:B2") }
+      assert_quiet { ["A3:B3", "A4:A5"].each { |range| sheet.merge(range) } }
+    end
+  end
+
+  test "a frozen pane that freezes nothing" do
+    message = "freeze_pane without a row: or a column: above 0 freezes nothing. #{REJECTED}"
+    each_mode do |sheet|
+      assert_deprecated(message) { sheet.freeze_pane(row: 0) }
+      assert_deprecated(message) { sheet.freeze_pane = { row: 0, column: 0 } }
+      assert_quiet { [{ row: 1 }, { column: 1 }, { row: 2, column: "B" }, nil].each { |pane| sheet.freeze_pane = pane } }
+    end
+  end
+
+  test "number formats of the styles in a form that is not read" do
+    message = "Elements::Styles number_formats: takes a Hash of format codes by their id, such as { 164 => \"0.000\" }, and %s is not written. #{REJECTED}"
+    assert_deprecated(format(message, { id: 164, code: "0.0" }.inspect)) { E::Styles.new({ number_formats: [{ id: 164, code: "0.0" }] }) }
+    assert_deprecated(format(message, '"0.0"')) { E::Styles.new({ number_formats: ["0.0"] }) }
+    assert_quiet do
+      E::Styles.new({ number_formats: [{ number_format_id: 164, format_code: "0.0" }, { "number_format_id" => 165, "format_code" => "0" }] })
+      E::Styles.new({ number_formats: { 164 => "0.0" } })
+    end
+  end
+
+  test "attributes and items of a pivot table for a field that it does not have" do
+    given = { row_fields: [0], data_fields: [1] }
+    each_mode do |sheet|
+      sheet.row(%w[Region Amount])
+      sheet.row(["North", 1])
+      attributes = "pivot_table field_attrs: takes the index of a field, from 0 to 1, and what it has for %s is not written. #{REJECTED}"
+      assert_deprecated(format(attributes, '"Region", :Amount, 2')) { sheet.pivot_table("Data!A1:B2", **given, destination: "D1", field_attrs: { 0 => {}, "Region" => {}, Amount: {}, 2 => {} }) }
+      assert_deprecated(format(attributes, "2")) { sheet.pivot_table("Data!A1:B2", **given, destination: "D11", field_attrs: [nil, {}, {}]) }
+      items = "pivot_table items: takes the index of a field, from 0 to 1, and what it has for 9 is not written. #{REJECTED}"
+      assert_deprecated(items) { sheet.pivot_table("Data!A1:B2", **given, destination: "D21", items: { 0 => ["North"], 9 => ["x"] }) }
+      assert_quiet { sheet.pivot_table("Data!A1:B2", **given, destination: "D31", items: { 0 => ["North"], 9 => nil }, field_attrs: { 0 => { sort_type: :ascending } }) }
+      assert_deprecated(items) { E::PivotTable.new(source_ref: "Data!A1:B2", **given, items: { 9 => ["x"] }) }
+      assert_deprecated(items) { E::PivotTable.new(source_ref: "Data!A1:B2", **given).with(items: { 9 => ["x"] }) }
+    end
+  end
+
+  test "a value of field_attrs that fields does not take" do
+    given = { row_fields: [0], data_fields: [1] }
+    each_mode do |sheet|
+      sheet.row(%w[Region Amount])
+      sheet.row(["North", 1])
+      warnings = capture_warnings { sheet.pivot_table("Data!A1:B2", **given, destination: "D1", field_attrs: { 0 => { sort_type: :asc } }) }
+      assert_match(/sort_type.*:asc.*\. It will raise ArgumentError in version 0\.5\.0\.\n\z/, warnings)
+      assert_equal(1, warnings.scan("DEPRECATION").size)
+      assert_quiet { sheet.pivot_table("Data!A1:B2", **given, destination: "D9", field_attrs: { 0 => { sort_type: :descending, cache_caption: "C", default_subtotal: false } }) }
+    end
+  end
+end
