@@ -292,6 +292,7 @@ module Xlsxrb
 
       check_open!
       validated = DslHelpers.validate_strict_keywords(Elements::WorkbookProperties, opts)
+      ExcelInput.check_length("The code_name of a workbook", :code_name, validated[:code_name]) if @strict_excel_mode
       Elements::Enums.normalize_input!(:update_links, validated[:update_links], name: :update_links) if validated.key?(:update_links)
       check_date1904_before_sheets!(validated.fetch(:date1904, @workbook_properties[:date1904]))
       @settings.called(:workbook_properties)
@@ -310,6 +311,7 @@ module Xlsxrb
       check_open!
       h = DslHelpers.given_options("workbook_properties=", props)
       validated = DslHelpers.validate_strict_keywords(Elements::WorkbookProperties, h)
+      ExcelInput.check_length("The code_name of a workbook", :code_name, validated[:code_name]) if @strict_excel_mode
       Elements::Enums.normalize_input!(:update_links, validated[:update_links], name: :update_links) if validated.key?(:update_links)
       check_date1904_before_sheets!(validated[:date1904])
       @workbook_properties = validated
@@ -3230,6 +3232,7 @@ module Xlsxrb
       return Elements::SheetProperties.new(**@current_sheet_properties) if opts.empty?
 
       validated = DslHelpers.normalize_sheet_properties_options(opts)
+      ExcelInput.check_length("The code_name of a sheet", :code_name, validated[:code_name]) if @strict_excel_mode
       @current_settings.called(:sheet_properties)
       @current_sheet_properties.merge!(validated)
       nil
@@ -3240,6 +3243,7 @@ module Xlsxrb
       check_sheet_setting_before_rows!("sheet_properties=")
       h = DslHelpers.given_options("sheet_properties=", opts)
       validated = DslHelpers.normalize_sheet_properties_options(h)
+      ExcelInput.check_length("The code_name of a sheet", :code_name, validated[:code_name]) if @strict_excel_mode
       @current_sheet_properties = validated
       @current_settings.assigned(:sheet_properties, opts)
       nil

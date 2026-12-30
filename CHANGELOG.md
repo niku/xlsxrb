@@ -154,6 +154,7 @@
 ### Fixed
 - `created:` of `threaded_comment` keeps the fraction of the second of a `Time` or `DateTime` to the millisecond, as it did for a String, so a comment that was read is made again with the time it has. The fraction was left out.
 - `outline: true` of a pivot table and the `name:` that a field of it is given are written. They were left out without a warning.
+- `sheet_properties(code_name:)` and `workbook_properties(code_name:)` raise `ArgumentError` for a name of more than 31 characters, as `code_name=` does, in `Xlsxrb.build` and in a stream. Excel does not open a file with such a name. `strict_excel_mode: false` leaves the check out.
 - The time to write a formula grows with its length only. It grew with the square of it for a newer function in a formula with thousands of parentheses in one another, or of brackets that are not closed. A formula with more than 128 in one another, where Excel takes 64, is written as it is given.
 - A stream writes the names of the print areas and the print titles after the other defined names, by sheet, as a built workbook has them. They were in the order of the calls, so the two workbooks were not equal.
 - A chart of a loaded workbook has the date or the time of a cell that was changed with `with` as a number in its cached values. It had the text of the date as a category, and no point as a value, in programs that show the cached values.

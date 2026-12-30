@@ -293,6 +293,7 @@ module Xlsxrb
 
       check_open!
       validated = DslHelpers.validate_strict_keywords(Elements::WorkbookProperties, opts)
+      ExcelInput.check_length("The code_name of a workbook", :code_name, validated[:code_name]) if @strict_excel_mode
       Elements::Enums.normalize_input!(:update_links, validated[:update_links], name: :update_links) if validated.key?(:update_links)
       @settings.called(:workbook_properties)
       @workbook_properties.merge!(validated)
@@ -309,6 +310,7 @@ module Xlsxrb
       check_open!
       h = DslHelpers.given_options("workbook_properties=", props)
       validated = DslHelpers.validate_strict_keywords(Elements::WorkbookProperties, h)
+      ExcelInput.check_length("The code_name of a workbook", :code_name, validated[:code_name]) if @strict_excel_mode
       Elements::Enums.normalize_input!(:update_links, validated[:update_links], name: :update_links) if validated.key?(:update_links)
       @workbook_properties = validated
       @settings.assigned(:workbook_properties, props)

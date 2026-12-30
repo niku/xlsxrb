@@ -1643,6 +1643,7 @@ module Xlsxrb
 
       check_open!
       validated = DslHelpers.normalize_sheet_properties_options(opts)
+      ExcelInput.check_length("The code_name of a sheet", :code_name, validated[:code_name]) if @strict_excel_mode
       @settings.called(:sheet_properties)
       @sheet_properties.merge!(validated)
       nil
@@ -1658,6 +1659,7 @@ module Xlsxrb
       check_open!
       h = DslHelpers.given_options("sheet_properties=", opts)
       validated = DslHelpers.normalize_sheet_properties_options(h)
+      ExcelInput.check_length("The code_name of a sheet", :code_name, validated[:code_name]) if @strict_excel_mode
       @sheet_properties = validated
       @settings.assigned(:sheet_properties, opts)
       nil

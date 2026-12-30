@@ -290,6 +290,35 @@ class ExcelInputTest < Test::Unit::TestCase
     end
   end
 
+  test "a build and a stream raise for a code name that is too long in the properties of a sheet and of a workbook" do
+    long = "a" * 32
+    properties = Xlsxrb::Elements::SheetProperties.new(code_name: long)
+    %i[build write].each do |way|
+      sheet_messages = []
+      workbook_messages = []
+      kept = []
+      Xlsxrb.public_send(way) do |w|
+        w.workbook_properties(code_name: "b" * 31)
+        workbook_messages << rejection { w.workbook_properties(code_name: long) } << rejection { w.workbook_properties = { code_name: long } }
+        kept << w.code_name
+        w.sheet("S") do |s|
+          s.sheet_properties(code_name: "a" * 31)
+          sheet_messages << rejection { s.sheet_properties(code_name: long) } << rejection { s.sheet_properties = { code_name: long } } << rejection { s.sheet_properties = properties }
+          kept << s.code_name
+        end
+      end
+      assert_equal(["The code_name of a sheet has 32 characters, more than 31#{ENDING}"] * 3, sheet_messages)
+      assert_equal(["The code_name of a workbook has 32 characters, more than 31#{ENDING}"] * 2, workbook_messages)
+      assert_equal(["b" * 31, "a" * 31], kept)
+    end
+    file = StringIO.new
+    Xlsxrb.write(file, strict_excel_mode: false) do |w|
+      w.workbook_properties(code_name: long)
+      w.sheet("S") { |s| s.sheet_properties(code_name: long) }
+    end
+    assert_equal([long, long], Xlsxrb.load(file.tap(&:rewind)).then { |workbook| [workbook.code_name, workbook.sheet(0).code_name] })
+  end
+
   test "a build and a stream raise for the code name of a workbook that is too long" do
     %i[build write].each do |way|
       names = []
