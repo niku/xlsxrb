@@ -912,12 +912,14 @@ module Xlsxrb
 
     # The style of a table as the writer writes it and a loaded table reports it: the default style
     # name when none is given, and row stripes unless they are turned off. false is a table without a style.
+    # A table with an id has only what it is given, so a style without a name stays without one.
     #: (Elements::Table table) -> Elements::TableStyleInfo?
     def written_table_style_info(table)
       return nil if table.deconstruct_keys(%i[style_info])[:style_info] == false
 
       given = table.style_info ? table.style_info.to_h.compact : {} #: Hash[Symbol, untyped]
-      Elements::TableStyleInfo.new(name: Ooxml::WorkbookWriter::DEFAULT_TABLE_STYLE_NAME, show_row_stripes: true, **given)
+      name = Ooxml::WorkbookWriter::DEFAULT_TABLE_STYLE_NAME unless table.id && table.style_info
+      Elements::TableStyleInfo.new(name: name, show_row_stripes: true, **given)
     end
 
     # The extension the image is written with.

@@ -1527,7 +1527,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal("keyword :published for table is not written to the file", rejection { helpers.normalize_table_options("A1:B2", columns: [], "published" => true) })
     named = { name: "TableStyleMedium2" }
     assert_equal({ ref: "A1:B2", columns: [], id: 3, auto_filter: true, style_info: named }, helpers.normalize_table_options("A1:B2", columns: [], "id" => 3))
-    assert_equal({ ref: "A1:B2", columns: [], id: 3, header_row_count: 0, auto_filter: false, style_info: { **named, show_last_column: true } },
+    assert_equal({ ref: "A1:B2", columns: [], id: 3, header_row_count: 0, auto_filter: false, style_info: { show_last_column: true } },
                  helpers.normalize_table_options("A1:B2", columns: [], id: 3, header_row_count: 0, style_info: { show_last_column: true }))
     assert_equal({ ref: "A1:B2", columns: [], id: 3, auto_filter: false, style_info: false }, helpers.normalize_table_options("A1:B2", columns: [], id: 3, auto_filter: false, style_info: false))
     assert_equal({ ref: "A1:B2", columns: ["a"] }, helpers.normalize_table_options("A1:B2", columns: :a))
@@ -7721,8 +7721,8 @@ class DslHelpersHeldValuesTest < Test::Unit::TestCase
       {} => plain, { ref: "$a$1:B3" } => plain, { style_info: nil } => plain, { totals_row_shown: true } => { **plain, totals_row_shown: true, totals_row_count: 1 }, { totals_row_shown: true, totals_row_count: 2 } => { **plain, totals_row_shown: true, totals_row_count: 2 },
       { totals_row_shown: false } => { **plain, totals_row_shown: false }, { id: 3 } => { **plain, id: 3, auto_filter: true, style_info: medium }, { id: 3, header_row_count: 0 } => { **plain, id: 3, header_row_count: 0, auto_filter: false, style_info: medium },
       { id: 3, auto_filter: false, style_info: false } => { **plain, id: 3, auto_filter: false, style_info: false }, { style_info: false } => { **plain, style_info: false }, { style_info: :X } => { **plain, style_info: { name: "X" } }, { style_info: "X", id: 1 } => { **plain, id: 1, auto_filter: true, style_info: { name: "X" } },
-      { style_info: { show_row_stripes: true }, id: 1 } => { **plain, id: 1, auto_filter: true, style_info: { **medium, show_row_stripes: true } }, { style_info: { name: nil }, id: 1 } => { **plain, id: 1, auto_filter: true, style_info: medium },
-      { style_info: held } => { **plain, style_info: held }, { style_info: held, id: 1 } => { **plain, id: 1, auto_filter: true, style_info: { name: "Z" } }, { name: :n, display_name: "d" } => { **plain, name: "n", display_name: "d" },
+      { style_info: { show_row_stripes: true }, id: 1 } => { **plain, id: 1, auto_filter: true, style_info: { show_row_stripes: true } }, { style_info: { name: nil }, id: 1 } => { **plain, id: 1, auto_filter: true, style_info: { name: nil } },
+      { style_info: held } => { **plain, style_info: held }, { style_info: held, id: 1 } => { **plain, id: 1, auto_filter: true, style_info: held }, { name: :n, display_name: "d" } => { **plain, name: "n", display_name: "d" },
       { name: "é".encode("ISO-8859-1"), display_name: "é".encode("UTF-16LE") } => { **plain, name: "é", display_name: "é" },
       { auto_filter: true } => { **plain, auto_filter: true }, { sort_state: { ref: "A2:A3" } } => { **plain, sort_state: { ref: "A2:A3", conditions: [] } },
       { auto_filter: "A1:B3" } => 'table auto_filter: takes true, false, an Elements::AutoFilter, or a Hash of ref:, got "A1:B3"', { ref: "A1:B4" } => "table is given the range A1:B3 and the range A1:B4; give one of them", { style_info: 1 } => form, { style_info: { x: 1 } } => "keyword :x for table style_info is not written to the file", { name: 1 } => "table name: takes a String or a Symbol, got 1", { x: 1 } => "unknown keyword: :x for table",

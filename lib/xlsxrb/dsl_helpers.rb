@@ -1937,7 +1937,8 @@ module Xlsxrb
       else
         reject_value("table style_info", "the name of a table style, or a Hash of name: and the flags of the style", style)
       end
-      opts[:style_info] = { name: Ooxml::WorkbookWriter::DEFAULT_TABLE_STYLE_NAME, **opts[:style_info].to_h.compact } if opts[:id] && opts[:style_info] != false
+      # A style without a name is one that shows nothing, as Excel's "None", for a table with an id.
+      opts[:style_info] = { name: Ooxml::WorkbookWriter::DEFAULT_TABLE_STYLE_NAME } if opts[:id] && !opts.key?(:style_info)
 
       columns = case columns when Array then columns else [columns] end
       {

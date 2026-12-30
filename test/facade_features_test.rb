@@ -4772,6 +4772,14 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     sheet = loaded.sheet("S")
     unnamed = loaded.with(sheets: [sheet.with(tables: [sheet.tables[0].with(style_info: { show_row_stripes: false })])])
     assert_equal('<tableStyleInfo showRowStripes="0"/>', style.call(Xlsxrb.write(unnamed)))
+    # It has none either when the table is made again.
+    table = Xlsxrb.load(StringIO.new(Xlsxrb.write(unnamed))).sheet("S").tables[0]
+    again = ->(w) { w.sheet("S") { |s| s.row(["a"]) || s.row([1]) || s.table(**table.to_h) } }
+    assert_equal(table, Xlsxrb.build(&again).sheet("S").tables[0])
+    assert_equal(['<tableStyleInfo showRowStripes="0"/>'] * 2, [Xlsxrb.write(Xlsxrb.build(&again)), Xlsxrb.write(&again)].map(&style))
+    # A table without an id is a new one, and gets the default name.
+    fresh = ->(w) { w.sheet("S") { |s| s.row(["a"]) || s.row([1]) || s.table(**table.to_h.except(:id)) } }
+    assert_equal(['<tableStyleInfo name="TableStyleMedium2" showRowStripes="0"/>'] * 2, [Xlsxrb.write(Xlsxrb.build(&fresh)), Xlsxrb.write(&fresh)].map(&style))
   end
 
   test "a file whose table has attributes that a table does not hold is read" do
