@@ -7114,6 +7114,7 @@ class DslHelpersConditionalFormatTest < Test::Unit::TestCase
       type = given[:type] || given.keys[0]
       assert_equal({ type: type, **held }, rule(**given), given.inspect)
     end
+    { color_scale: :ColorScale, data_bar: :DataBar, icon_set: :IconSet }.each { |key, name| assert_equal({ type: key, key => {} }, rule(key => Xlsxrb::Elements.const_get(name).new)) }
     assert_equal("keyword :icon_set for a conditional_format of type :color_scale is not written to the file", rule(type: :color_scale, icon_set: { icon_style: :three_arrows }))
   end
 

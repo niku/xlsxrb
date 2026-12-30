@@ -34,6 +34,9 @@ Upgrading from 0.4.x: see [docs/UPGRADING-0.5.md](docs/UPGRADING-0.5.md). This r
 - `NumberFormatter.format`. Use `Xlsxrb.format_value`, which takes the same.
 - `StreamWriter#close` and `new` of `TableBuilder`, `DataValidationBuilder`, and `ConditionalFormatBuilder` are no longer part of the public API. `Xlsxrb.write` closes the workbook at the end of its block, and the blocks of `table`, `data_validation`, and `conditional_format` are given a builder.
 
+### Fixed
+- `conditional_format` takes `Elements::ColorScale.new`, `Elements::DataBar.new`, and `Elements::IconSet.new` without an attribute as it takes `{}`, for the defaults. It raised `NoMethodError`.
+
 ## [0.4.10] - 2026-12-31
 
 ### Changed

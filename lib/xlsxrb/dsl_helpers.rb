@@ -6583,6 +6583,8 @@ module Xlsxrb
       opts[:formulas] = Array(formulas).map { |text| formula_string(text) } unless formulas.nil?
 
       misplaced_rule_keys(type, opts).each { |key| reject_unwritten_keyword(key, nil, "a conditional_format of type #{type.inspect}") }
+      # A part without any attribute asks for the defaults, as {} does.
+      %i[color_scale data_bar icon_set].each { |key| opts[key] = Elements::EMPTY_HASH if opts[key].is_a?(Elements::MetadataRecord) && opts[key].empty? }
       visual = {
         color_scale: normalize_color_scale(opts[:color_scale]),
         data_bar: normalize_data_bar(opts[:data_bar]),
