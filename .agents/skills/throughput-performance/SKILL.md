@@ -13,7 +13,7 @@ The Throughput & Complexity Agent is responsible for guarding Processing Speed, 
 ## Responsibilities
 - Validate deterministic allocation thresholds on 10,000+ row workloads to catch object allocation regressions independently of CI CPU load.
 - Validate scaling ratios between 2,000 and 20,000 row workloads, ensuring runtime and allocation growth remain linear ($\le 15\times$ for $10\times$ input growth).
-- Benchmark core hot paths (`XmlBuilder.escape`, `Cell.calculate_column_index`, `WorksheetParser.fast_scan_row_values`, `NumberFormatter.format`) using `benchmark-ips` to evaluate parser and serializer modifications.
+- Benchmark core hot paths (`XmlBuilder.escape`, `Cell.calculate_column_index`, `WorksheetParser.fast_scan_row_values`, `NumberFormatter.formatted`) using `benchmark-ips` to evaluate parser and serializer modifications.
 
 ## Native Commands
 

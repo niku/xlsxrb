@@ -37,3 +37,14 @@ A value that would not be written, or would do nothing, is rejected ([ADR 0053](
 | `filter_column(0, type: :filters, values: ["East"])` | `filter_column(0, filters: ["East"])`, or `filter_column(0, ["East"])` | 0.4.1 |
 | `filter_column(0, type: :custom, filters: [...], and: true)` | `filter_column(0, custom_filters: [...], custom_filters_and: true)`. `type: :custom, operator:, value:` for one condition stays | 0.4.1 |
 | `filter_column(0, type: :dynamic, dynamic_type: :today)` | `filter_column(0, dynamic_filter: { type: :today })` | 0.4.1 |
+| `dxf:` of `conditional_format`, and `dxf` and `dxf=` in its block | `differential_format` ([ADR 0060](adr/0060-names-spell-out-shortened-words-and-say-what-a-part-holds.md)). The keyword raises, and the methods are removed | 0.4.1 |
+| `Elements::FilterColumn#blank?` | `#blanks?`. Removed, as Active Support gives each object a `blank?` with another meaning | 0.4.1 |
+| `Elements::Cell#deconstruct`, as in `cell => [row, column, value, *]` | `cell => { row_index:, column_index:, value: }`. Removed | 0.4.1 |
+
+These methods are not public:
+
+| 0.4.x | 0.5.0 | Warns since |
+| :--- | :--- | :--- |
+| `NumberFormatter.format` | `Xlsxrb.format_value`, which takes the same. Raises `NoMethodError` | 0.4.1 |
+| `StreamWriter#close` | Nothing: `Xlsxrb.write` closes the workbook at the end of its block | 0.4.1 |
+| `new` of `TableBuilder`, `DataValidationBuilder`, and `ConditionalFormatBuilder` | The object that the block of `table`, `data_validation`, or `conditional_format` is given | 0.4.1 |

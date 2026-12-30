@@ -2584,7 +2584,7 @@ class PbtTest < Test::Unit::TestCase
     end
   end
 
-  test "NumberFormatter.format multi-section, scientific, percentage, and date serial invariants" do
+  test "NumberFormatter.formatted multi-section, scientific, percentage, and date serial invariants" do
     num_arb = Pbt.one_of(
       Pbt.integer(min: -1_000_000, max: 1_000_000),
       Pbt.float(allow_nan: true, allow_infinity: true),
@@ -2680,7 +2680,7 @@ class PbtTest < Test::Unit::TestCase
         assert_equal(nf.datetime_format?(code), nf.datetime_format?(nil, id))
         assert_equal(nf.time_format?(code), nf.time_format?(nil, id))
 
-        formatted = nf.format(t_val, pct_fmt)
+        formatted = nf.formatted(t_val, pct_fmt)
         assert_equal(Encoding::UTF_8, formatted.encoding)
         assert_true(formatted.valid_encoding?)
         assert_operator(formatted.bytesize, :<, 200)

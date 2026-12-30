@@ -3411,7 +3411,7 @@ module Xlsxrb
     # The words that others have for the format of a rule.
     CONDITIONAL_FORMAT_HINTS: untyped
 
-    # The keywords of a conditional format that 0.4.0 removed: shortened names (ADR 0039, ADR 0041), and
+    # The keywords of a conditional format that 0.4.0 and 0.5.0 removed: shortened names (ADR 0039, ADR 0041), and
     # those whose value another keyword takes.
     #
     # @api private
@@ -3476,14 +3476,6 @@ module Xlsxrb
     # @api private
     # : (Array[Integer?] given) -> Array[Integer]
     def self.rule_priorities: (Array[Integer?] given) -> Array[Integer]
-
-    # Returns the options of a conditional format with what +dxf:+ gives under the name +differential_format:+, and warns
-    # about the old name.
-    #
-    # @raise [ArgumentError] If both are given.
-    # @api private
-    # : (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
-    def self.named_rule_format: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
 
     # Returns the options of a rule with the font and the fill of its keywords put into differential_format:, which a
     # rule has one of. A number of a format of the workbook takes none of them.

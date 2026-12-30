@@ -2554,12 +2554,9 @@ module Xlsxrb
     # @param name [String, nil] Table name identifier.
     # @param display_name [String, nil] Table display name.
     # @param opts [Hash] Additional table properties.
-    # @deprecated The block of +table+ is given one. It will not be public in 0.5.0.
-    # @api public
-    # @rbs %a{rbs:test:skip}
+    # @api private
     #: (?(String | Symbol)? ref, ?columns: Array[untyped]?, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, **untyped opts) -> void
     def initialize(ref = nil, columns: nil, name: nil, display_name: nil, **opts)
-      Deprecation.warn("TableBuilder.new will not be public in version 0.5.0. The block of table is given one.", uplevel: nil) unless Deprecation.called_from_library?(through: "new")
       @options = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::TABLE_KEYS, context: "TableBuilder", aliases: DslHelpers::REMOVED_TABLE_KEYWORDS)
       @options[:ref] = ref if ref
       if columns
@@ -2837,12 +2834,9 @@ module Xlsxrb
     #
     # @param sqref [String, Symbol, nil] Target cell or range reference.
     # @param opts [Hash] Additional validation properties.
-    # @deprecated The block of +data_validation+ is given one. It will not be public in 0.5.0.
-    # @api public
-    # @rbs %a{rbs:test:skip}
+    # @api private
     #: (?(String | Symbol)? sqref, **untyped opts) -> void
     def initialize(sqref = nil, **opts)
-      Deprecation.warn("DataValidationBuilder.new will not be public in version 0.5.0. The block of data_validation is given one.", uplevel: nil) unless Deprecation.called_from_library?(through: "new")
       validated = DslHelpers.validate_allowed_keywords(opts, allowed: ALLOWED_KEYS, context: "DataValidationBuilder#initialize")
       DslHelpers.validate_enum_fields!(validated, DslHelpers.const_get(:DATA_VALIDATION_ENUMS, false))
       @options = validated
@@ -3233,17 +3227,13 @@ module Xlsxrb
     #
     # @param sqref [String, Symbol, nil] Target cell or range reference.
     # @param opts [Hash] Additional conditional formatting properties.
-    # @deprecated The block of +conditional_format+ is given one. It will not be public in 0.5.0.
-    # @api public
-    # @rbs %a{rbs:test:skip}
+    # @api private
     #: (?(String | Symbol)? sqref, **untyped opts) -> void
     def initialize(sqref = nil, **opts)
-      Deprecation.warn("ConditionalFormatBuilder.new will not be public in version 0.5.0. The block of conditional_format is given one.", uplevel: nil) unless Deprecation.called_from_library?(through: "new")
       validated = opts.empty? ? {} : DslHelpers.validate_allowed_keywords(opts, allowed: DslHelpers::CONDITIONAL_FORMAT_KEYS, context: "ConditionalFormatBuilder", aliases: DslHelpers::REMOVED_RULE_KEYWORDS)
       unless validated.empty?
         DslHelpers.validate_enum_fields!(validated, { type: :cf_type, operator: :cf_operator, time_period: :cf_time_period })
         DslHelpers.validate_font_fill_enums!(validated)
-        validated = DslHelpers.named_rule_format(validated)
       end
       @options = validated
       @options[:sqref] = sqref if sqref
@@ -3848,29 +3838,6 @@ module Xlsxrb
     #: (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
     def differential_format=(val)
       @options[:differential_format] = val
-    end
-
-    # Returns the differential formatting options Hash.
-    #
-    # @deprecated Use {#differential_format}. It will be removed in 0.5.0.
-    # @return [Hash{Symbol => Object}, nil]
-    # @api public
-    #: () -> Hash[Symbol, untyped]?
-    def dxf
-      Deprecation.warn("ConditionalFormatBuilder#dxf will be removed in version 0.5.0. Use differential_format.")
-      differential_format
-    end
-
-    # Sets the differential formatting options Hash.
-    #
-    # @deprecated Use {#differential_format=}. It will be removed in 0.5.0.
-    # @param val [Hash{Symbol => Object}, nil] Differential format options.
-    # @return [Hash{Symbol => Object}, nil]
-    # @api public
-    #: (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
-    def dxf=(val)
-      Deprecation.warn("ConditionalFormatBuilder#dxf= will be removed in version 0.5.0. Use differential_format=.")
-      self.differential_format = val
     end
 
     # Gets the differential format identifier (dxfId).

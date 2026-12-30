@@ -120,12 +120,6 @@ module Xlsxrb
       # : () -> Array[untyped]
       def compared_attributes: () -> Array[untyped]
 
-      # Support array pattern matching on cell attributes.
-      #
-      # @deprecated Use {#deconstruct_keys}, as in <tt>in { value: }</tt>. It will be removed in 0.5.0.
-      # @return [Array<Object>]
-      def deconstruct: () -> untyped
-
       # Deconstructs cell attributes for pattern matching.
       #
       # @param _keys [Array<Symbol>, nil]

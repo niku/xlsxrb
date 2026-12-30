@@ -7,7 +7,7 @@ require "open3"
 require "tmpdir"
 
 # Uses headless LibreOffice Calc via Python UNO as an independent display-string oracle
-# comparing `cell.getString()` against `Xlsxrb::NumberFormatter.format`.
+# comparing `cell.getString()` against `Xlsxrb.format_value`.
 class LibreofficeNumberFormatOracleTest < Test::Unit::TestCase
   UNO_DISPLAY_SCRIPT = <<~'PY'
     import argparse

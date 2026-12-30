@@ -648,10 +648,6 @@
       "kind": "class",
       "deprecated": false
     },
-    "Xlsxrb::NumberFormatter": {
-      "kind": "module",
-      "deprecated": false
-    },
     "Xlsxrb::ParseError": {
       "kind": "class",
       "deprecated": false
@@ -1559,20 +1555,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::ConditionalFormatBuilder#dxf": {
-      "kind": "method",
-      "signatures": [
-        "() -> Hash[Symbol, untyped]?"
-      ],
-      "deprecated": true
-    },
-    "Xlsxrb::ConditionalFormatBuilder#dxf=": {
-      "kind": "method",
-      "signatures": [
-        "(Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::ConditionalFormatBuilder#equal_average=": {
       "kind": "method",
       "signatures": [
@@ -1712,13 +1694,6 @@
         "((Elements::IconSet | Hash[Symbol, untyped])? val) -> (Elements::IconSet | Hash[Symbol, untyped])?"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::ConditionalFormatBuilder#initialize": {
-      "kind": "method",
-      "signatures": [
-        "(?(String | Symbol)? sqref, **untyped opts) -> void"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::ConditionalFormatBuilder#italic=": {
       "kind": "method",
@@ -2055,13 +2030,6 @@
         "(Symbol? val) -> Symbol?"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::DataValidationBuilder#initialize": {
-      "kind": "method",
-      "signatures": [
-        "(?(String | Symbol)? sqref, **untyped opts) -> void"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::DataValidationBuilder#list": {
       "kind": "method",
@@ -2552,13 +2520,6 @@
         "() -> bool"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::Cell#deconstruct": {
-      "kind": "method",
-      "signatures": [
-        "() -> untyped"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::Cell#deconstruct_keys": {
       "kind": "method",
@@ -7137,13 +7098,6 @@
         "(**untyped changes) -> self"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::Elements::FilterColumn#blank?": {
-      "kind": "method",
-      "signatures": [
-        "() -> bool"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::Elements::FilterColumn#blanks?": {
       "kind": "method",
@@ -12482,13 +12436,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::NumberFormatter.date_format?": {
-      "kind": "method",
-      "signatures": [
-        "(String? format_code, ?Integer? number_format_id) -> bool"
-      ],
-      "deprecated": false
-    },
     "Xlsxrb::NumberFormatter.date_only_format?": {
       "kind": "method",
       "signatures": [
@@ -12502,13 +12449,6 @@
         "(String? format_code, ?Integer? number_format_id) -> bool"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::NumberFormatter.format": {
-      "kind": "method",
-      "signatures": [
-        "(untyped value, ?(String | Integer)? format_code, ?date1904: bool) -> String"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::NumberFormatter.format_type": {
       "kind": "method",
@@ -13274,13 +13214,6 @@
         "(String | Symbol name, ?builtin_id: Integer?, ?outline_level: Integer?, ?hidden: bool?, ?custom_builtin: bool?, **untyped opts) ?{ (StyleBuilder) -> void } -> void"
       ],
       "deprecated": false
-    },
-    "Xlsxrb::StreamWriter#close": {
-      "kind": "method",
-      "signatures": [
-        "() -> untyped"
-      ],
-      "deprecated": true
     },
     "Xlsxrb::StreamWriter#code_name": {
       "kind": "method",
@@ -14804,13 +14737,6 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::TableBuilder#initialize": {
-      "kind": "method",
-      "signatures": [
-        "(?(String | Symbol)? ref, ?columns: Array[untyped]?, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, **untyped opts) -> void"
-      ],
-      "deprecated": true
-    },
     "Xlsxrb::TableBuilder#name": {
       "kind": "method",
       "signatures": [
@@ -15976,21 +15902,6 @@
     "Xlsxrb::MAX_COLUMN": 16384,
     "Xlsxrb::MAX_REFS_PER_VALIDATION": 32767,
     "Xlsxrb::MAX_ROW": 1048576,
-    "Xlsxrb::NumberFormatter::DATE_PATTERNS": [
-      "mm-dd-yy",
-      "d-mmm-yy",
-      "d-mmm",
-      "mmm-yy",
-      "h:mm AM/PM",
-      "h:mm:ss AM/PM",
-      "h:mm",
-      "h:mm:ss",
-      "m/d/yy h:mm",
-      "mm:ss",
-      "[h]:mm:ss",
-      "mmss.0"
-    ],
-    "Xlsxrb::NumberFormatter::MAX_FORMAT_CODE_LENGTH": 1024,
     "Xlsxrb::StyleBuilder::ATTRIBUTE_TYPES": "Hash",
     "Xlsxrb::StyleBuilder::FLAT_KEYS_BY_GROUP": {
       "alignment": [
@@ -17976,62 +17887,6 @@
       "size",
       "symbol"
     ],
-    "Xlsxrb::ConditionalFormatBuilder#initialize": [
-      "above_average",
-      "bold",
-      "bottom",
-      "color_scale",
-      "columns",
-      "data_bar",
-      "differential_format",
-      "differential_format_id",
-      "dxf",
-      "equal_average",
-      "except_rows",
-      "fill",
-      "fill_color",
-      "font",
-      "font_color",
-      "font_name",
-      "font_size",
-      "formulas",
-      "icon_set",
-      "italic",
-      "operator",
-      "percent",
-      "pivot",
-      "priority",
-      "rank",
-      "rows",
-      "sqref",
-      "standard_deviation",
-      "stop_if_true",
-      "text",
-      "time_period",
-      "type",
-      "underline"
-    ],
-    "Xlsxrb::DataValidationBuilder#initialize": [
-      "allow_blank",
-      "columns",
-      "error",
-      "error_style",
-      "error_title",
-      "except_rows",
-      "formula1",
-      "formula2",
-      "hide_drop_down",
-      "ime_mode",
-      "list",
-      "operator",
-      "prompt",
-      "prompt_title",
-      "rows",
-      "show_error_message",
-      "show_input_message",
-      "sqref",
-      "type"
-    ],
     "Xlsxrb::StreamWriter#app_properties": [
       "app_name",
       "app_version",
@@ -18296,7 +18151,6 @@
       "data_bar",
       "differential_format",
       "differential_format_id",
-      "dxf",
       "equal_average",
       "except_rows",
       "fill",
@@ -18764,35 +18618,6 @@
       "totals_row_label",
       "unique_name"
     ],
-    "Xlsxrb::TableBuilder#initialize": [
-      "auto_filter",
-      "columns",
-      "comment",
-      "connection_id",
-      "data_cell_style",
-      "data_differential_format_id",
-      "display_name",
-      "filter_columns",
-      "header_row_border_differential_format_id",
-      "header_row_cell_style",
-      "header_row_count",
-      "header_row_differential_format_id",
-      "id",
-      "insert_row",
-      "insert_row_shift",
-      "name",
-      "published",
-      "ref",
-      "sort_state",
-      "style_info",
-      "table_border_differential_format_id",
-      "table_type",
-      "totals_row_border_differential_format_id",
-      "totals_row_cell_style",
-      "totals_row_count",
-      "totals_row_differential_format_id",
-      "totals_row_shown"
-    ],
     "Xlsxrb::WorkbookBuilder#app_properties": [
       "app_name",
       "app_version",
@@ -19057,7 +18882,6 @@
       "data_bar",
       "differential_format",
       "differential_format_id",
-      "dxf",
       "equal_average",
       "except_rows",
       "fill",

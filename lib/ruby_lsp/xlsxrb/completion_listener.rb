@@ -1244,8 +1244,6 @@ module RubyLsp
         { label: "icon_set=", detail: "((Elements::IconSet | Hash)? val) -> untyped", documentation: "Sets the icon set: an Elements::IconSet, or a Hash of its attributes." },
         { label: "differential_format", detail: "() -> Hash?", documentation: "Returns the differential formatting options Hash." },
         { label: "differential_format=", detail: "(val) -> Hash?", documentation: "Sets the differential formatting options Hash." },
-        { label: "dxf", detail: "() -> Hash?", documentation: "Deprecated: use differential_format." },
-        { label: "dxf=", detail: "(val) -> Hash?", documentation: "Deprecated: use differential_format=." },
         { label: "differential_format_id", detail: "() -> Integer?", documentation: "Returns the differential format ID (dxfId)." },
         { label: "differential_format_id=", detail: "(Integer val) -> Integer", documentation: "Sets the differential format ID (dxfId)." }
       ].freeze

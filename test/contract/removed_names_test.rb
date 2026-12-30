@@ -85,7 +85,9 @@ class RemovedNamesTest < Test::Unit::TestCase
     E::Worksheet => %i[trim_empty_rows? pad_empty_rows? pad_empty_cells? selection sheet_calc_properties full_calc_on_load?],
     E::MetadataRecord => %i[to_hash],
     E::Hyperlink => %i[to_hash],
-    E::Cell => %i[style],
+    E::Cell => %i[style deconstruct],
+    E::FilterColumn => %i[blank?],
+    Xlsxrb::NumberFormatter.singleton_class => %i[format],
     E::Column => %i[style],
     E::Chart => %i[options],
     E::Shape => %i[options],
@@ -93,7 +95,7 @@ class RemovedNamesTest < Test::Unit::TestCase
     E::ConditionalFormat => %i[options dxf_id std_dev],
     E::SortCondition => %i[dxf_id],
     E::TableColumn => %i[data_dxf_id header_row_dxf_id totals_row_dxf_id],
-    Xlsxrb::ConditionalFormatBuilder => %i[dxf_id dxf_id= formula formula= std_dev std_dev= colors colors= color color= icon_style icon_style=],
+    Xlsxrb::ConditionalFormatBuilder => %i[dxf dxf= dxf_id dxf_id= formula formula= std_dev std_dev= colors colors= color color= icon_style icon_style=],
     E::Table => %i[style_name show_first_column? show_last_column? show_row_stripes? show_column_stripes?],
     Xlsxrb::TableBuilder => %i[
       style style= show_first_column? show_first_column= show_last_column? show_last_column=
@@ -149,6 +151,8 @@ class RemovedNamesTest < Test::Unit::TestCase
     [->(s) { s.conditional_format("A1", type: :expression, formulas: "A1", dxf_id: 0) }, "unknown keyword: :dxf_id for conditional_format; use :differential_format_id"],
     [->(s) { s.conditional_format("A1", type: :expression, formulas: "A1", format_id: 0) }, "unknown keyword: :format_id for conditional_format; use :differential_format_id"],
     [->(s) { s.conditional_format("A1", format_id: 0, &:rank) }, "unknown keyword: :format_id for ConditionalFormatBuilder; use :differential_format_id"],
+    [->(s) { s.conditional_format("A1", type: :expression, formulas: "A1", dxf: { border: { top: { style: :thin } } }) }, "unknown keyword: :dxf for conditional_format; use :differential_format"],
+    [->(s) { s.conditional_format("A1", dxf: nil, &:rank) }, "unknown keyword: :dxf for ConditionalFormatBuilder; use :differential_format"],
     [->(s) { s.conditional_format("A1", type: :expression, formula: "A1") }, "unknown keyword: :formula for conditional_format; use :formulas"],
     [->(s) { s.conditional_format("A1", formula: "A1", &:rank) }, "unknown keyword: :formula for ConditionalFormatBuilder; use :formulas"],
     [->(s) { s.conditional_format("A1", std_dev: 1) }, "unknown keyword: :std_dev for conditional_format; use :standard_deviation"],

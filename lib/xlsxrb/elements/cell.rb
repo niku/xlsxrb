@@ -233,15 +233,6 @@ module Xlsxrb
       end
       protected :compared_attributes
 
-      # Support array pattern matching on cell attributes.
-      #
-      # @deprecated Use {#deconstruct_keys}, as in <tt>in { value: }</tt>. It will be removed in 0.5.0.
-      # @return [Array<Object>]
-      def deconstruct
-        Deprecation.warn("Elements::Cell#deconstruct will be removed in version 0.5.0. Match the attributes by name, as in `in { value: }`.")
-        [row_index, column_index, value, formula, style_index, unmapped_data, errors, hyperlink, comment, raw_value, @format_code, threaded_comments].freeze
-      end
-
       # Deconstructs cell attributes for pattern matching.
       #
       # @param _keys [Array<Symbol>, nil]

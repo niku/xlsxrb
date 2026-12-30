@@ -16,6 +16,13 @@ Upgrading from 0.4.x: see [docs/UPGRADING-0.5.md](docs/UPGRADING-0.5.md). This r
 - `category_ref_type:` of a chart series takes `:number` and nil only, and the words of the file, such as `sort_by: "cellColor"` and `operator: "greaterThan"`, raise `ArgumentError` in `filter_column`, in `sort_state`, and in `Elements::ConditionalFormatThreshold`, `Elements::IconSet`, `Elements::CustomFilter`, `Elements::DynamicFilter`, and `Elements::IconFilter` ([ADR 0024](docs/adr/0024-canonical-snake-case-symbols-for-ooxml-enums.md)). They warned since 0.4.1.
 - `filter_column` takes the attributes of `Elements::FilterColumn` by their names only: `values:`, `filters:`, `and:`, and `dynamic_type:` with a `type:` raise `ArgumentError` that names what takes their place, `filters:`, `custom_filters:`, `custom_filters_and:`, or `dynamic_filter: { type: }`. They warned since 0.4.1.
 
+### Removed
+- `dxf:` of `conditional_format`, and `dxf` and `dxf=` in its block ([ADR 0060](docs/adr/0060-names-spell-out-shortened-words-and-say-what-a-part-holds.md)). Use `differential_format`.
+- `Elements::FilterColumn#blank?`. Use `blanks?`.
+- `Elements::Cell#deconstruct`, which returned the attributes by their order. Match them by name, as in `cell => { value: }`.
+- `NumberFormatter.format`. Use `Xlsxrb.format_value`, which takes the same.
+- `StreamWriter#close` and `new` of `TableBuilder`, `DataValidationBuilder`, and `ConditionalFormatBuilder` are no longer part of the public API. `Xlsxrb.write` closes the workbook at the end of its block, and the blocks of `table`, `data_validation`, and `conditional_format` are given a builder.
+
 ## [0.4.10] - 2026-12-31
 
 ### Changed

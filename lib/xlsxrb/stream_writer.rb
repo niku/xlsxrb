@@ -2383,13 +2383,10 @@ module Xlsxrb
     # Finalizes and writes all streaming sheet contents to the destination target.
     # Closing a writer that is already closed does nothing.
     #
-    # @deprecated {Xlsxrb.write} closes the workbook at the end of its block. It will not be public in 0.5.0.
     # @return [void]
-    # @api public
-    # @rbs %a{rbs:test:skip}
+    # @api private
     #: () -> untyped
     def close
-      Deprecation.warn("StreamWriter#close will not be public in version 0.5.0. Xlsxrb.write closes the workbook at the end of its block.") unless Deprecation.called_from_library?
       return if @closed
 
       raise ArgumentError, "Workbook must contain at least one sheet (Excel limitation)" if @strict_excel_mode && @sheets.empty? && @current_sheet.nil?

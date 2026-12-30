@@ -93,67 +93,6 @@ class DeprecationsTest < Test::Unit::TestCase
     end
   end
 
-  test "the old name of the format of a rule" do
-    message = "dxf: of a conditional format will be rejected in version 0.5.0. Use differential_format:."
-    rule = { type: :expression, formulas: "A1>0" }
-    border = { border: { top: { style: :thin } } }
-    each_mode do |sheet|
-      assert_deprecated(message) { sheet.conditional_format("A1:A2", **rule, dxf: border) }
-      assert_deprecated(message) { sheet.conditional_format("A1:A2", **rule, dxf: border) { |format| format.priority = 9 } }
-      assert_quiet { sheet.conditional_format("A1:A2", **rule, differential_format: border) }
-      sheet.conditional_format("A1:A2", **rule) do |format|
-        assert_quiet { format.differential_format = border }
-        assert_deprecated("ConditionalFormatBuilder#dxf will be removed in version 0.5.0. Use differential_format.") { assert_equal(border, format.dxf) }
-        assert_deprecated("ConditionalFormatBuilder#dxf= will be removed in version 0.5.0. Use differential_format=.") { format.dxf = border }
-      end
-      both = ArgumentError.new("a conditional format is given differential_format: and dxf:, which is its old name")
-      assert_raise(both) { sheet.conditional_format("A1:A2", **rule, dxf: border, differential_format: border) }
-    end
-    written = %i[dxf differential_format].map do |name|
-      Xlsxrb.write { |workbook| workbook.sheet("S") { |sheet| capture_warnings { sheet.conditional_format("A1", **rule, name => border) } } }
-    end
-    assert_equal(1, written.map { |file| Xlsxrb.load(StringIO.new(file)).styles.differential_formats }.uniq.size)
-  end
-
-  test "readers that 0.5.0 removes" do
-    cell = E::Cell.new(row_index: 0, column_index: 0, value: 1)
-    message = "Elements::Cell#deconstruct will be removed in version 0.5.0. Match the attributes by name, as in `in { value: }`."
-    assert_deprecated(message) { assert_equal(12, cell.deconstruct.size) }
-    assert_quiet { cell => { value: 1 } }
-    [[E::FilterColumn.new(column_id: 0, blank: true), true], [E::FilterColumn.new(column_id: 0), false]].each do |column, blanks|
-      assert_deprecated("Elements::FilterColumn#blank? will be removed in version 0.5.0. Use blanks?.") { assert_equal(blanks, column.blank?) }
-      assert_quiet { assert_equal(blanks, column.blanks?) }
-    end
-  end
-
-  test "methods that 0.5.0 does not make public" do
-    message = "NumberFormatter.format will not be public in version 0.5.0. Use Xlsxrb.format_value, which takes the same."
-    assert_deprecated(message) { assert_equal("1.50", Xlsxrb::NumberFormatter.format(1.5, "0.00")) }
-    cell = E::Cell.new(row_index: 0, column_index: 0, value: 1.5, number_format: "0.00")
-    assert_quiet { assert_equal(["1.50"] * 2, [Xlsxrb.format_value(1.5, "0.00"), cell.formatted_value]) }
-
-    writer = Xlsxrb::StreamWriter.new(StringIO.new)
-    assert_quiet { writer.sheet("S") { |sheet| sheet.row([1]) } }
-    assert_deprecated("StreamWriter#close will not be public in version 0.5.0. Xlsxrb.write closes the workbook at the end of its block.") { writer.close }
-
-    { TableBuilder: :table, DataValidationBuilder: :data_validation, ConditionalFormatBuilder: :conditional_format }.each do |name, method|
-      klass = Xlsxrb.const_get(name)
-      assert_deprecated("#{name}.new will not be public in version 0.5.0. The block of #{method} is given one.") { klass.new("A1:A2") }
-    end
-    each_mode do |sheet|
-      assert_quiet do
-        sheet.row(["A"])
-        sheet.table("A1:A3") { |table| table.columns = ["A"] }
-        sheet.data_validation("B1") do |validation|
-          validation.type = :whole
-          validation.formula1 = 1
-          validation.formula2 = 2
-        end
-        sheet.conditional_format("C1", type: :expression, formulas: "TRUE") { |format| format.priority = 1 }
-      end
-    end
-  end
-
   test "a sheet of a file that is read after the block" do
     file = Xlsxrb.write { |workbook| workbook.sheet("S") { |sheet| sheet.row([1]) } }
     message = "A sheet of Xlsxrb.read is used after the block, when its file is closed. It will raise Xlsxrb::Error in version 0.5.0. " \

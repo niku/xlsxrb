@@ -1323,11 +1323,8 @@ module Xlsxrb
     # @param name [String, nil] Table name identifier.
     # @param display_name [String, nil] Table display name.
     # @param opts [Hash] Additional table properties.
-    # @deprecated The block of +table+ is given one. It will not be public in 0.5.0.
-    # @api public
-    # @rbs %a{rbs:test:skip}
+    # @api private
     # : (?(String | Symbol)? ref, ?columns: Array[untyped]?, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, **untyped opts) -> void
-    %a{rbs:test:skip}
     def initialize: (?(String | Symbol)? ref, ?columns: Array[untyped]?, ?name: (String | Symbol)?, ?display_name: (String | Symbol)?, **untyped opts) -> void
 
     # Returns the cell range reference for the table.
@@ -1520,11 +1517,8 @@ module Xlsxrb
     #
     # @param sqref [String, Symbol, nil] Target cell or range reference.
     # @param opts [Hash] Additional validation properties.
-    # @deprecated The block of +data_validation+ is given one. It will not be public in 0.5.0.
-    # @api public
-    # @rbs %a{rbs:test:skip}
+    # @api private
     # : (?(String | Symbol)? sqref, **untyped opts) -> void
-    %a{rbs:test:skip}
     def initialize: (?(String | Symbol)? sqref, **untyped opts) -> void
 
     # Returns the target cell or range reference.
@@ -1833,11 +1827,8 @@ module Xlsxrb
     #
     # @param sqref [String, Symbol, nil] Target cell or range reference.
     # @param opts [Hash] Additional conditional formatting properties.
-    # @deprecated The block of +conditional_format+ is given one. It will not be public in 0.5.0.
-    # @api public
-    # @rbs %a{rbs:test:skip}
+    # @api private
     # : (?(String | Symbol)? sqref, **untyped opts) -> void
-    %a{rbs:test:skip}
     def initialize: (?(String | Symbol)? sqref, **untyped opts) -> void
 
     # Returns the target cell or range reference.
@@ -2310,23 +2301,6 @@ module Xlsxrb
     # @api public
     # : (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
     def differential_format=: (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
-
-    # Returns the differential formatting options Hash.
-    #
-    # @deprecated Use {#differential_format}. It will be removed in 0.5.0.
-    # @return [Hash{Symbol => Object}, nil]
-    # @api public
-    # : () -> Hash[Symbol, untyped]?
-    def dxf: () -> Hash[Symbol, untyped]?
-
-    # Sets the differential formatting options Hash.
-    #
-    # @deprecated Use {#differential_format=}. It will be removed in 0.5.0.
-    # @param val [Hash{Symbol => Object}, nil] Differential format options.
-    # @return [Hash{Symbol => Object}, nil]
-    # @api public
-    # : (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
-    def dxf=: (Hash[Symbol, untyped]? val) -> Hash[Symbol, untyped]?
 
     # Gets the differential format identifier (dxfId).
     #

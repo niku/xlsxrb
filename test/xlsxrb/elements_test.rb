@@ -464,7 +464,7 @@ class ElementsTest < Test::Unit::TestCase
     lost = []
     each_value_class do |name, klass, keywords, least|
       (keywords - KEYWORDS_APART.fetch(name, [])).each do |keyword|
-        reader = klass.method_defined?(:"#{keyword}?") ? :"#{keyword}?" : keyword
+        reader = [:"#{keyword}?", :"#{keyword}s?"].find { |name| klass.method_defined?(name) } || keyword
         without = klass.new(**least).public_send(reader)
         values = KEYWORD_VALUES_BY_NAME.fetch(keyword, []) + KEYWORD_VALUES
         lost << "#{name} #{keyword}" if values.none? { |value| made(klass, { **least, keyword => value })&.then { |made| made.public_send(reader) != without } }
@@ -521,8 +521,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(c1.row_index, c1_modified.row_index)
     assert_equal(c1.formula, c1_modified.formula)
 
-    # pattern matching (deconstruct & deconstruct_keys)
-    assert_equal([1, 1, 10, Xlsxrb::Elements::Formula.new(expression: "A1"), 1, {}, [], nil, nil, nil, nil, []], c1.deconstruct)
+    # pattern matching
     assert_equal(1, c1.deconstruct_keys(%i[row_index value])[:row_index])
     assert_equal(10, c1.deconstruct_keys(%i[row_index value])[:value])
     assert_equal({ ref: "B2", row_index: 1, column_index: 1, value: 10, formula: Xlsxrb::Elements::Formula.new(expression: "A1"), style_index: 1, number_format: nil, hyperlink: nil, comment: nil, threaded_comments: [] }, c1.deconstruct_keys(nil))
@@ -2550,7 +2549,6 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([wrapped_tc.first], with_cell.threaded_comments)
     assert_equal(wrapped_tc.first, with_cell.threaded_comment)
 
-    assert_equal([0, 0, 42, nil, nil, {}, [], nil, nil, nil, nil, wrapped_tc], cell.deconstruct)
     keys = cell.deconstruct_keys([:threaded_comments])
     assert_equal(wrapped_tc, keys[:threaded_comments])
   end
@@ -3202,7 +3200,7 @@ class ElementsTest < Test::Unit::TestCase
     date_groups = [{ date_time_grouping: :month, year: 2024, month: 3 }]
 
     filters = fc.from_spec(1, { type: :filters, values: %w[A B], blank: true, calendar_type: "gregorian", date_group_items: date_groups, show_button: false })
-    assert_equal([1, %w[A B], true, :gregorian, date_groups], [filters.column_id, filters.filters, filters.blank?, filters.calendar_type, filters.date_group_items.map(&:to_h)])
+    assert_equal([1, %w[A B], true, :gregorian, date_groups], [filters.column_id, filters.filters, filters.blanks?, filters.calendar_type, filters.date_group_items.map(&:to_h)])
     assert_equal([false, false], [filters.hidden_button?, filters.show_button?])
     assert_equal({ type: :filters, values: %w[A B], blank: true, calendar_type: :gregorian, date_group_items: date_groups, show_button: false }, filters.to_spec)
     assert_equal(filters, fc.from_spec(1, filters.to_spec))
@@ -7635,9 +7633,9 @@ class ElementsTest < Test::Unit::TestCase
     drawing_classes = [Xlsxrb::Elements::DrawingLine, Xlsxrb::Elements::DrawingFill, Xlsxrb::Elements::DrawingGradient]
     flags = drawing_part_members.transform_values { |members| members.select { |_name, (_given, held)| held.equal?(true) }.keys }
     flags.merge!(drawing_classes.zip([%i[none], %i[none], %i[scaled rotate_with_shape]]).to_h)
-    flags[Xlsxrb::Elements::FilterColumn] = %i[blank custom_filters_and]
+    flags[Xlsxrb::Elements::FilterColumn] = %i[custom_filters_and]
     flags[Xlsxrb::Elements::Shape] = %i[locks_text no_group no_rotation]
-    assert_equal(33, flags.values.sum(&:size))
+    assert_equal(32, flags.values.sum(&:size))
     flags.each do |klass, names|
       names.each do |name|
         [true, false, nil].each do |value|
@@ -10037,7 +10035,7 @@ class ElementsTest < Test::Unit::TestCase
     filter = Xlsxrb::Elements::FilterColumn
     plain = filter.from_spec(2, { type: "filters" })
     assert_equal([2, [], false, true], [plain.column_id, plain.filters, plain.to_h[:hidden_button], plain.show_button?])
-    assert_false(plain.blank?)
+    assert_false(plain.blanks?)
     assert_nil(plain.to_h[:blank])
     custom = filter.from_spec(0, { type: :custom, value: 5, hidden_button: true, show_button: false })
     assert_equal([[{ value: "5" }], true, false], [custom.custom_filters.map(&:to_h), custom.hidden_button?, custom.show_button?])
@@ -11068,7 +11066,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([{}, true], Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0).unmapped_data.then { |hash| [hash, hash.frozen?] })
 
     assert_equal(["B1", "1.50", "1.5"], [cell.ref, cell.formatted_value, cell.formatted_value("0.0")])
-    [cell.ref, cell.formatted_value, cell.formatted_value("0.0"), cell.deconstruct, cell.deconstruct_keys(nil), cell.to_h].each { |value| assert_true(Ractor.shareable?(value), value.inspect) }
+    [cell.ref, cell.formatted_value, cell.formatted_value("0.0"), cell.deconstruct_keys(nil), cell.to_h].each { |value| assert_true(Ractor.shareable?(value), value.inspect) }
     assert_nil(Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0).formatted_value)
   end
 
@@ -11245,13 +11243,14 @@ class ElementsTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { broken.format_type(0) }
   end
 
-  test "Cell#deconstruct lists every attribute" do
+  test "Cell#deconstruct_keys gives the attributes that the cell was made from" do
     types = Xlsxrb::Elements
     styled = types::Cell.new(row_index: 1, column_index: 2, value: "v", formula: "A1", style_index: 3, hyperlink: "http://example.com", comment: "note",
                              raw_value: "raw", number_format: "0.0", threaded_comments: [{ text: "thread" }])
     assert_equal(
-      [1, 2, "v", types::Formula.new(expression: "A1"), 3, {}, [], types::Hyperlink.new(url: "http://example.com"), styled.comment, "raw", "0.0", styled.threaded_comments],
-      styled.deconstruct
+      { ref: "C2", row_index: 1, column_index: 2, value: "v", formula: types::Formula.new(expression: "A1"), style_index: 3, number_format: "0.0", hyperlink: types::Hyperlink.new(url: "http://example.com"),
+        comment: styled.comment, threaded_comments: styled.threaded_comments },
+      styled.deconstruct_keys(nil)
     )
     assert_equal(["note", ["thread"]], [styled.comment.text, styled.threaded_comments.map(&:text)])
   end

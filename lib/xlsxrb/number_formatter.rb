@@ -8,9 +8,9 @@ require "time"
 module Xlsxrb
   # Formats cell values according to OpenXML formatCode strings.
   # Evaluates and converts numeric, currency, percentage, date/time, scientific,
-  # and accounting format patterns into string representations.
+  # and accounting format patterns into string representations. {Xlsxrb.format_value} calls it.
   #
-  # @api public
+  # @api private
   module NumberFormatter
     # Built-in date and time format code strings.
     DATE_PATTERNS = [
@@ -50,20 +50,6 @@ module Xlsxrb
     private_constant :TOKEN_RE, :CONDITION_RE, :ELAPSED_RE, :GENERAL_RE, :CURRENCY_RE, :OPERATORS, :Section, :ERAS, :JAPANESE_WEEKDAYS, :DAY_SECONDS
 
     class << self
-      # Formats a cell value; see {Xlsxrb.format_value}.
-      #
-      # @deprecated Use {Xlsxrb.format_value}, which takes the same. It will not be public in 0.5.0.
-      # @param value [Object, nil] The cell's raw or typed value.
-      # @param format_code [String, Integer, nil] Excel format code pattern, or the number of a built-in format.
-      # @param date1904 [Boolean] Whether the 1904 date system is active.
-      # @return [String] Formatted string representation.
-      # @api public
-      #: (untyped value, ?(String | Integer)? format_code, ?date1904: bool) -> String
-      def format(value, format_code = nil, date1904: false)
-        Deprecation.warn("NumberFormatter.format will not be public in version 0.5.0. Use Xlsxrb.format_value, which takes the same.")
-        formatted(value, format_code, date1904: date1904)
-      end
-
       # Returns the text that {Xlsxrb.format_value} describes.
       #
       # @api private
@@ -260,9 +246,9 @@ module Xlsxrb
         return value.to_i.to_s if number < 1e16 && value == value.to_i
 
         digits = if number.round >= 100_000_000_000 || (number < 0.0001 && number.round(9) != number)
-                   Kernel.format("%.5E", number).sub(/\.?0+E/, "E")
+                   format("%.5E", number).sub(/\.?0+E/, "E")
                  else
-                   Kernel.format("%.*f", [10 - number.to_i.to_s.size, 0].max, number).sub(/(\.\d*?)0+\z/, "\\1").delete_suffix(".")
+                   format("%.*f", [10 - number.to_i.to_s.size, 0].max, number).sub(/(\.\d*?)0+\z/, "\\1").delete_suffix(".")
                  end
         value.negative? ? "-#{digits}" : digits
       end
@@ -400,7 +386,7 @@ module Xlsxrb
       # Returns the number without its sign as Excel holds it, with 15 digits, in decimal: 1.005 is less
       # than that as a Float, and would round down. An Integer keeps its digits.
       def exact_number(value)
-        value.is_a?(Float) ? Kernel.format("%.14e", value.abs).to_r : value.abs.to_r
+        value.is_a?(Float) ? format("%.14e", value.abs).to_r : value.abs.to_r
       end
 
       def general_text(value, elements)
@@ -588,7 +574,7 @@ module Xlsxrb
 
         seconds, fraction = units.divmod(scale)
         clock = { "h" => seconds / 3600, "m" => seconds / 60 % 60, "s" => seconds % 60 }
-        date_text(elements, date, clock, (days * DAY_SECONDS) + seconds, Kernel.format("%0*d", scale.to_s.size - 1, fraction))
+        date_text(elements, date, clock, (days * DAY_SECONDS) + seconds, format("%0*d", scale.to_s.size - 1, fraction))
       end
 
       # Returns how many decimals the seconds have, up to the three that Excel shows.

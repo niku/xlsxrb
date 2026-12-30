@@ -6260,12 +6260,12 @@ module Xlsxrb
     # The words that others have for the format of a rule.
     CONDITIONAL_FORMAT_HINTS = { format: "font: and fill:", style: "font: and fill:" }.freeze
     private_constant :CONDITIONAL_FORMAT_HINTS
-    # The keywords of a conditional format that 0.4.0 removed: shortened names (ADR 0039, ADR 0041), and
+    # The keywords of a conditional format that 0.4.0 and 0.5.0 removed: shortened names (ADR 0039, ADR 0041), and
     # those whose value another keyword takes.
     #
     # @api private
     REMOVED_RULE_KEYWORDS = {
-      dxf_id: :differential_format_id, format_id: :differential_format_id, std_dev: :standard_deviation, formula: :formulas,
+      dxf: :differential_format, dxf_id: :differential_format_id, format_id: :differential_format_id, std_dev: :standard_deviation, formula: :formulas,
       colors: "color_scale: { colors: }", color: "data_bar: { color: }", icon_style: "icon_set: { icon_style: }"
     }.freeze
     visual_rule_removed = { cfvo: :thresholds }.freeze
@@ -6373,20 +6373,6 @@ module Xlsxrb
         last += 1 while taken.key?(last)
         last
       end
-    end
-
-    # Returns the options of a conditional format with what +dxf:+ gives under the name +differential_format:+, and warns
-    # about the old name.
-    #
-    # @raise [ArgumentError] If both are given.
-    # @api private
-    #: (Hash[Symbol, untyped] opts) -> Hash[Symbol, untyped]
-    def self.named_rule_format(opts)
-      return opts unless opts.key?(:dxf)
-      raise ArgumentError, "a conditional format is given differential_format: and dxf:, which is its old name" if opts.key?(:differential_format)
-
-      Deprecation.warn("dxf: of a conditional format will be rejected in version 0.5.0. Use differential_format:.", uplevel: nil)
-      opts.transform_keys { |key| key == :dxf ? :differential_format : key }
     end
 
     # Returns the options of a rule with the font and the fill of its keywords put into differential_format:, which a
@@ -6551,7 +6537,6 @@ module Xlsxrb
       else
         opts = validate_allowed_keywords(opts, allowed: CONDITIONAL_FORMAT_KEYS, context: "conditional_format", aliases: { **CONDITIONAL_FORMAT_HINTS, **REMOVED_RULE_KEYWORDS })
       end
-      opts = named_rule_format(opts)
       opts = opts.merge(named_colors(opts.slice(:fill_color, :font_color, :font, :fill, :differential_format)))
       # A format is made for each of them that is held.
       opts = opts.reject { |key, value| (value.nil? && (key == :fill_color || DXF_FONT_KEYS.key?(key))) || (value == false && %i[font fill].include?(key)) }
@@ -7387,7 +7372,7 @@ module Xlsxrb
     TABLE_STYLE_VALUES = { name: :text, **%i[show_first_column show_last_column show_row_stripes show_column_stripes].to_h { |key| [key, :boolean] } }.freeze
     private_constant :TABLE_NUMBER, :TABLE_COLUMN_VALUES, :TABLE_STYLE_VALUES
     CONDITIONAL_FORMAT_KEYS = %i[
-      sqref columns rows except_rows type operator formulas priority dxf differential_format differential_format_id
+      sqref columns rows except_rows type operator formulas priority differential_format differential_format_id
       font fill fill_color font_color bold italic underline font_name font_size stop_if_true
       above_average equal_average standard_deviation rank percent bottom text time_period
       color_scale data_bar icon_set pivot
