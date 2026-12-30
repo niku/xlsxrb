@@ -2,7 +2,7 @@
 
 To verify test assertion strength and avoid tests that execute code without asserting behavior, `xlsxrb` adopts mutation testing via [`mbj/mutant`](https://github.com/mbj/mutant) with `test-unit` integration.
 
-As of the current release, the test suite achieves 100.00% kill rate (6,686 / 6,686 mutations killed, 0 alive) across all 75 pure functional subjects.
+As of the current release, the test suite achieves 100.00% kill rate (7,135 / 7,135 mutations killed, 0 alive) across all 80 pure functional subjects.
 
 ## Motivation & Strategy
 
@@ -50,7 +50,7 @@ Running mutation testing across the entire codebase (which includes heavy file I
 
 ## The Gate and the Advisory Run
 
-- `rake mutant:pure` is the gate. It mutates the 75 subjects that `subject_groups` in the `Rakefile` names, and every mutation has to be killed. CI runs all of them on every push and pull request, and a survivor fails the run. `bin/pre-push --all` runs those that belong to the changed files.
+- `rake mutant:pure` is the gate. It mutates the 80 subjects that `subject_groups` in the `Rakefile` names, and every mutation has to be killed. CI runs all of them on every push and pull request, and a survivor fails the run. `bin/pre-push --all` runs those that belong to the changed files.
 - `rake mutant:diff` mutates every method changed since a base commit, whether or not the gate names it. Outside the named subjects its survivors are advisory: they show where a test may be missing, and a change can land with them. The task itself exits nonzero when a mutation survives. In CI it runs on branches and pull requests, not on `main`, and the job reports survivors as a warning and passes; it fails only when the run does not complete. A survivor in a named subject still fails CI, through `mutant:pure`.
 
 On a push, the CI job starts from the last commit of the branch for which it passed, that is, for which its run completed. A survivor outside the gate is therefore reported by the run that first covers the change, and not again by later pushes.
@@ -58,7 +58,7 @@ On a push, the CI job starts from the last commit of the branch for which it pas
 ## Running Mutation Testing
 
 ```bash
-# Run the full mutation testing suite (75 subjects)
+# Run the full mutation testing suite (80 subjects)
 bundle exec rake mutant:pure
 
 # Run one of the shards that CI runs as parallel jobs

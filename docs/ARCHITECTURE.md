@@ -102,6 +102,7 @@ lib/
       cfb.rb                         #   Compound File Binary (CFB) format parser
       formula_names.rb               #   Function names of a file and those that Excel shows (ADR 0049)
       formula_template.rb            #   Formulas of the cells of a shared formula
+      sheet_references.rb            #   Names of sheets in formulas and in the elements of a workbook (ADR 0064)
       kept_parts.rb                  #   Source of unchanged drawings, charts, and pivot tables (ADR 0063)
       plain_markup.rb                #   Brings the markup of a sheet to the spelling that the scanners read
       zlib_stream.rb                 #   Deflate and inflate in a process that receives signals

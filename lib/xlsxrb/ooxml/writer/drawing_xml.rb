@@ -1481,12 +1481,7 @@ module Xlsxrb
         # sheet of this workbook, "S!Total", or with the workbook, "[0]!Total".
         # : (::String name) -> bool
         def series_name_reference?(name)
-          return true if name.match?(SERIES_NAME_REFERENCE)
-
-          sheet, defined_name = name.split("!", 2)
-          return false unless sheet && defined_name
-
-          defined_name.match?(/\A[^\s!]+\z/) && !DslHelpers.sheet_place(@sheets.keys, sheet).nil?
+          SheetReferences.series_name?(name, @sheets.keys)
         end
 
         # : (untyped xml, ::Hash[::Symbol, untyped] series, ::Integer index, ::String type, ::Hash[::Symbol, untyped] chart) -> void

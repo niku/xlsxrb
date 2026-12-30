@@ -4296,6 +4296,135 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([], messages.call(book.with(styles: styles.with(fonts: [elements::Font.new(underline: true)]))))
   end
 
+  # A workbook in which everything that can name a sheet names Data, as a reference and in a text.
+  def workbook_of_references
+    Xlsxrb.build do |b|
+      b.sheet("Data") do |s|
+        s.row(%w[Region Amount])
+        s.row(["North", 1])
+        s.row(["South", 2])
+        s.print_area = "A1:B3"
+        s.table("A1:B3", name: "Sales", columns: ["Region", { name: "Amount", calculated_column_formula: "Data!$B$2*2", totals_row_formula: "SUM(Data!B2:B3)" }])
+      end
+      b.sheet("Report") do |s|
+        s.row(["Data!A1", Xlsxrb.formula("SUM(data!B2:B3)"), Xlsxrb.formula('INDIRECT("Data!A1")')])
+        s.row(["linked"])
+        s.row(["kept", Xlsxrb.formula("B1+1")])
+        s.hyperlink("A1", location: "Data!A1", display: "Data!A1")
+        s.hyperlink("A2", location: "#Data!A1")
+        s.data_validation("C1", type: :whole, operator: :between, formula1: "Data!$B$2", formula2: "Data!$B$3")
+        s.conditional_format("A1:A2", type: :expression, formulas: ["Data!$B$2>0", "A1>0"], fill_color: "FF0000")
+        s.conditional_format("B1:B2", type: :data_bar, data_bar: { thresholds: [{ type: :formula, value: "Data!$B$2" }, { type: :max }], color: "FF0000" })
+        s.sparkline_group(sparklines: [{ sqref: "D1", formula: "Data!B2:B3" }])
+        s.chart(type: :bubble, series: [{ name: "Data!$B$1", categories: "Data!$A$2:$A$3", values: "Data!$B$2:$B$3", bubble_sizes: "Data!$B$2:$B$3",
+                                          error_bars: { direction: :y, value_type: :custom, plus: "Data!$B$2:$B$3", minus: "Data!$B$2:$B$3" } }, { name: "Data! 1", values: "Report!$B$1:$B$2" }])
+        s.shape(preset: :rect, text: "Data!A1", text_link: "Data!$A$1")
+        s.pivot_table("Data!A1:B3", row_fields: [0], data_fields: [{ field: 1 }], destination: "H3")
+      end
+      b.defined_name("Total", "Data!$B$2:$B$3", scope: "Data")
+      b.defined_name("All", "SUM(Data!$B$2,Report!$B$1)")
+      b.app_properties(titles_of_parts: ["Data", "Report", "Data!Print_Area"])
+    end
+  end
+
+  test "Workbook#rename_sheet gives the sheet its name wherever the workbook refers to it" do
+    workbook = workbook_of_references
+    before = workbook.inspect
+    renamed = workbook.rename_sheet("Data", "My Data")
+    assert_equal ["My Data", "Report"], renamed.sheet_names
+    assert_equal before, workbook.inspect
+    assert_predicate renamed, :frozen?
+    assert_empty renamed.errors
+
+    data, report = renamed.sheets
+    assert_equal(["'My Data'!$B$2*2", "SUM('My Data'!B2:B3)"], data.tables.first.columns.last.then { |column| [column.calculated_column_formula, column.totals_row_formula] })
+    assert_equal(["Data!A1", "SUM('My Data'!B2:B3)", 'INDIRECT("Data!A1")', "linked", "kept", "B1+1"], report.rows.flat_map { |row| row.cells.map { |cell| cell.formula_expression || cell.value } })
+    assert_equal ["'My Data'!A1", "#'My Data'!A1"], report.hyperlinks.map(&:location)
+    assert_equal "Data!A1", report.hyperlinks.first.display
+    assert_equal(["'My Data'!A1", "#'My Data'!A1"], report.rows.first(2).map { |row| row.cells.first.hyperlink.location })
+    assert_equal(["'My Data'!$B$2", "'My Data'!$B$3"], report.data_validations.first.then { |rule| [rule.formula1, rule.formula2] })
+    assert_equal ["'My Data'!$B$2>0", "A1>0"], report.conditional_formats[0].formulas
+    assert_equal ["'My Data'!$B$2", nil], report.conditional_formats[1].data_bar.thresholds.map(&:value)
+    assert_equal ["'My Data'!B2:B3"], report.sparkline_groups.first.sparklines.map(&:formula)
+    series = report.charts.first.series
+    assert_equal ["'My Data'!$B$1", "'My Data'!$A$2:$A$3", "'My Data'!$B$2:$B$3", "'My Data'!$B$2:$B$3"], [series[0].name, series[0].categories, series[0].values, series[0].bubble_sizes]
+    assert_equal(["'My Data'!$B$2:$B$3"] * 2, series[0].error_bars.first.then { |bars| [bars.plus, bars.minus] })
+    assert_equal ["Data! 1", "Report!$B$1:$B$2"], [series[1].name, series[1].values]
+    assert_equal(["Data!A1", "'My Data'!$A$1"], report.shapes.first.then { |shape| [shape.text, shape.text_link] })
+    assert_equal(["My Data", "'My Data'!A1:B3"], report.pivot_tables.first.then { |table| [table.cache.source_sheet, table.source_ref] })
+    names = renamed.defined_names.to_h { |name| [name.name, name.value] }
+    assert_equal({ "Total" => "'My Data'!$B$2:$B$3", "All" => "SUM('My Data'!$B$2,Report!$B$1)", "_xlnm.Print_Area" => "'My Data'!$A$1:$B$3" }, names)
+    assert_same(renamed.defined_name("Total", scope: "My Data"), renamed.defined_names.find { |name| name.name == "Total" })
+    assert_equal ["My Data", "Report", "My Data!Print_Area"], renamed.app_properties.titles_of_parts
+
+    # No other text has the old name, and the way back gives the same workbook.
+    assert_equal 0, renamed.inspect.scan(/(?<!My )Data!\$/).size
+    assert_equal workbook.inspect.tr("'", ""), renamed.rename_sheet("My Data", "Data").inspect.tr("'", "")
+
+    written = Xlsxrb.load(StringIO.new(Xlsxrb.write(renamed)))
+    assert_equal Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook))).rename_sheet("Data", "My Data"), written
+  end
+
+  test "Workbook#rename_sheet leaves what does not name the sheet as the same objects" do
+    workbook = workbook_of_references
+    renamed = workbook.rename_sheet(0, "New")
+    assert_same workbook[0].rows, renamed[0].rows
+    assert_same workbook[1].rows[2], renamed[1].rows[2]
+    assert_same workbook[1].rows[0].cells[2], renamed[1].rows[0].cells[2]
+    assert_same workbook[1].conditional_formats[0].formulas[1], renamed[1].conditional_formats[0].formulas[1]
+    assert_same workbook[1].charts[0].series[1], renamed[1].charts[0].series[1]
+
+    other = workbook.rename_sheet("Report", "Data 2")
+    assert_same workbook[0], other[0]
+    assert_equal "SUM(Data!$B$2,'Data 2'!$B$1)", other.defined_name("All").value
+    assert_same workbook.defined_name("Total"), other.defined_name("Total")
+  end
+
+  test "Workbook#rename_sheet finds a sheet as Workbook#sheet does, and takes a name that Excel takes" do
+    workbook = Xlsxrb.build { |b| %w[Data Report].each { |name| b.sheet(name) { |s| s.row([Xlsxrb.formula("DATA!A1")]) } } }
+    [:data, "DATA", 0, -2].each { |sheet| assert_equal %w[New Report], workbook.rename_sheet(sheet, :New).sheet_names }
+    assert_same workbook, workbook.rename_sheet("data", "Data")
+    assert_equal(["DATA", "DATA!A1"], workbook.rename_sheet("Data", "DATA").then { |renamed| [renamed.sheet_names.first, renamed[1]["A1"].formula_expression] })
+
+    ["None", 2, -3].each do |sheet|
+      error = assert_raise(ArgumentError) { workbook.rename_sheet(sheet, "New") }
+      assert_equal %(The workbook has no sheet #{sheet.inspect} to rename; it has "Data", "Report"), error.message
+    end
+    { "" => "non-empty", "a" * 32 => "31 characters", "a/b" => "cannot contain", "'a" => "apostrophe", "History" => "reserved" }.each do |name, message|
+      error = assert_raise(ArgumentError) { workbook.rename_sheet("Data", name) }
+      assert_include error.message, "The new name of a sheet is not one that Excel takes: "
+      assert_include error.message, message
+    end
+    error = assert_raise(ArgumentError) { workbook.rename_sheet("Data", "REPORT") }
+    assert_equal 'The workbook has another sheet with the name "Report", which is "REPORT" for Excel', error.message
+  end
+
+  test "Workbook#rename_sheet does not take nil for a sheet or for a name" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    workbook = Xlsxrb.build { |b| b.sheet("Data") { |s| s.row([1]) } }
+    assert_include assert_raise(ArgumentError) { workbook.rename_sheet(nil, "New") }.message, "The workbook has no sheet nil to rename"
+    assert_include assert_raise(ArgumentError) { workbook.rename_sheet("Data", nil) }.message, "non-empty"
+  end
+
+  test "Workbook#rename_sheet renames the sheet of the exact name if two are the same for Excel" do
+    sheets = %w[data Data].map { |name| Xlsxrb::Elements::Worksheet.new(name: name) }
+    names = ["data!$A$1", "Data!$A$1", "DATA!$A$1"].each_with_index.map { |value, index| Xlsxrb::Elements::DefinedName.new(name: "N#{index}", value: value) }
+    renamed = Xlsxrb::Elements::Workbook.new(sheets: sheets, defined_names: names).rename_sheet("Data", "New")
+    assert_equal %w[data New], renamed.sheet_names
+    assert_equal ["data!$A$1", "New!$A$1", "DATA!$A$1"], renamed.defined_names.map(&:value)
+  end
+
+  test "Workbook#rename_sheet keeps the sheets of other workbooks, and what a loaded workbook has beside its attributes" do
+    workbook = Xlsxrb::Elements::Workbook.new(
+      sheets: [Xlsxrb::Elements::Worksheet.new(name: "Data", rows: [Xlsxrb::Elements::Row.new(index: 0, cells: [Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, formula: "[1]Data!A1+Data!A2")])], unmapped_data: { a: 1 })],
+      unmapped_data: { external_links: ["<externalLink/>"] }
+    )
+    renamed = workbook.rename_sheet("Data", "New")
+    assert_equal "[1]Data!A1+New!A2", renamed[0]["A1"].formula_expression
+    assert_equal [workbook.unmapped_data, { a: 1 }], [renamed.unmapped_data, renamed[0].unmapped_data]
+  end
+
   test "Workbook#with keeps local names and the active sheet on their sheets" do
     local = ->(name, id) { { name: name, value: "'A'!$A$1", local_sheet_id: id } }
     sheets = %w[A B C].map { |name| Xlsxrb::Elements::Worksheet.new(name: name, print_area: ("A1:B2" if name == "B")) }

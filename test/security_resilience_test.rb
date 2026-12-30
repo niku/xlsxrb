@@ -27,6 +27,21 @@ class SecurityResilienceTest < Test::Unit::TestCase
     assert_operator elapsed, :<, max_duration, "#{label} took #{elapsed.round(4)}s in the fastest of 3 attempts, exceeding #{max_duration}s (possible ReDoS)"
   end
 
+  # The scan for the names of sheets, on input that fills each of its alternatives or breaks off in it.
+  def test_sheet_reference_scan_redos_resistance
+    ["'", '"', "[", "[[", "[']", "#", "!", "$", "A", "A:", "a'!", "x!x:", "ab:", "''", "\u30C7", "[a]", "'a'"].each do |text|
+      ["", "!", "'!", "]!"].each do |last|
+        formula = "Sheet1!A1+#{text * (10_000 / text.size)}#{last}"
+        assert_redos_resistant("SheetReferences #{text.inspect}, #{last.inspect}", library_calls: true) { Xlsxrb::Ooxml::SheetReferences.renamed(formula) { "New" } }
+      end
+    end
+    link = Xlsxrb::Ooxml::KeptParts::Anchor.const_get(:TEXT_LINK)
+    ["<xdr:sp ", "<sp a", "<sp textlink", "<sp a=''", "<sp textlink=\"", "<sp \t"].each do |text|
+      assert_redos_resistant("Anchor #{text.inspect}") { (text * 2_000).gsub(link, "") }
+      assert_redos_resistant("Anchor #{text.inspect}, one tag") { "<sp #{text.delete_prefix("<sp ") * 5_000}".gsub(link, "") }
+    end
+  end
+
   # 1. ReDoS audit on WorksheetParser cell regular expressions
   def test_worksheet_parser_cell_fast_re_redos_resistance
     matches = 0

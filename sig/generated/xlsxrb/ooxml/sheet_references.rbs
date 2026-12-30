@@ -1,0 +1,101 @@
+# Generated from lib/xlsxrb/ooxml/sheet_references.rb with RBS::Inline
+
+module Xlsxrb
+  module Ooxml
+    # Finds the names of the sheets that formulas and the other texts of a workbook refer to.
+    #
+    # Every method that goes through a sheet or through the defined names yields the names in the same
+    # places, so that what is done with one of them is done with all.
+    #
+    # @api private
+    module SheetReferences
+      WORD: ::String
+
+      # A String, an error value, a sheet or a run of sheets of another workbook, which no word is before, brackets with what follows them up to the "!" (a structured reference, or
+      # another workbook), a sheet or a run of sheets in quotes, any other text in quotes, a sheet or a run of
+      # sheets without quotes, and any other word. What follows a "!" or a "$" is no sheet.
+      TOKEN: ::Regexp
+
+      PLAIN: ::Regexp
+
+      LIKE_A_VALUE: ::Regexp
+
+      # The text of a link inside the workbook can begin with the "#" that a web address has there.
+      LINK_START: ::Regexp
+
+      # The names of a series that refer to a cell, whether or not the workbook has the sheet they name: a
+      # cell or a range with its sheet, a list of them in parentheses, and what Excel leaves of a reference
+      # it lost.
+      SERIES_NAME: ::Regexp
+
+      # Returns +formula+ with the names that the block gives for those of its sheets, and the same object if it
+      # gives none. A name in a String, in the brackets of a table, and of a sheet of another workbook is not
+      # yielded. The first and the last sheet of a run ("First:Last!A1") are, and those between them have no name
+      # there. A name that has quotes keeps them, and one that needs them gets them.
+      # : (String formula) { (String) -> String? } -> String
+      def self.renamed: (String formula) { (String) -> String? } -> String
+
+      # Returns +sheet+ with the names that the block gives for those of the sheets it refers to, and the same
+      # object if it gives none. What does not change is the same object too. The block is given the name, what
+      # refers to it, and the index of the row and of the column of the cell if it is a formula of a cell.
+      # : (Elements::Worksheet sheet, Array[String?] sheet_names) { (String, Symbol, Integer?, Integer?) -> String? } -> Elements::Worksheet
+      def self.in_sheet: (Elements::Worksheet sheet, Array[String?] sheet_names) { (String, Symbol, Integer?, Integer?) -> String? } -> Elements::Worksheet
+
+      # Returns +names+, the defined names of a workbook, as {in_sheet} returns a sheet.
+      # : (Array[Elements::DefinedName] names) { (String, Symbol, Integer?, Integer?) -> String? } -> Array[Elements::DefinedName]
+      def self.in_defined_names: (Array[Elements::DefinedName] names) { (String, Symbol, Integer?, Integer?) -> String? } -> Array[Elements::DefinedName]
+
+      # Returns +place+, the name of a thing on a sheet, "Sheet!Name", with the name that the block gives for the
+      # sheet, and the same object if it gives none. The name of the sheet has no quotes there, whatever is in it, or
+      # keeps those it has.
+      # : (String place) { (String) -> String? } -> String
+      def self.renamed_place: (String place) { (String) -> String? } -> String
+
+      # Returns +titles+, those of the parts of a workbook in its properties, with the name that the block gives for
+      # the sheet among them, which come first, and for the sheet of a defined name.
+      # : (Array[String] titles) { (String) -> String? } -> Array[String]
+      def self.in_titles: (Array[String] titles) { (String) -> String? } -> Array[String]
+
+      # Returns whether a reference can have the name of a sheet without quotes. Excel also takes some others
+      # so, and every name with them.
+      # : (String name) -> bool
+      def self.plain?: (String name) -> bool
+
+      # Returns whether the name of a series refers to cells: "S!$B$1", "'My Sheet'!B1", or a defined name with
+      # one of the sheets of the workbook, "S!Total", or with the workbook, "[0]!Total".
+      # : (String name, Array[String?] sheet_names) -> bool
+      def self.series_name?: (String name, Array[String?] sheet_names) -> bool
+
+      # Returns +list+ with what the block returns for its items, or +list+ itself if it returns each of them.
+      # : [T] (Array[T] list) { (T) -> T } -> Array[T]
+      private def self.mapped: [T] (Array[T] list) { (T) -> T } -> Array[T]
+
+      # : (untyped text, Symbol what, ?Integer? row, ?Integer? column) { (String, Symbol, Integer?, Integer?) -> String? } -> untyped
+      private def self.in_text: (untyped text, Symbol what, ?Integer? row, ?Integer? column) { (String, Symbol, Integer?, Integer?) -> String? } -> untyped
+
+      # Returns +object+ with its texts of the names +keys+ as {in_text} returns them.
+      # : (untyped object, Symbol what, Array[Symbol] keys) { (String, Symbol, Integer?, Integer?) -> String? } -> untyped
+      private def self.in_attributes: (untyped object, Symbol what, Array[Symbol] keys) { (String, Symbol, Integer?, Integer?) -> String? } -> untyped
+
+      # Returns +object+ with what the block returns for the items of its list of the name +key+.
+      # : (untyped object, Symbol key) { (untyped) -> untyped } -> untyped
+      private def self.in_list: (untyped object, Symbol key) { (untyped) -> untyped } -> untyped
+
+      # : (Array[Elements::Row] rows) { (String, Symbol, Integer?, Integer?) -> String? } -> Array[Elements::Row]
+      private def self.in_rows: (Array[Elements::Row] rows) { (String, Symbol, Integer?, Integer?) -> String? } -> Array[Elements::Row]
+
+      # : (Elements::Hyperlink link) { (String, Symbol, Integer?, Integer?) -> String? } -> Elements::Hyperlink
+      private def self.in_link: (Elements::Hyperlink link) { (String, Symbol, Integer?, Integer?) -> String? } -> Elements::Hyperlink
+
+      # : (Elements::ConditionalFormat rule) { (String, Symbol, Integer?, Integer?) -> String? } -> Elements::ConditionalFormat
+      private def self.in_conditional_format: (Elements::ConditionalFormat rule) { (String, Symbol, Integer?, Integer?) -> String? } -> Elements::ConditionalFormat
+
+      # The name of a series is a text unless it has the form of a reference.
+      # : (Elements::Chart chart, Array[String?] sheet_names) { (String, Symbol, Integer?, Integer?) -> String? } -> Elements::Chart
+      private def self.in_chart: (Elements::Chart chart, Array[String?] sheet_names) { (String, Symbol, Integer?, Integer?) -> String? } -> Elements::Chart
+
+      # : (Elements::PivotTable pivot_table) { (String, Symbol, Integer?, Integer?) -> String? } -> Elements::PivotTable
+      private def self.in_pivot_table: (Elements::PivotTable pivot_table) { (String, Symbol, Integer?, Integer?) -> String? } -> Elements::PivotTable
+    end
+  end
+end

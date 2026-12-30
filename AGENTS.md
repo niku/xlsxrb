@@ -36,7 +36,7 @@ When modifying specific parts of the codebase, the following verification standa
 1. Pure algorithms and coordinate logic (`lib/xlsxrb/elements/`, `lib/xlsxrb/ooxml/utils.rb`, `lib/xlsxrb/dsl_helpers.rb`, `lib/xlsxrb/number_formatter.rb`):
    - Quality Attribute: Test Suite Rigor / Detection Power
    - Verification: `bundle exec rake mutant:pure`
-   - Requirement: Maintain a 100.00% mutation kill rate across all 75 subjects that `mutant:pure` names in the `Rakefile`. Do not accept surviving mutants in them. `bundle exec rake mutant:diff` also mutates changed methods outside these subjects and is advisory there: a survivor points to a possible gap in the tests, and neither blocks a change nor fails CI.
+   - Requirement: Maintain a 100.00% mutation kill rate across all 80 subjects that `mutant:pure` names in the `Rakefile`. Do not accept surviving mutants in them. `bundle exec rake mutant:diff` also mutates changed methods outside these subjects and is advisory there: a survivor points to a possible gap in the tests, and neither blocks a change nor fails CI.
 
 2. Public interfaces and method signatures (`lib/`, `sig/`):
    - Quality Attribute: Type Safety (Static & Dynamic)

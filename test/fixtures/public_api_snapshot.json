@@ -11652,6 +11652,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::Workbook#rename_sheet": {
+      "kind": "method",
+      "signatures": [
+        "(String | Symbol | Integer sheet, String | Symbol new_name) -> Elements::Workbook"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Workbook#sheet": {
       "kind": "method",
       "signatures": [

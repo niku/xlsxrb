@@ -436,7 +436,7 @@ module Xlsxrb
       # +workbook_view:+ given beside +sheets:+ are taken as they are.
       #
       # A chart, a sparkline, a link, and a formula name their sheet in a text, which stays as it is: after
-      # a sheet is renamed or copied they refer to the sheet of the old name.
+      # a sheet is renamed or copied they refer to the sheet of the old name. {#rename_sheet} changes them too.
       #
       # A formula keeps the result it was read with when a cell it refers to is changed. Excel calculates
       # the formulas again when it opens the file. Other readers, and {Xlsxrb.load}, give the old result.
@@ -469,6 +469,44 @@ module Xlsxrb
         workbook = super(unmapped_data: unmapped_data.except(*(STALE_UNMAPPED_KEYS & changes.keys)), **changes)
         check_moved_dates(workbook) if workbook.date1904? != date1904?
         workbook
+      end
+
+      # Returns a new Workbook in which a sheet has another name, also where the workbook refers to it.
+      #
+      # The formulas of the cells, tables, data validations, and conditional formats, the defined names, the
+      # charts, the sources of the pivot tables, the sparklines, the links to a place in the workbook, and
+      # the texts of shapes that show a cell name the sheet by its new name. A chart, a pivot table, or a
+      # shape that is written as it was read ({Xlsxrb.load}) has the new name in what its class does not hold too.
+      #
+      # A text that a formula makes a reference of, as in <tt>INDIRECT("Sales!A1")</tt>, the text of a cell or
+      # a comment, the text that a link shows, and a sheet of the same name in another workbook stay as they are.
+      # {Elements::Worksheet#with} with +name:+ changes only the name.
+      #
+      # @example
+      #   workbook = Xlsxrb.build do |wb|
+      #     wb.sheet("Sales") { |sheet| sheet.row(["Total", 10]) }
+      #     wb.sheet("Summary") { |sheet| sheet.row([Xlsxrb.formula("SUM(Sales!B2:B13)")]) }
+      #   end
+      #   renamed = workbook.rename_sheet("Sales", "Sales 2026")
+      #   renamed.sheet("Summary")["A1"].formula_expression # => "SUM('Sales 2026'!B2:B13)"
+      #
+      # @param sheet [String, Symbol, Integer] The name or the 0-based index of the sheet, as {#sheet} takes them.
+      # @param new_name [String, Symbol] The new name.
+      # @return [Elements::Workbook] The new workbook, or this one if the sheet has the name already.
+      # @raise [ArgumentError] If the workbook has no such sheet, Excel does not take the name, or another
+      #   sheet has it. Names are compared as Excel compares them, without regard to case.
+      # @api public
+      #: (String | Symbol | Integer sheet, String | Symbol new_name) -> Elements::Workbook
+      def rename_sheet(sheet, new_name)
+        names = sheet_names
+        place = sheet.is_a?(Integer) ? (0...names.size).to_a[sheet] : DslHelpers.sheet_place(names, sheet)
+        raise ArgumentError, "The workbook has no sheet #{sheet.inspect} to rename; it has #{names.map(&:inspect).join(", ")}" unless place
+
+        name = checked_new_name(new_name, place)
+        return self if name == names[place]
+
+        places = Hash.new { |held, given| held[given] = DslHelpers.sheet_place(names, given) } #: Hash[String, Integer?]
+        with_sheet_names(place, name) { |given| name if places[given] == place }
       end
 
       # Validates workbook structure and Excel specification limits across sheets, rows, columns, and cells.
@@ -989,6 +1027,38 @@ module Xlsxrb
       end
 
       private
+
+      # Returns the name for the sheet at +place+ as a text, or raises for one that Excel does not take there.
+      #: (untyped new_name, Integer place) -> String
+      def checked_new_name(new_name, place)
+        name = Ooxml::Utils.utf8_text(new_name.to_s).dup.freeze
+        error = Worksheet.validate(name, []).first
+        raise ArgumentError, "The new name of a sheet is not one that Excel takes: #{error.message}" if error
+
+        key = DslHelpers.excel_name_key(name)
+        held = sheet_names.each_with_index.find { |other, index| index != place && other && DslHelpers.excel_name_key(other) == key }
+        raise ArgumentError, "The workbook has another sheet with the name #{held[0].inspect}, which is #{name.inspect} for Excel" if held
+
+        name
+      end
+
+      # Returns the workbook with +name+ for the sheet at +place+. The block returns it for the names in the
+      # references that stand for that sheet, and nil for the others.
+      #: (Integer place, String name) { (String, ?Symbol, ?Integer?, ?Integer?) -> String? } -> Elements::Workbook
+      def with_sheet_names(place, name, &)
+        names = sheet_names
+        renaming = Ooxml::KeptParts::Renaming.new(&)
+        new_sheets = sheets.each_with_index.map do |sheet, index|
+          changed = renaming.sheet(sheet, Ooxml::SheetReferences.in_sheet(sheet, names, &))
+          index == place ? changed.with(name: name) : changed
+        end
+        changes = { sheets: new_sheets, defined_names: Ooxml::SheetReferences.in_defined_names(defined_names, &) }
+        titles = app_properties&.titles_of_parts
+        changes[:app_properties] = app_properties.with(titles_of_parts: Ooxml::SheetReferences.in_titles(titles, &)) if titles
+        workbook = with(**changes)
+        kept = Ooxml::KeptParts.of(self)
+        kept ? Ooxml::KeptParts.keep(workbook, kept.renamed(self, workbook)) : workbook
+      end
 
       # Returns +value+ as an instance of the value object class +klass+, building it from a Hash.
       #: (Class klass, untyped value) -> untyped

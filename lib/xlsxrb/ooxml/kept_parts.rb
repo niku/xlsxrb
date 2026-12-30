@@ -275,6 +275,24 @@ module Xlsxrb
           @pieces.map { |piece| text_of(piece, numbers, written, relationship_ids) }.join
         end
 
+        # A shape whose text is that of a cell. The tag has no id, so it is in one of the pieces.
+        TEXT_LINK = /(<(?:[\w.-]++:)?sp\s(?:[^<>"']|"[^"]*+"|'[^']*+')*?\stextlink\s*+=\s*+)(["'])(.*?)\2/m
+        private_constant :TEXT_LINK
+
+        # Returns the anchor with the new names of sheets that +renaming+ has, or itself if it names none of them.
+        #: (Renaming renaming) -> Anchor
+        def renamed(renaming)
+          pieces = @pieces.map do |piece|
+            next piece unless piece.is_a?(String) && piece.include?("textlink")
+
+            piece.gsub(TEXT_LINK) { |text| renaming.attribute(Regexp.last_match(3).to_s)&.then { |link| [Regexp.last_match(1), '"', link, '"'].join } || text }
+          end
+          links = @links.map { |link| link.kind == :place ? Link.new(link.id, link.kind, renaming.link(link.value)) : link }
+          return self if pieces == @pieces && links.map(&:value) == @links.map(&:value)
+
+          self.class.new(pieces, links, @object_count, content: @content, declarations: @declarations)
+        end
+
         # Returns whether what is in the anchor can stand in one for the place of +object+: a picture without a size
         # has nowhere to state the one of an object that ends at a cell.
         #: (Elements::Image | Elements::Shape object) -> bool
@@ -567,13 +585,21 @@ module Xlsxrb
       class WorkbookSource
         attr_reader :file #: Object
 
-        #: (Object file, Elements::Workbook workbook) -> void
-        def initialize(file, workbook)
+        #: (Object file, Elements::Workbook workbook, ?sheets: Array[Elements::Worksheet], ?styles: Elements::Styles) -> void
+        def initialize(file, workbook, sheets: workbook.sheets, styles: workbook.styles)
           @file = file
           # The rows are not held here, so that those of a changed sheet are not kept in memory.
-          @rows = workbook.sheets.to_h { |sheet| [sheet.name, sheet.rows.object_id] }.freeze
-          @styles = workbook.styles
+          @rows = sheets.to_h { |sheet| [sheet.name, sheet.rows.object_id] }.freeze
+          @styles = styles
           freeze
+        end
+
+        # Returns what +changed+ holds, which is +original+ with new names of its sheets in the formulas. The
+        # rows that are those of the file but for these names have the values that the parts were made from.
+        #: (Elements::Workbook original, Elements::Workbook changed) -> WorkbookSource
+        def renamed(original, changed)
+          held = changed.sheets.select.with_index { |_, index| rows?(original.sheets[index]) }
+          self.class.new(@file, changed, sheets: held, styles: @styles)
         end
 
         # Returns whether +sheet+ has the rows that the sheet of its name was loaded with.
@@ -611,6 +637,12 @@ module Xlsxrb
           freeze
         end
 
+        #: (Renaming renaming) -> DrawingSource
+        def renamed(renaming)
+          others = @others.map { |place, anchor| [place, renaming.part(anchor)] } #: Array[[Integer, Anchor]]
+          others == @others ? self : self.class.new(@file, others)
+        end
+
         #: (Elements::Worksheet original, Elements::Worksheet changed) -> Elements::Worksheet
         def carry(_original, changed)
           KeptParts.keep(changed, self)
@@ -645,6 +677,16 @@ module Xlsxrb
 
         #: () -> Object
         def file = @drawing.file
+
+        #: (Renaming renaming) -> ObjectSource
+        def renamed(renaming)
+          drawing = renaming.part(@drawing)
+          anchor = renaming.part(@anchor)
+          part = renaming.part(@part)
+          return self if [drawing, anchor, part].zip([@drawing, @anchor, @part]).all? { |new, old| new.equal?(old) }
+
+          self.class.new(drawing: drawing, place: @place, member: @member, id: @id, anchor: anchor, part: part, moved: @moved)
+        end
 
         # Returns +original+ if +changed+ is equal to it, and otherwise +changed+ with what still holds:
         # the anchor of a chart with a new title, the part of a chart in another place, what is in the anchor of a
@@ -683,7 +725,17 @@ module Xlsxrb
         REFERENCE = %r{(<((?:[\w.-]++:)?)f(?:\s[^<>]*+)?>([^<]++)</\2f>\s*+)<\2(num|str|multiLvlStr)Cache>(.*?)</\2\4Cache>}m
         POINT = %r{<((?:[\w.-]++:)?)pt\s[^<>]*?\bidx\s*+=\s*+["'](\d++)["'][^<>]*+>\s*+<\1v>([^<]*+)</\1v>}
         FORMAT_CODE = %r{<((?:[\w.-]++:)?)formatCode>[^<]*+</\1formatCode>}
-        private_constant :REFERENCE, :POINT, :FORMAT_CODE
+        # The elements that hold references, those of the extensions too, and the pivot table that the chart shows.
+        FORMULA = %r{(<((?:[\w.-]++:)?)(f|sqref)(?:\s[^<>]*+)?>)([^<]++)(?=</\2\3>)}
+        PIVOT_SOURCE = /(<(?:[\w.-]++:)?pivotSource(?:\s[^<>]*+)?>\s*+<(?:[\w.-]++:)?name>)([^<]*+)(?=<)/
+        private_constant :REFERENCE, :POINT, :FORMAT_CODE, :FORMULA, :PIVOT_SOURCE
+
+        #: (Renaming renaming) -> ChartPart
+        def renamed(renaming)
+          xml = @xml.gsub(FORMULA) { |text| renaming.text(Regexp.last_match(4).to_s)&.then { |formula| "#{Regexp.last_match(1)}#{formula}" } || text }
+          xml = xml.sub(PIVOT_SOURCE) { |text| renaming.pivot_table(Regexp.last_match(2).to_s)&.then { |name| "#{Regexp.last_match(1)}#{name}" } || text }
+          xml == @xml ? self : self.class.new(xml, @links)
+        end
 
         # Returns the text of the part with the values that the cells have now. The part holds a copy of the
         # values of the cells it names. The block returns how many cells a reference names, with the value of
@@ -752,6 +804,14 @@ module Xlsxrb
           @source_sheet = source_sheet&.dup&.freeze
           freeze
         end
+
+        #: (Renaming renaming) -> PivotCachePart
+        def renamed(renaming)
+          name = @source_sheet && renaming.name(@source_sheet) or return self
+          tag = Markup.enum_for(:each_tag, @xml.b.freeze).find { |found| found.name == "worksheetSource" } or return self
+
+          self.class.new(KeptParts.with_attributes(@xml, tag, { "sheet" => name }), records: @records, records_id: @records_id, source_sheet: name)
+        end
       end
 
       # What a loaded pivot table holds.
@@ -768,6 +828,12 @@ module Xlsxrb
           freeze
         end
 
+        #: (Renaming renaming) -> PivotSource
+        def renamed(renaming)
+          cache = renaming.part(@cache)
+          cache.equal?(@cache) ? self : self.class.new(@file, @xml, cache)
+        end
+
         # Returns whether the pivot table names a differential format or a number format of the workbook.
         #: () -> bool
         def formats?
@@ -780,6 +846,84 @@ module Xlsxrb
         #: (Elements::PivotTable original, Elements::PivotTable changed) -> Elements::PivotTable
         def carry(original, changed)
           changed.eql?(original) ? original : changed
+        end
+      end
+
+      # Gives sheets new names in what is kept of a loaded workbook. A part that several objects share is one
+      # part afterwards too.
+      class Renaming
+        #: () { (String) -> String? } -> void
+        def initialize(&name)
+          @name = name
+          @parts = {}.compare_by_identity #: Hash[untyped, untyped]
+        end
+
+        # Returns the new name of the sheet that +name+ stands for, or nil if it keeps its name.
+        #: (String name) -> String?
+        def name(name) = @name.call(name)
+
+        # Returns the part with the new names, or the one that is given if it names none of the sheets.
+        #: (untyped part) -> untyped
+        def part(part)
+          part && @parts.fetch(part) { @parts[part] = part.renamed(self) }
+        end
+
+        # Returns +changed+, which is +original+ with new names in its attributes, with what +original+ keeps.
+        #: (Elements::Worksheet original, Elements::Worksheet changed) -> Elements::Worksheet
+        def sheet(original, changed)
+          lists = %i[images charts shapes pivot_tables].to_h { |key| [key, objects(original.public_send(key), changed.public_send(key))] }
+          lists.reject! { |key, list| list.equal?(changed.public_send(key)) }
+          changed = changed.with(**lists) unless lists.empty?
+          object(original, changed)
+        end
+
+        # Returns the text of a formula in XML with the new names, or nil if it has none of the sheets.
+        #: (String xml) -> String?
+        def text(xml)
+          given = formula(xml)
+          XmlBuilder.escape(given) if given
+        end
+
+        # Returns what {text} does for the value of an attribute.
+        #: (String xml) -> String?
+        def attribute(xml)
+          given = formula(xml)
+          XmlBuilder.escape_attribute(given) if given
+        end
+
+        # Returns the target of a link to a place in the workbook with the new names.
+        #: (String target) -> String
+        def link(target)
+          SheetReferences.renamed(target.delete_prefix("#"), &@name).then { |place| "##{place}" }.freeze
+        end
+
+        # Returns the name of a pivot table in XML, "[Book.xlsx]Sheet!Name", with the new name of its sheet, or nil.
+        #: (String xml) -> String?
+        def pivot_table(xml)
+          book, bracket, place = XmlBuilder.unescape(xml).rpartition("]")
+          given = SheetReferences.renamed_place(place, &@name)
+          XmlBuilder.escape([book, bracket, given].join) unless given.equal?(place)
+        end
+
+        private
+
+        #: (String xml) -> String?
+        def formula(xml)
+          text = XmlBuilder.unescape(xml)
+          given = SheetReferences.renamed(text, &@name)
+          given unless given.equal?(text)
+        end
+
+        #: (Array[untyped] originals, Array[untyped] changed) -> Array[untyped]
+        def objects(originals, changed)
+          list = originals.zip(changed).map { |original, object| object(original, object) }
+          list.zip(changed).all? { |new, old| new.equal?(old) } ? changed : list
+        end
+
+        #: (untyped original, untyped changed) -> untyped
+        def object(original, changed)
+          source = part(KeptParts.of(original))
+          source.equal?(KeptParts.of(changed)) ? changed : KeptParts.keep(changed, source)
         end
       end
 
@@ -976,11 +1120,18 @@ module Xlsxrb
       # Returns +xml+ with other values, which are numbers, of attributes of its first element.
       #: (String xml, Hash[String, Integer] values) -> String
       def self.with_root_attributes(xml, values)
+        tag = Markup.root(xml)
+        tag ? with_attributes(xml, tag, values) : xml
+      end
+
+      # Returns +xml+ with other values of attributes of +tag+, which is one of its tags.
+      #: (String xml, Markup::Tag tag, Hash[String, Integer | String] values) -> String
+      def self.with_attributes(xml, tag, values)
         bytes = xml.b
-        tag = Markup.root(xml) or return xml
-        edits = values.map do |name, number|
+        edits = values.map do |name, given|
+          text = XmlBuilder.escape_attribute(given)
           _, value, first = tag.attributes.find { |key, _, _| key == name }
-          value && first ? [first, value.bytesize, number.to_s] : [tag.name_stop, 0, [" ", name, '="', number.to_s, '"'].join]
+          value && first ? [first, value.bytesize, text] : [tag.name_stop, 0, [" ", name, '="', text, '"'].join]
         end
         edits.sort_by { |first, _, _| -first }.each { |first, size, text| bytes[first, size] = text.b }
         bytes.force_encoding(Encoding::UTF_8)

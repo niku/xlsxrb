@@ -944,4 +944,105 @@ class KeptPartsTest < Test::Unit::TestCase
       end
     end
   end
+
+  test "a chart is written as it was read under the new name of a sheet" do
+    extra = '<c:extLst><c:ext uri="{A}" xmlns:c15="urn:c15"><c15:fullRef><c15:sqref>Data!$B$2:$B$9</c15:sqref></c15:fullRef><c15:f>[1]Data!$A$1</c15:f></c:ext></c:extLst>'
+    bytes = chart_file(chart_part(extra: extra), rels: [["rId3", "http://schemas.microsoft.com/office/2011/relationships/chartStyle", "style9.xml"]], parts: { "xl/charts/style9.xml" => CHART_STYLE })
+    workbook = read(bytes)
+    before = parts_of(Xlsxrb.write(workbook))
+    renamed = workbook.rename_sheet("Data", "R&D's")
+    after = parts_of(Xlsxrb.write(renamed))
+    name = "&apos;R&amp;D&apos;&apos;s&apos;"
+    chart = "xl/charts/chart1.xml"
+    assert_equal before[chart].gsub(/(?<!\])Data!/, "#{name}!"), after[chart]
+    assert_equal 4, before[chart].scan("Data!").size
+    assert_equal 3, after[chart].scan(name).size
+    assert_equal before.except(chart, "xl/workbook.xml"), after.except(chart, "xl/workbook.xml")
+    assert_equal "'R&D''s'!$B$2:$B$3", renamed[0].charts.first.series.first.values
+
+    # The cached values follow the cells of the sheet under its new name.
+    rows = renamed[0].rows.first(1) + [renamed[0].rows[1].with(cells: [renamed[0].rows[1].cells[1].with(value: 7)])]
+    assert_include parts_of(Xlsxrb.write(with_sheet(renamed, rows: rows)))[chart], '<c:pt idx="0"><c:v>7</c:v></c:pt>'
+    # An object that names no sheet is the same one afterwards.
+    assert_same workbook[0].charts.first, workbook.rename_sheet("Other", "New")[0].charts.first
+  end
+
+  test "the pivot tables and their cache are written as they were read under the new name of the source" do
+    workbook = read(pivot_file)
+    before = parts_of(Xlsxrb.write(workbook))
+    renamed = workbook.rename_sheet("Data", "Q&A 1")
+    after = parts_of(Xlsxrb.write(renamed))
+    cache = "xl/pivotCache/pivotCacheDefinition1.xml"
+    assert_equal before[cache].sub('sheet="Data"', 'sheet="Q&amp;A 1"'), after[cache]
+    assert_include before[cache], 'sheet="Data"'
+    assert_equal before.except(cache, "xl/workbook.xml"), after.except(cache, "xl/workbook.xml")
+    assert_equal ["'Q&A 1'!A1:B3"] * 2, renamed[1].pivot_tables.map(&:source_ref)
+
+    # The source is read again only if its rows are other ones, before or after the new name.
+    refreshed = ->(changed) { parts_of(Xlsxrb.write(changed))[cache].include?('refreshOnLoad="1"') }
+    rows = workbook[0].rows.first(2)
+    assert_true refreshed.call(with_sheet(workbook, rows: rows).rename_sheet("Data", "New"))
+    assert_true refreshed.call(with_sheet(renamed, rows: rows))
+    assert_false refreshed.call(renamed.rename_sheet("Pivot", "Table").rename_sheet(0, "Data"))
+  end
+
+  test "formulas with the new name of a sheet do not count as other values of the cells" do
+    workbook = Xlsxrb.build do |b|
+      b.sheet("Data") do |s|
+        s.row(%w[Region Amount])
+        s.row(["North", Xlsxrb.formula("Data!C2", cached_value: 1)])
+      end
+      b.sheet("Pivot") { |s| s.pivot_table("Data!A1:B2", row_fields: [0], data_fields: [{ field: 1 }], destination: "A3") }
+    end
+    cache = "xl/pivotCache/pivotCacheDefinition1.xml"
+    bytes = Xlsxrb.write(workbook)
+    bytes = rewrite(bytes, { cache => parts_of(bytes)[cache].sub(' refreshOnLoad="1"', "") })
+    renamed = read(bytes).rename_sheet("Data", "New")
+    assert_equal "New!C2", renamed[0]["B2"].formula_expression
+    assert_not_include parts_of(Xlsxrb.write(renamed))[cache], "refreshOnLoad"
+  end
+
+  test "the chart of a pivot table is written as it was read under the new name of its sheet" do
+    ["[Book.xlsx]Pivot!Sales", "[Book.xlsx]'Pivot'!Sales"].zip(["[Book.xlsx]It's &amp;!Sales", "[Book.xlsx]'It''s &amp;'!Sales"]).each do |name, expected|
+      built = pivot_workbook
+      chart = Xlsxrb.build { |b| b.sheet("S") { |s| s.chart(:column, series: [{ values: "Data!$B$2:$B$3" }]) } }[0].charts
+      bytes = Xlsxrb.write(with_sheet(built, 1, charts: chart, pivot_tables: [built[1].pivot_tables.first.with(name: "Sales")]))
+      part = parts_of(bytes)["xl/charts/chart1.xml"]
+      workbook = read(rewrite(bytes, { "xl/charts/chart1.xml" => part.sub("<c:chart>", "<c:pivotSource><c:name>#{name}</c:name><c:fmtId val=\"0\"/></c:pivotSource><c:chart>") }))
+      # The apostrophes and the sign are given as references.
+      written = parts_of(Xlsxrb.write(workbook.rename_sheet("Pivot", "It's &")))["xl/charts/chart1.xml"]
+      assert_include written.gsub("&apos;", "'"), "<c:pivotSource><c:name>#{expected}</c:name>"
+    end
+  end
+
+  test "shapes, groups, and lines are written as they were read under the new name of a sheet" do
+    linked = shape(7, "A", link: '<a:hlinkClick r:id="rId5"/>').sub('textlink=""', 'textlink="Data!$A$1"')
+    bytes = with_drawing(anchor(linked), anchor(group(6, shape(8, "B").sub('textlink=""', "textlink='Data!$A$2'"), shape(9, "C"))), anchor(connector(10, 7, 8)),
+                         anchor(shape(11, "D", link: '<a:hlinkClick r:id="rId6"/>')),
+                         rels: [["rId5", "hyperlink", "#Data!A1"], ["rId6", "hyperlink", "#Other!A1"]])
+    workbook = read(bytes)
+    before = parts_of(Xlsxrb.write(workbook))
+    renamed = workbook.rename_sheet("Data", "My Data")
+    after = parts_of(Xlsxrb.write(renamed))
+    drawing = "xl/drawings/drawing1.xml"
+    assert_equal before[drawing].gsub(/textlink=(["'])Data!(\$A\$\d)\1/, 'textlink="&apos;My Data&apos;!\2"'), after[drawing]
+    assert_include after[drawing], "<xdr:grpSp>"
+    assert_equal 2, after[drawing].scan("My Data").size
+    links = "xl/drawings/_rels/drawing1.xml.rels"
+    assert_equal(["#&apos;My Data&apos;!A1", "#Other!A1"], after[links].scan(/Target="([^"]*)"/).flatten.map { |target| target.gsub("'", "&apos;") })
+    assert_equal ["'My Data'!$A$1", "'My Data'!$A$2"], renamed[0].shapes.first(2).map(&:text_link)
+
+    # A moved shape and one in another sheet have the new name too.
+    moved = with_sheet(workbook, shapes: [workbook[0].shapes[0].with(from_row: 2)]).rename_sheet("Data", "New")
+    assert_include drawing_of(moved), 'textlink="New!$A$1"><xdr:nvSpPr><xdr:cNvPr id="7" name="A"><a:hlinkClick'
+    assert_include drawing_of(moved), "<xdr:style>"
+  end
+
+  test "a renamed workbook does not take what was kept of another one" do
+    chart = read(chart_file(chart_part(extra: '<c:extLst><c:ext uri="{A}"/></c:extLst>')))[0].charts
+    workbook = with_sheet(read(file({})), charts: chart, shapes: []).rename_sheet("Data", "New")
+    written = parts_of(Xlsxrb.write(workbook))["xl/charts/chart1.xml"]
+    assert_not_include written, 'uri="{A}"'
+    assert_include written, "<c:f>New!$B$2:$B$3</c:f>"
+  end
 end

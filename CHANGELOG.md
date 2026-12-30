@@ -1,3 +1,8 @@
+## [Unreleased]
+
+### Added
+- `rename_sheet` of `Elements::Workbook` returns a workbook in which a sheet has another name, also in the formulas, defined names, data validations, conditional formats, charts, pivot tables, sparklines, links, tables, and shapes that refer to it ([ADR 0064](docs/adr/0064-rename-sheet-changes-the-references-to-the-sheet.md)): `workbook.rename_sheet("Sheet1", "Sales 2026")`. What a loaded chart, pivot table, or shape holds beside its attributes has the new name too. `with(name:)` of a sheet changes only its name, as before.
+
 ## [0.4.2] - 2026-12-30
 
 ### Changed

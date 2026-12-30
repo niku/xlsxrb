@@ -1252,6 +1252,18 @@ namespace :mutant do
         ]
       },
       {
+        pattern: %r{\A(lib/xlsxrb/ooxml/sheet_references\.rb|test/xlsxrb/ooxml/sheet_references_test\.rb)\z},
+        tests: ["./test/xlsxrb/ooxml/sheet_references_test.rb"],
+        shard: 5,
+        subjects: [
+          "Xlsxrb::Ooxml::SheetReferences.renamed",
+          "Xlsxrb::Ooxml::SheetReferences.renamed_place",
+          "Xlsxrb::Ooxml::SheetReferences.in_titles",
+          "Xlsxrb::Ooxml::SheetReferences.plain?",
+          "Xlsxrb::Ooxml::SheetReferences.series_name?"
+        ]
+      },
+      {
         pattern: %r{\A(lib/xlsxrb/ooxml/zip_generator\.rb|test/zip_generator_test\.rb)\z},
         tests: ["./test/zip_generator_test.rb"],
         shard: 5,

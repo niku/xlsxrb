@@ -40,7 +40,7 @@ Maintaining a gem that supports both reading and writing across streaming and in
 
 ### Autonomous Quality Assurance
 
-To maintain its multi-layered QA suite (Steep static typing, 100% mutation kill rate across 75 subjects, ECMA-376 XSD validation, and $O(1)$ streaming memory) without high manual maintenance overhead, xlsxrb defines remediation workflows for AI coding agents ([AGENTS.md](AGENTS.md), [docs/QA_AGENTS.md](docs/QA_AGENTS.md)).
+To maintain its multi-layered QA suite (Steep static typing, 100% mutation kill rate across 80 subjects, ECMA-376 XSD validation, and $O(1)$ streaming memory) without high manual maintenance overhead, xlsxrb defines remediation workflows for AI coding agents ([AGENTS.md](AGENTS.md), [docs/QA_AGENTS.md](docs/QA_AGENTS.md)).
 
 ## Installation
 
@@ -147,7 +147,15 @@ puts sheet.hyperlink("B2").url
 
 `Xlsxrb.write(workbook)` writes a new file from this model. A part of the loaded file that the model does not hold is not in the new file, and there is no warning for it: macros (`vbaProject.bin`), chart sheets, charts of the types that Excel 2016 added, data connections, slicers, controls and embedded objects, custom XML, custom views, pictures in cells and linked data types (cells have their text), furigana, printer settings, the alternative text of tables, the date axis of sparklines, and the parts of conditional formats and data validations that Excel keeps outside the ones of the first file format, such as icon sets of three stars and rules that refer to another sheet. The theme, with its colors and fonts, the calculation and window settings, and the links that formulas have to other workbooks are kept. An image, a shape, a chart, and a pivot table that are not changed are written as they were read, with what the model does not hold of them, and so are an image, a shape, and a chart that `with` has only moved or resized; one that `with` has changed otherwise is written from its attributes, and the rest of it is lost ([ADR 0063](docs/adr/0063-a-loaded-drawing-that-is-only-moved-keeps-what-was-read.md)). Keep the original file when it may hold any of these parts.
 
-A sheet that is renamed with `sheet.with(name: "Sales")` leaves the formulas, defined names, data validations, conditional formats, charts, and pivot tables that refer to it at its old name, without a warning. Give each of them the new name too, as `chart.with(series: chart.series.map { |series| series.with(values: "Sales!$B$2:$B$3") })`.
+A sheet that is renamed with `sheet.with(name: "Sales")` leaves the formulas, defined names, data validations, conditional formats, charts, and pivot tables that refer to it at its old name, without a warning. `rename_sheet` of the workbook gives the sheet the new name in all of them ([ADR 0064](docs/adr/0064-rename-sheet-changes-the-references-to-the-sheet.md)):
+
+```ruby
+wb = Xlsxrb.load("workbook.xlsx")
+wb = wb.rename_sheet("Sheet1", "Sales 2026")
+wb.sheet_names # => ["Sales 2026"]
+```
+
+It does not change a text that a formula makes a reference of, as in `INDIRECT("Sheet1!A1")`.
 
 ### In-Memory Build (Document Creation)
 
@@ -330,7 +338,7 @@ Verified by a multi-layered QA architecture:
 * Microsoft Open XML SDK Validation: Validates generated OOXML structures against Microsoft's official SDK.
 * Visual Regression Testing (VRT): Headless LibreOffice Calc pixel-by-pixel rendering checks.
 * Contract & Round-Trip Tests: Verifies parity between Streaming and In-Memory APIs and round-trip read/write accuracy.
-* Mutation Testing (Mutant): 100% mutant kill rate (6,686/6,686 mutations across 75 subjects) on pure algorithms, predicates, and coordinates ([docs/MUTATION_TESTING.md](docs/MUTATION_TESTING.md)).
+* Mutation Testing (Mutant): 100% mutant kill rate (7,135/7,135 mutations across 80 subjects) on pure algorithms, predicates, and coordinates ([docs/MUTATION_TESTING.md](docs/MUTATION_TESTING.md)).
 * Security & DoS Protection: Formula injection mitigation and ZIP bomb protection.
 
 For full architectural details, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/QUALITY_ASSURANCE.md](docs/QUALITY_ASSURANCE.md).

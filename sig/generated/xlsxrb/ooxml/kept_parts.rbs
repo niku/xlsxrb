@@ -175,6 +175,13 @@ module Xlsxrb
         # : (numbers: Hash[Integer, Integer], written: Hash[Integer, bool], relationship_ids: Hash[String, String]) -> String
         def to_xml: (numbers: Hash[Integer, Integer], written: Hash[Integer, bool], relationship_ids: Hash[String, String]) -> String
 
+        # A shape whose text is that of a cell. The tag has no id, so it is in one of the pieces.
+        TEXT_LINK: ::Regexp
+
+        # Returns the anchor with the new names of sheets that +renaming+ has, or itself if it names none of them.
+        # : (Renaming renaming) -> Anchor
+        def renamed: (Renaming renaming) -> Anchor
+
         # Returns whether what is in the anchor can stand in one for the place of +object+: a picture without a size
         # has nowhere to state the one of an object that ends at a cell.
         # : (Elements::Image | Elements::Shape object) -> bool
@@ -298,8 +305,13 @@ module Xlsxrb
       class WorkbookSource
         attr_reader file: Object
 
-        # : (Object file, Elements::Workbook workbook) -> void
-        def initialize: (Object file, Elements::Workbook workbook) -> void
+        # : (Object file, Elements::Workbook workbook, ?sheets: Array[Elements::Worksheet], ?styles: Elements::Styles) -> void
+        def initialize: (Object file, Elements::Workbook workbook, ?sheets: Array[Elements::Worksheet], ?styles: Elements::Styles) -> void
+
+        # Returns what +changed+ holds, which is +original+ with new names of its sheets in the formulas. The
+        # rows that are those of the file but for these names have the values that the parts were made from.
+        # : (Elements::Workbook original, Elements::Workbook changed) -> WorkbookSource
+        def renamed: (Elements::Workbook original, Elements::Workbook changed) -> WorkbookSource
 
         # Returns whether +sheet+ has the rows that the sheet of its name was loaded with.
         # : (untyped sheet) -> bool
@@ -323,6 +335,9 @@ module Xlsxrb
 
         # : (Object file, Array[[Integer, Anchor]] others) -> void
         def initialize: (Object file, Array[[ Integer, Anchor ]] others) -> void
+
+        # : (Renaming renaming) -> DrawingSource
+        def renamed: (Renaming renaming) -> DrawingSource
 
         # : (Elements::Worksheet original, Elements::Worksheet changed) -> Elements::Worksheet
         def carry: (Elements::Worksheet original, Elements::Worksheet changed) -> Elements::Worksheet
@@ -354,6 +369,9 @@ module Xlsxrb
         # : () -> Object
         def file: () -> Object
 
+        # : (Renaming renaming) -> ObjectSource
+        def renamed: (Renaming renaming) -> ObjectSource
+
         # Returns +original+ if +changed+ is equal to it, and otherwise +changed+ with what still holds:
         # the anchor of a chart with a new title, the part of a chart in another place, what is in the anchor of a
         # picture or a shape in another place.
@@ -375,6 +393,14 @@ module Xlsxrb
         POINT: ::Regexp
 
         FORMAT_CODE: ::Regexp
+
+        # The elements that hold references, those of the extensions too, and the pivot table that the chart shows.
+        FORMULA: ::Regexp
+
+        PIVOT_SOURCE: ::Regexp
+
+        # : (Renaming renaming) -> ChartPart
+        def renamed: (Renaming renaming) -> ChartPart
 
         # Returns the text of the part with the values that the cells have now. The part holds a copy of the
         # values of the cells it names. The block returns how many cells a reference names, with the value of
@@ -408,6 +434,9 @@ module Xlsxrb
 
         # : (String xml, records: String?, records_id: String?, source_sheet: String?) -> void
         def initialize: (String xml, records: String?, records_id: String?, source_sheet: String?) -> void
+
+        # : (Renaming renaming) -> PivotCachePart
+        def renamed: (Renaming renaming) -> PivotCachePart
       end
 
       # What a loaded pivot table holds.
@@ -421,6 +450,9 @@ module Xlsxrb
         # : (Object file, String xml, PivotCachePart cache) -> void
         def initialize: (Object file, String xml, PivotCachePart cache) -> void
 
+        # : (Renaming renaming) -> PivotSource
+        def renamed: (Renaming renaming) -> PivotSource
+
         # Returns whether the pivot table names a differential format or a number format of the workbook.
         # : () -> bool
         def formats?: () -> bool
@@ -429,6 +461,52 @@ module Xlsxrb
 
         # : (Elements::PivotTable original, Elements::PivotTable changed) -> Elements::PivotTable
         def carry: (Elements::PivotTable original, Elements::PivotTable changed) -> Elements::PivotTable
+      end
+
+      # Gives sheets new names in what is kept of a loaded workbook. A part that several objects share is one
+      # part afterwards too.
+      class Renaming
+        # : () { (String) -> String? } -> void
+        def initialize: () { (String) -> String? } -> void
+
+        # Returns the new name of the sheet that +name+ stands for, or nil if it keeps its name.
+        # : (String name) -> String?
+        def name: (String name) -> String?
+
+        # Returns the part with the new names, or the one that is given if it names none of the sheets.
+        # : (untyped part) -> untyped
+        def part: (untyped part) -> untyped
+
+        # Returns +changed+, which is +original+ with new names in its attributes, with what +original+ keeps.
+        # : (Elements::Worksheet original, Elements::Worksheet changed) -> Elements::Worksheet
+        def sheet: (Elements::Worksheet original, Elements::Worksheet changed) -> Elements::Worksheet
+
+        # Returns the text of a formula in XML with the new names, or nil if it has none of the sheets.
+        # : (String xml) -> String?
+        def text: (String xml) -> String?
+
+        # Returns what {text} does for the value of an attribute.
+        # : (String xml) -> String?
+        def attribute: (String xml) -> String?
+
+        # Returns the target of a link to a place in the workbook with the new names.
+        # : (String target) -> String
+        def link: (String target) -> String
+
+        # Returns the name of a pivot table in XML, "[Book.xlsx]Sheet!Name", with the new name of its sheet, or nil.
+        # : (String xml) -> String?
+        def pivot_table: (String xml) -> String?
+
+        private
+
+        # : (String xml) -> String?
+        def formula: (String xml) -> String?
+
+        # : (Array[untyped] originals, Array[untyped] changed) -> Array[untyped]
+        def objects: (Array[untyped] originals, Array[untyped] changed) -> Array[untyped]
+
+        # : (untyped original, untyped changed) -> untyped
+        def object: (untyped original, untyped changed) -> untyped
       end
 
       # Collects what is kept while a file is loaded.
@@ -506,6 +584,10 @@ module Xlsxrb
       # Returns +xml+ with other values, which are numbers, of attributes of its first element.
       # : (String xml, Hash[String, Integer] values) -> String
       def self.with_root_attributes: (String xml, Hash[String, Integer] values) -> String
+
+      # Returns +xml+ with other values of attributes of +tag+, which is one of its tags.
+      # : (String xml, Markup::Tag tag, Hash[String, Integer | String] values) -> String
+      def self.with_attributes: (String xml, Markup::Tag tag, Hash[String, Integer | String] values) -> String
 
       # Returns what the drawing of +sheet+ is written from, in its order: a Hash with the :kind and
       # the :index for each image, chart, and shape, and one with the :anchor for each anchor that is
