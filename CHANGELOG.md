@@ -11,6 +11,7 @@
   - The same in a Hash that makes a part: `Elements::DrawingLine.new(color: { scheme: "accent1" })` or `sheet.with(page_setup: { orientation: "landscape" })`.
 
   Some classes, such as the parts of a chart and `Elements::ColorScale`, raise for the first two already. A number outside its range and a String that names no known value do not warn. What a file gives does not warn either, also when it is given again, as in `shape.with(**shape.to_h)`.
+- A value of another type warns in `sparkline_group` (`line_weight:`, `manual_max:`, `manual_min:`, and the keywords that are true or false), in `formula`, `shared_formula`, and `array_formula` (`ref:`, `shared_index:`, `dynamic:`), and for the `font_id:` of `phonetic_properties=`. It was written into the file, or held as 0. These calls raise `ArgumentError` in 0.5.0.
 - These constants become private in 0.5.0, because only the library uses them. Ruby has no warning for the use of one:
   - `ATTRIBUTE_TYPES`, `KEY_ALIASES`, and `REMOVED_KEYWORDS` of the classes in `Xlsxrb::Elements` and of `Xlsxrb::StyleBuilder`, and `Elements::CustomProperty::TYPES`.
   - `Xlsxrb::StyleBuilder::OPTION_KEYS`, `NESTED_OPTION_KEYS`, and `FLAT_KEYS_BY_GROUP`.

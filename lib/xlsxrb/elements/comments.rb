@@ -202,8 +202,8 @@ module Xlsxrb
       attr_reader :created #: Time?
 
       # @param created [Time, Date, String, nil] When the comment was created. A String is in ISO 8601: one without a time
-      #   zone, as Excel writes it, is in UTC, and one with only a date is the start of that day. A String that is no
-      #   time is held as nil.
+      #   zone, as Excel writes it, is in UTC, and one with only a date is the start of that day. A value that
+      #   is no time is held as nil with a warning, and raises in 0.5.0.
       #: (?id: String?, ?ref: String?, ?text: String?, ?author: String?, ?author_id: String?, ?created: untyped, ?parent_id: String?, ?resolved: bool?, ?provider_id: String?) -> void
       def initialize(
         id: nil, ref: nil, text: nil, author: nil,

@@ -3595,6 +3595,10 @@ module Xlsxrb
       min_axis_type: :sparkline_axis_type,
       max_axis_type: :sparkline_axis_type
     }.freeze
+    SPARKLINE_GROUP_TYPES = {
+      line_weight: :number, manual_max: :number, manual_min: :number, display_hidden: :boolean, display_x_axis: :boolean, first: :boolean,
+      high: :boolean, last: :boolean, low: :boolean, markers: :boolean, negative: :boolean, right_to_left: :boolean
+    }.freeze
     DRAWING_LINE_END_VALUES = { type: :line_end_type, width: :line_end_size, length: :line_end_size }.freeze
     # The enumerations of the options of a line end, which a message names with the end that has them.
     LINE_END_CATEGORIES = %i[line_end_type line_end_size].freeze
@@ -6116,6 +6120,26 @@ module Xlsxrb
       Deprecation.warn("#{problem}. It will raise ArgumentError in version 0.5.0.", uplevel: nil)
     end
 
+    # Warns about the values of +given+ that are of another type than +types+ says, which 0.5.0 rejects. The
+    # methods that call this took any value.
+    #
+    # @param context [String] The method that takes the values.
+    # @param given [Hash{Symbol => Object}]
+    # @param types [Hash{Symbol => Object}] A type of {Elements::AttributeTypes} for each name.
+    # @api private
+    #: (String context, Hash[Symbol, untyped] given, Hash[Symbol, untyped] types) -> void
+    def self.warn_value_types(context, given, types)
+      types.each do |name, type|
+        value = given[name]
+        next if value.nil? || Elements::AttributeTypes.match?([type], value)
+
+        warn_rejected_value("#{context} #{name}: takes #{Elements::AttributeTypes.describe([type])}, got #{value.inspect}")
+      end
+    end
+
+    # The types of the keywords of {Xlsxrb.formula} and of the two methods for the other kinds of a formula.
+    FORMULA_TYPES = { ref: :text, shared_index: :integer, dynamic: :boolean }.freeze
+
     # Returns the number that a setter of a builder is given.
     #
     # @raise [ArgumentError] If it is no Integer.
@@ -7235,6 +7259,7 @@ module Xlsxrb
     def self.sparkline_group_keywords(opts)
       opts = validate_allowed_keywords(symbol_keys(opts), allowed: SPARKLINE_GROUP_KEYS, context: "sparkline_group",
                                                           aliases: { display_empty: :display_empty_cells_as, max: :manual_max, min: :manual_min })
+      warn_value_types("sparkline_group", opts, SPARKLINE_GROUP_TYPES)
       # Excel uses the limits of an axis of the type "custom" only, and the color of an axis that it draws.
       opts[:max_axis_type] ||= :custom if opts[:manual_max]
       opts[:min_axis_type] ||= :custom if opts[:manual_min]

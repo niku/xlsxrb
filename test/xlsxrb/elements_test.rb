@@ -2714,7 +2714,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([Time.utc(2026, 2, 3), true], tc5.with(created: Date.new(2026, 2, 3)).created.then { |time| [time, time.frozen?] })
     # created is a Time in UTC. A time without a zone is UTC, and a value that is no time is nil.
     created = ->(held) { Xlsxrb::Elements::ThreadedComment.new(created: held).created }
-    quiet = capture_warnings do
+    warnings = capture_warnings do
       {
         "2026-01-01" => Time.utc(2026, 1, 1), "2026-01-01T18:04:05Z" => Time.utc(2026, 1, 1, 18, 4, 5),
         "2019-05-14T16:20:26.52" => Time.utc(2019, 5, 14, 16, 20, Rational(2652, 100)), "2019-05-14T16:20:26" => Time.utc(2019, 5, 14, 16, 20, 26),
@@ -2737,7 +2737,9 @@ class ElementsTest < Test::Unit::TestCase
                 end
       assert_equal(Time.utc(2026, 1, 1, 18, 4, 5), matched)
     end
-    assert_equal("", quiet)
+    # Each of the ten that are no time is given three times, and "soon" once.
+    assert_equal(31, warnings.lines.grep(/ThreadedComment created: takes a Time, a Date, or a String in ISO 8601, got /).size)
+    assert_equal(31, warnings.lines.size)
 
     tc6 = Xlsxrb::Elements::ThreadedComment.new(id: "tc_id", text: "Comm", author: "User", parent_id: "pid")
     assert_equal("tc_id", tc6.id)

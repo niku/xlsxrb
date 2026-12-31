@@ -310,7 +310,7 @@ module Xlsxrb
 
       NAMES = {
         boolean: "true or false", string: "a String", base64: "a String in Base64", length: "a length with its unit, such as \"210mm\"", text: "a String or a Symbol", number: "a finite number",
-        integer: "an Integer",
+        integer: "an Integer", time: "a Time, a Date, or a String in ISO 8601",
         formula: "a formula, a number, a date, or true or false"
       }.freeze #: Hash[Symbol, String]
       # The text of ST_PositiveUniversalMeasure.
@@ -361,6 +361,7 @@ module Xlsxrb
         when :formula then formula?(value)
         when :number then number?(value)
         when :integer then value.is_a?(Integer)
+        when :time then !ThreadedComment.time(value).nil?
         else (type.begin.instance_of?(Integer) ? value.instance_of?(Integer) : number?(value)) && type.cover?(value)
         end
       end

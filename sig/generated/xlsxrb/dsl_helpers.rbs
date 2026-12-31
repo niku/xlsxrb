@@ -1949,6 +1949,8 @@ module Xlsxrb
 
     SPARKLINE_GROUP_ENUMS: untyped
 
+    SPARKLINE_GROUP_TYPES: untyped
+
     DRAWING_LINE_END_VALUES: untyped
 
     # The enumerations of the options of a line end, which a message names with the end that has them.
@@ -3315,6 +3317,19 @@ module Xlsxrb
     # @api private
     # : (String problem) -> void
     def self.warn_rejected_value: (String problem) -> void
+
+    # Warns about the values of +given+ that are of another type than +types+ says, which 0.5.0 rejects. The
+    # methods that call this took any value.
+    #
+    # @param context [String] The method that takes the values.
+    # @param given [Hash{Symbol => Object}]
+    # @param types [Hash{Symbol => Object}] A type of {Elements::AttributeTypes} for each name.
+    # @api private
+    # : (String context, Hash[Symbol, untyped] given, Hash[Symbol, untyped] types) -> void
+    def self.warn_value_types: (String context, Hash[Symbol, untyped] given, Hash[Symbol, untyped] types) -> void
+
+    # The types of the keywords of {Xlsxrb.formula} and of the two methods for the other kinds of a formula.
+    FORMULA_TYPES: untyped
 
     # Returns the number that a setter of a builder is given.
     #

@@ -479,6 +479,42 @@ class DeprecationsTest < Test::Unit::TestCase
     end
   end
 
+  test "a value of another type for a sparkline group, phonetic properties, and a formula" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    group = { sparklines: [{ sqref: "D1", formula: "Data!A1:C1" }] }
+    each_mode do |sheet|
+      assert_deprecated("sparkline_group line_weight: takes a finite number, got \"abc\". #{REJECTED}") { sheet.sparkline_group(**group, line_weight: "abc") }
+      assert_deprecated("sparkline_group manual_max: takes a finite number, got \"9\". #{REJECTED}") { sheet.sparkline_group(**group, manual_max: "9") }
+      assert_deprecated("sparkline_group markers: takes true or false, got 1. #{REJECTED}") { sheet.sparkline_group(**group, markers: 1) }
+      assert_deprecated("phonetic_properties= font_id: takes an Integer, got \"x\". #{REJECTED}") { sheet.phonetic_properties = { font_id: "x" } }
+      assert_quiet do
+        sheet.sparkline_group(**group, line_weight: 1.5, manual_max: 9, manual_min: 0, color_axis: "FF0000", markers: true, high: false)
+        [1, { "fontId" => 1 }, { type: :hiragana }].each { |given| sheet.phonetic_properties = given }
+      end
+    end
+    assert_deprecated("formula ref: takes a String or a Symbol, got 5. #{REJECTED}") { Xlsxrb.formula("A1", ref: 5) }
+    assert_deprecated("formula shared_index: takes an Integer, got \"0\". #{REJECTED}") { Xlsxrb.formula("A1", shared_index: "0") }
+    assert_deprecated("formula dynamic: takes true or false, got 1. #{REJECTED}") { Xlsxrb.formula("A1", dynamic: 1) }
+    assert_deprecated("shared_formula shared_index: takes an Integer, got 0.5. #{REJECTED}") { Xlsxrb.shared_formula(shared_index: 0.5) }
+    assert_deprecated("array_formula dynamic: takes true or false, got \"yes\". #{REJECTED}") { Xlsxrb.array_formula("A1", dynamic: "yes") }
+    assert_quiet do
+      Xlsxrb.formula("A1", ref: :A1, shared_index: 0)
+      Xlsxrb.formula("A1", dynamic: false)
+      Xlsxrb.array_formula("A1", ref: "A1:B1", dynamic: true)
+    end
+  end
+
+  test "a place, a name, and a time that a value object holds as it is given or not at all" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    assert_deprecated("Elements::Worksheet name: takes a String or a Symbol, got 5. #{REJECTED}") { E::Worksheet.new(name: 5) }
+    assert_deprecated("Elements::Worksheet print_area: takes a String or a Symbol, got [\"A1\"]. #{REJECTED}") { E::Worksheet.new(name: "S").with(print_area: ["A1"]) }
+    assert_deprecated("Elements::PivotTable destination: takes a String or a Symbol, got 5. #{REJECTED}") { E::PivotTable.new(source_ref: "S!A1:B2", destination: 5) }
+    ["soon", 5].each do |time|
+      assert_deprecated("Elements::ThreadedComment created: takes a Time, a Date, or a String in ISO 8601, got #{time.inspect}. #{REJECTED}") { E::ThreadedComment.new(ref: "A1", created: time) }
+    end
+    assert_quiet { [Time.now, Date.new(2026, 1, 2), "2026-01-02T03:04:05"].each { |time| E::ThreadedComment.new(ref: "A1", created: time) } }
+  end
+
   # What takes a value that the guard below gives, with the reason.
   GIVEN_EXCEPTIONS = {
     # A Cell and a Row are made at the rate of the rows and are not checked. errors reports their values.
@@ -493,9 +529,6 @@ class DeprecationsTest < Test::Unit::TestCase
     Font: %i[size], WorkbookProperties: %i[default_theme_version],
     # An index, or the name of the field or of the sheet.
     PivotDataField: %i[field base_field], PivotPageField: %i[field], WorkbookView: %i[active_sheet_index first_sheet_index],
-    # The methods of the builders that make the same take any value: formula, sparkline_group, and phonetic_properties=.
-    Formula: %i[shared_index dynamic], PhoneticProperties: %i[font_id],
-    SparklineGroup: %i[line_weight manual_max manual_min display_hidden display_x_axis first high last low markers negative right_to_left],
     # What errors returns. A caller does not make one.
     ValidationError: %i[column_index row_index sheet_index]
   }.freeze

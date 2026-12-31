@@ -9,7 +9,7 @@ module Xlsxrb
     # a category of {Elements::Enums}, or an Array of such alternatives. Of a range only the kind of the number
     # counts here; {Elements::Workbook#errors} names a number outside it. A type is as wide as what the method of a
     # builder that makes the same takes, and as what a file gives. An attribute without a type here takes any
-    # value, as formula, sparkline_group, and phonetic_properties= do for some, or its constructor rejects others.
+    # value, or its constructor rejects others.
     given_typed = ->(type, *names) { names.to_h { |name| [name, type] } }
     given_integer = Elements::AttributeTypes::UNSIGNED_INT
     given_note = %i[text number].freeze
@@ -24,12 +24,12 @@ module Xlsxrb
     given_gradient, given_pattern = SHAPE_FILL.values_at(:gradient, :pattern).map { |field| field.fetch(2) } #: untyped
     given_types = {
       Formula: {
-        type: :formula_type, data_table_ref1: :text, data_table_ref2: :text,
-        **given_typed.call(:boolean, :calculate_always, :always_calculate_array, :assign_to_name, :data_table_2d, :data_table_row)
+        **FORMULA_TYPES, type: :formula_type, data_table_ref1: :text, data_table_ref2: :text,
+                         **given_typed.call(:boolean, :calculate_always, :always_calculate_array, :assign_to_name, :data_table_2d, :data_table_row)
       },
       Hyperlink: { **OPTION_TYPES.fetch(:hyperlink), ref: :text },
       Comment: { **OPTION_TYPES.fetch(:comment), ref: :text, author_id: given_integer },
-      ThreadedComment: { **OPTION_TYPES.fetch(:threaded_comment), id: :string, ref: :text },
+      ThreadedComment: { **OPTION_TYPES.fetch(:threaded_comment), id: :string, ref: :text, created: :time },
       RichTextRun: { text: given_note },
       CoreProperties: OPTION_TYPES.fetch(:core_properties),
       AppProperties: OPTION_TYPES.fetch(:app_properties),
@@ -43,7 +43,7 @@ module Xlsxrb
       DefinedName: { hidden: :boolean, comment: given_note, value: :formula, local_sheet_id: given_integer, **given_typed.call(:text, :name, :local_sheet_name) },
       DimensionBounds: given_typed.call(given_integer, :min_row, :max_row, :min_column, :max_column),
       Workbook: { date1904: :boolean },
-      Worksheet: { state: :sheet_state, date1904: :boolean },
+      Worksheet: { name: :text, print_area: :text, state: :sheet_state, date1904: :boolean },
       Column: { **Elements::Column::ATTRIBUTE_TYPES, end_index: given_integer },
       SheetProperties: { **Elements::SheetProperties::ATTRIBUTE_TYPES, code_name: :text, sync_ref: :text },
       SheetFormat: { **Elements::SheetFormat::ATTRIBUTE_TYPES, base_column_width: :number },
@@ -66,6 +66,8 @@ module Xlsxrb
       DataValidation: { **OPTION_TYPES.fetch(:data_validation), sqref: :text },
       ConditionalFormat: { **OPTION_TYPES.fetch(:conditional_format), sqref: :text },
       Sparkline: { sqref: :text, formula: :formula },
+      SparklineGroup: SPARKLINE_GROUP_TYPES,
+      PhoneticProperties: { font_id: given_integer },
       AutoFilter: { ref: :text },
       FilterColumn: { column_id: given_integer, **FILTER_BUTTONS, blank: :boolean, custom_filters_and: :boolean },
       SortState: { ref: :text, **OPTION_TYPES.fetch(:sort_state) },
@@ -73,7 +75,7 @@ module Xlsxrb
       Table: { **OPTION_TYPES.fetch(:table), ref: :text, header_row_shown: :boolean },
       TableColumn: TABLE_COLUMN_VALUES,
       TableStyleInfo: TABLE_STYLE_VALUES,
-      PivotTable: PIVOT_VALUE_TYPES.fetch(:pivot_table),
+      PivotTable: { **PIVOT_VALUE_TYPES.fetch(:pivot_table), destination: :text },
       PivotTableStyleInfo: PIVOT_VALUE_TYPES.fetch(:style_info),
       # A field is given by its index or by its name.
       PivotDataField: { **PIVOT_VALUE_TYPES.fetch(:data_fields), **given_typed.call([given_integer, :text], :field, :base_field) },
