@@ -17758,9 +17758,11 @@
     "Xlsxrb::ChartBuilder#category_axis": [
       "auto",
       "base_time_unit",
+      "cross_between",
       "crosses",
       "crosses_at",
       "delete",
+      "display_units",
       "fill",
       "font",
       "label_alignment",

@@ -9,6 +9,10 @@
   - `Xlsxrb::StyleBuilder::OPTION_KEYS`, `NESTED_OPTION_KEYS`, and `FLAT_KEYS_BY_GROUP`.
   - `Xlsxrb::NumberFormatter::DATE_PATTERNS` and `MAX_FORMAT_CODE_LENGTH`.
 
+### Fixed
+- `with` of a chart, of its parts, and of a pivot table takes what the object holds already, as itself or as its Hash. `chart.with(series: chart.series.map(&:to_h), title: "T")` raised `ArgumentError` for a scatter chart that Excel wrote, whose lines have a width and no color, and `pivot_table.with(**pivot_table.to_h)` could change the caption of the data.
+- `category_axis:` of a scatter and of a bubble chart takes `cross_between:` and `display_units:`, as the horizontal axis of such a chart is an axis with numbers. They were read and written, and raised `ArgumentError` when they were given.
+
 ## [0.4.7] - 2026-12-31
 
 ### Changed

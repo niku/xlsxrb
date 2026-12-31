@@ -282,6 +282,10 @@ module Xlsxrb
       # Returns the attributes of a pivot table after +with+, with those that follow from the changes.
       #: (PivotTable table, Hash[Symbol, untyped] changes) -> Hash[Symbol, untyped]
       def self.changed(table, changes)
+        # What the pivot table holds already, as itself or as its Hash, is no change.
+        held = table.to_h
+        parts = attributes(table)
+        changes = changes.reject { |name, value| held.key?(name) && [held[name], parts[name]].include?(value) }
         # A pivot table that was given without its fields is completed when it is written.
         return changes if table.fields.empty? || (changes.keys - LOOSE).empty?
 

@@ -5986,9 +5986,12 @@ module Xlsxrb
       each_chart_part(:chart, chart, "chart") do |kind, part, context|
         reject_unwritten_keyword(:crosses_at, nil, "#{context} with crosses:") if part[:crosses] && part[:crosses_at]
         raise ArgumentError, "#{context} has no built_in_unit: and no custom_unit:, and is not written to the file" if kind.equal?(:display_units) && !part[:built_in_unit] && !part[:custom_unit]
-        next if !kind.equal?(:category_axis) || part[:type].equal?(:date)
+        next unless kind.equal?(:category_axis)
 
         xy = chart_of_points?(chart)
+        CHART_VALUE_KEYWORDS.each { |key| reject_unwritten_keyword(key, nil, "#{context} with series of type #{types.uniq.map(&:inspect).join(", ")}") if part[key] && !xy }
+        next if part[:type].equal?(:date)
+
         (xy ? CHART_DATE_KEYWORDS - CHART_UNIT_KEYWORDS : CHART_DATE_KEYWORDS).each { |key| reject_unwritten_keyword(key, nil, "#{context} without type: :date") if part[key] }
         next unless xy
 
@@ -7431,6 +7434,7 @@ module Xlsxrb
     }.freeze
     chart_category_values = {
       **chart_axis_scale, **chart_axis_skips, **chart_typed.call(:boolean, :auto, :no_multi_level_labels), label_offset: chart_index, type: :date,
+                                                                                                           cross_between: { enum: :chart_axis_cross_between }.freeze,
                                                                                                            **chart_enums.call({ label_alignment: :chart_label_alignment, base_time_unit: :chart_time_unit, major_time_unit: :chart_time_unit, minor_time_unit: :chart_time_unit })
     }.freeze
     chart_value_values = { **chart_axis_scale, cross_between: { enum: :chart_axis_cross_between }.freeze }.freeze
@@ -7483,7 +7487,7 @@ module Xlsxrb
           },
           removed: chart_removed.fetch(:chart)
         ),
-        category_axis: chart_axis_spec.call(chart_category_values, chart_axis_parts),
+        category_axis: chart_axis_spec.call(chart_category_values, chart_value_parts),
         value_axis: chart_axis_spec.call(chart_value_values, chart_value_parts),
         series_axis: chart_part_spec.call(:ChartAxis, { **chart_axis_places, **chart_axis_skips }, **chart_no_box, removed: chart_removed.fetch(:axis)),
         # An axis that is made apart from a chart, which can be any of the three.
@@ -7609,9 +7613,11 @@ module Xlsxrb
     # category axis does not, and those of a category axis that it does not take.
     CHART_XY_TYPES = %i[scatter bubble].freeze
     CHART_UNIT_KEYWORDS = %i[major_unit minor_unit].freeze
+    # The keywords of an axis with numbers, which the horizontal axis of a chart of points is.
+    CHART_VALUE_KEYWORDS = %i[cross_between display_units].freeze
     CHART_CATEGORY_KEYWORDS = %i[auto label_alignment label_offset tick_label_skip tick_mark_skip no_multi_level_labels].freeze
     private_constant :CHART_PARTS, :CHART_DRAWING_NAMES, :CHART_FLAT_PREFIXES, :CHART_FLAT_NAMES, :CHART_OPEN_ENUMS, :CHART_LISTS, :CHART_MARKER_TYPES,
-                     :CHART_SLICES, :CHART_TYPE_KEYWORDS, :CHART_SERIES_TYPE_KEYWORDS, :CHART_DATE_KEYWORDS, :CHART_XY_TYPES, :CHART_UNIT_KEYWORDS, :CHART_CATEGORY_KEYWORDS
+                     :CHART_SLICES, :CHART_TYPE_KEYWORDS, :CHART_SERIES_TYPE_KEYWORDS, :CHART_DATE_KEYWORDS, :CHART_XY_TYPES, :CHART_UNIT_KEYWORDS, :CHART_VALUE_KEYWORDS, :CHART_CATEGORY_KEYWORDS
 
     # The width and the height in points of the box that an image of a header or a footer fits into.
     HEADER_IMAGE_BOX = [72, 36].freeze

@@ -5882,7 +5882,7 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
       { series: [{ line_miter_limit: 5 }] } => "unknown keyword: :line_miter_limit for chart series; use line: { miter_limit: }, which takes percent",
       { value_axis: { display_units: { label: { line_dash: :dash } } } } => "unknown keyword: :line_dash for chart value_axis display_units label; use line: { dash: }",
       { high_low_lines: { fill: {} } } => "chart high_low_lines: { fill: } is not a keyword of that part, which has no fill",
-      { category_axis: { cross_between: :between } } => unwritten(:cross_between, "chart category_axis")
+      { series_axis: { cross_between: :between } } => unwritten(:cross_between, "chart series_axis")
     }.each { |given, message| assert_equal(message, rejection { members(:chart, given) }) }
     assert_equal("unknown keyword: :zzz for a setter", rejection { members(:title, { zzz: 1 }, [:title], setter: "a setter") })
   end
@@ -6008,7 +6008,7 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
         assert_equal("from_a_later_excel", members(kind, { key => "from_a_later_excel" }, path)[key])
       end
     end
-    assert_equal(92, count)
+    assert_equal(94, count)
     assert_equal(:nowhere, members(:legend, { position: :nowhere })[:position]&.to_sym)
     assert_true(rejection { members(:marker, { symbol: :nowhere }) }.start_with?("Invalid symbol: :nowhere "))
   end
@@ -6044,7 +6044,7 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
   test "a value object is rejected where the part of a chart does not take what it holds" do
     axis = Xlsxrb::Elements::ChartAxis
     {
-      { category_axis: axis.new(display_units: :thousands) } => unwritten(:display_units, "chart category_axis"),
+      { series_axis: axis.new(display_units: :thousands) } => unwritten(:display_units, "chart series_axis"),
       { value_axis: axis.new(type: :date) } => unwritten(:type, "chart value_axis"),
       { value_axis: { title: Xlsxrb::Elements::ChartTitle.new(text: "T", overlay: true) } } => unwritten(:overlay, "chart value_axis title"),
       { series_axis: axis.new(line: { color: "FF0000" }) } => "chart series_axis: { line: } is not available for that part yet",
@@ -6405,6 +6405,11 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
       assert_equal(days + names.map { |name| "#{name} for chart category_axis with series of type #{type.inspect}" }, unused.call(type: type, category_axis: { **units, **labels }))
     end
     both = [{ type: :scatter }, { type: :bubble }, { type: :scatter }]
+    numbers = { cross_between: :mid_category, display_units: { built_in_unit: :thousands } }
+    %i[scatter bubble].each { |type| assert_equal([], unused.call(type: type, category_axis: numbers)) }
+    [nil, :date].each do |kind|
+      assert_equal(numbers.keys.map { |name| "#{name} for chart category_axis with series of type :bar" }, unused.call(type: :bar, category_axis: { **numbers, type: kind }))
+    end
     assert_equal(["auto for chart category_axis with series of type :scatter, :bubble"], unused.call(type: :combo, series: both, category_axis: { auto: true, label_offset: nil }))
     assert_equal([], unused.call(type: :scatter, category_axis: { **units, **labels, type: :date }))
     assert_equal([], unused.call(series: [{ type: :scatter }, {}], category_axis: labels))

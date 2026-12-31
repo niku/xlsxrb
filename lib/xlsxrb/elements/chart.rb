@@ -71,12 +71,20 @@ module Xlsxrb
         # A title that is given as a text keeps the look of the one it replaces.
         title = held[:title]
         changes = { **changes, title: title.with(text: changes[:title]) } if title && DslHelpers.text?(changes[:title])
-        changed = self.class.holding({ **held.except(*changes.keys), **given_members(changes) })
+        # A part that the object holds already, as itself or as its Hash, is taken as it is held.
+        same = changes.select { |name, value| !value.nil? && held.key?(name) && (value == held[name] || value == plain_member(held[name])) }
+        changed = self.class.holding({ **held.except(*changes.keys), **given_members(changes.except(*same.keys)), **held.slice(*same.keys) })
         # What a loaded chart holds of its file is handed on as far as it still holds (ADR 0063).
         @kept ? @kept.carry(self, changed) : changed
       end
 
       private
+
+      # Returns +value+ as {#to_h} has it.
+      #: (untyped value) -> untyped
+      def plain_member(value)
+        value.is_a?(Array) ? value.map { |item| MetadataRecord.plain(item) } : MetadataRecord.plain(value)
+      end
 
       # Holds what the constructor is given, after the checks.
       #: (**untyped given) -> void

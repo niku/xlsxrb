@@ -50,6 +50,10 @@ module Xlsxrb
 
       private
 
+      # Returns +value+ as {#to_h} has it.
+      # : (untyped value) -> untyped
+      def plain_member: (untyped value) -> untyped
+
       # Holds what the constructor is given, after the checks.
       # : (**untyped given) -> void
       def hold_given: (**untyped given) -> void

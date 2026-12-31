@@ -3992,6 +3992,9 @@ module Xlsxrb
 
     CHART_UNIT_KEYWORDS: untyped
 
+    # The keywords of an axis with numbers, which the horizontal axis of a chart of points is.
+    CHART_VALUE_KEYWORDS: untyped
+
     CHART_CATEGORY_KEYWORDS: untyped
 
     # The width and the height in points of the box that an image of a header or a footer fits into.

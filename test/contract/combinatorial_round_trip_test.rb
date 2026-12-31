@@ -136,4 +136,38 @@ class CombinatorialRoundTripTest < Test::Unit::TestCase
       File.binread(file.path)
     end
   end
+
+  # Yields +value+ and each value object that it holds.
+  def each_value_object(value, &)
+    case value
+    when Array then value.each { |item| each_value_object(item, &) }
+    when Hash then value.each_value { |item| each_value_object(item, &) }
+    when Xlsxrb::Elements::ValueObject, Xlsxrb::Elements::Worksheet
+      yield value if value.is_a?(Xlsxrb::Elements::ValueObject)
+      value.instance_variables.each { |name| each_value_object(value.instance_variable_get(name), &) }
+    end
+  end
+
+  test "with takes the Hash of every object that Excel wrote" do
+    count = 0
+    Dir[File.expand_path("../fixtures/excel/*.xlsx", __dir__)].each do |path|
+      warnings = capture_warnings do
+        each_value_object(Xlsxrb.load(path).sheets) do |object|
+          count += 1
+          assert_equal(object, object.with(**object.to_h), "#{File.basename(path)}: #{object.class}") if object.respond_to?(:with)
+        end
+      end
+      assert_equal("", warnings)
+    end
+    assert_operator(count, :>, 500)
+  end
+
+  test "the horizontal axis of a scatter chart has the keywords of an axis with numbers" do
+    axis = { cross_between: :mid_category, display_units: { built_in_unit: :thousands } }
+    write = ->(type) { ->(w) { w.sheet("S") { |s| s.chart(type: type, series: [{ categories: "S!$A$1:$A$2", values: "S!$B$1:$B$2" }], category_axis: axis) } } }
+    held = Xlsxrb.load(StringIO.new(Xlsxrb.write(&write[:scatter]))).sheets.first.charts.first.category_axis
+    assert_equal(%i[mid_category thousands], [held.cross_between, held.display_units.built_in_unit])
+    assert_equal(held, Xlsxrb.build(&write[:scatter]).sheets.first.charts.first.category_axis.with(**held.to_h))
+    assert_raise(ArgumentError) { Xlsxrb.build(&write[:line]) }
+  end
 end
