@@ -517,22 +517,30 @@ module Xlsxrb
       # @api private
       #: (Integer column_id, Hash[Symbol, untyped] spec) -> FilterColumn
       def self.from_spec(column_id, spec)
-        type = spec[:type]
-        return new(column_id: column_id, **spec.except(:column_id)) if type.nil?
+        DslHelpers.reject_filter_names(spec) if spec[:type]
+        new(**spec_keywords(spec), column_id: column_id)
+      end
 
-        DslHelpers.reject_filter_names(spec)
-        base = { column_id: column_id, hidden_button: spec[:hidden_button], show_button: spec[:show_button] }
+      # Returns the keywords of new that such a Hash stands for, without +column_id+.
+      # @raise [ArgumentError] for an unknown :type.
+      # @api private
+      #: (Hash[Symbol, untyped] spec) -> Hash[Symbol, untyped]
+      def self.spec_keywords(spec)
+        type = spec[:type]
+        return spec.except(:column_id) if type.nil?
+
+        base = { hidden_button: spec[:hidden_button], show_button: spec[:show_button] }
         detail = spec.except(:type, :hidden_button, :show_button)
         # A flag that is off is not written, and a file without it holds no value.
         case type.to_sym
-        when :filters then new(**base, filters: Array(detail[:values]), blank: detail[:blank] || nil, calendar_type: detail[:calendar_type], date_group_items: detail[:date_group_items])
+        when :filters then { **base, filters: Array(detail[:values]), blank: detail[:blank] || nil, calendar_type: detail[:calendar_type], date_group_items: detail[:date_group_items] }
         when :custom
           conditions = detail[:filters] || [{ operator: detail[:operator], value: detail[:value] }]
-          new(**base, custom_filters: conditions, custom_filters_and: (true if detail[:and] && conditions.size > 1))
-        when :dynamic then new(**base, dynamic_filter: detail)
-        when :top10 then new(**base, top10: detail)
-        when :color_filter then new(**base, color_filter: detail[:cell_color] ? detail.except(:cell_color) : detail)
-        when :icon_filter then new(**base, icon_filter: detail)
+          { **base, custom_filters: conditions, custom_filters_and: (true if detail[:and] && conditions.size > 1) }
+        when :dynamic then { **base, dynamic_filter: detail }
+        when :top10 then { **base, top10: detail }
+        when :color_filter then { **base, color_filter: detail[:cell_color] ? detail.except(:cell_color) : detail }
+        when :icon_filter then { **base, icon_filter: detail }
         else raise ArgumentError, "unknown filter type: #{type.inspect}"
         end
       end

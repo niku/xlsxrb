@@ -1,0 +1,293 @@
+# frozen_string_literal: true
+# rbs_inline: enabled
+
+module Xlsxrb
+  # The check of the values that a caller gives to the value objects. It reads the tables of the methods of the builders,
+  # and the classes themselves, so it is loaded after both.
+  module DslHelpers
+    # The types of the attributes of the value objects, for {rejected_values}: a type of {Elements::AttributeTypes},
+    # a category of {Elements::Enums}, or an Array of such alternatives. Of a range only the kind of the number
+    # counts here; {Elements::Workbook#errors} names a number outside it. A type is as wide as what the method of a
+    # builder that makes the same takes, and as what a file gives. An attribute without a type here takes any
+    # value, as formula, sparkline_group, and phonetic_properties= do for some, or its constructor rejects others.
+    given_typed = ->(type, *names) { names.to_h { |name| [name, type] } }
+    given_integer = Elements::AttributeTypes::UNSIGNED_INT
+    given_note = %i[text number].freeze
+    given_place = {
+      **given_typed.call(given_integer, *CHART_PLACE_KEYS), **given_typed.call(:number, *CHART_OFFSET_KEYS)
+    }.freeze
+    # The fields of a shape, without the parts, whose value objects are checked themselves.
+    given_fields = lambda do |fields|
+      kinds = { flag: :boolean, bool: :boolean, mark: :boolean, number: :number, text_points: :number, string: :string }
+      fields.filter_map { |name, (_key, kind, argument)| [name, kinds.fetch(kind, argument)] if kinds.key?(kind) || %i[enum integer].include?(kind) }.to_h
+    end
+    given_gradient, given_pattern = SHAPE_FILL.values_at(:gradient, :pattern).map { |field| field.fetch(2) } #: untyped
+    given_types = {
+      Formula: {
+        type: :formula_type, data_table_ref1: :text, data_table_ref2: :text,
+        **given_typed.call(:boolean, :calculate_always, :always_calculate_array, :assign_to_name, :data_table_2d, :data_table_row)
+      },
+      Hyperlink: { **OPTION_TYPES.fetch(:hyperlink), ref: :text },
+      Comment: { **OPTION_TYPES.fetch(:comment), ref: :text, author_id: given_integer },
+      ThreadedComment: { **OPTION_TYPES.fetch(:threaded_comment), id: :string, ref: :text },
+      RichTextRun: { text: given_note },
+      CoreProperties: OPTION_TYPES.fetch(:core_properties),
+      AppProperties: OPTION_TYPES.fetch(:app_properties),
+      # A theme version that is no number is held as the text of the file.
+      WorkbookProperties: { **Elements::WorkbookProperties::ATTRIBUTE_TYPES, default_theme_version: [given_integer, :string] },
+      # A sheet is given to workbook_view by its index or by its name, so these two take both.
+      WorkbookView: Elements::WorkbookView::ATTRIBUTE_TYPES,
+      CalculationProperties: Elements::CalculationProperties::ATTRIBUTE_TYPES,
+      WorkbookProtection: { **OPTION_TYPES.fetch(:workbook_protection), **given_typed.call(:string, :legacy_password_hash, :legacy_revisions_password_hash) },
+      CustomProperty: { **OPTION_TYPES.fetch(:custom_property), name: :text },
+      DefinedName: { hidden: :boolean, comment: given_note, value: :formula, local_sheet_id: given_integer, **given_typed.call(:text, :name, :local_sheet_name) },
+      DimensionBounds: given_typed.call(given_integer, :min_row, :max_row, :min_column, :max_column),
+      Workbook: { date1904: :boolean },
+      Worksheet: { state: :sheet_state, date1904: :boolean },
+      Column: { **Elements::Column::ATTRIBUTE_TYPES, end_index: given_integer },
+      SheetProperties: { **Elements::SheetProperties::ATTRIBUTE_TYPES, code_name: :text, sync_ref: :text },
+      SheetFormat: { **Elements::SheetFormat::ATTRIBUTE_TYPES, base_column_width: :number },
+      SheetView: { **Elements::SheetView::ATTRIBUTE_TYPES, top_left_cell: :text },
+      SheetCalculationProperties: Elements::SheetCalculationProperties::ATTRIBUTE_TYPES,
+      SheetProtection: { **OPTION_TYPES.fetch(:sheet_protection), legacy_password_hash: :string },
+      ProtectedRange: { **OPTION_TYPES.fetch(:protected_range), sqref: :text, legacy_password_hash: :string },
+      OutlineProperties: OPTION_TYPES.fetch(:outline_properties),
+      IgnoredError: { **OPTION_TYPES.fetch(:ignored_error), sqref: :text },
+      FreezePane: { row: given_integer, top_left_cell: :text },
+      SplitPane: { x_split: :number, y_split: :number, top_left_cell: :text },
+      Selection: { active_cell_id: given_integer, **given_typed.call(:text, :active_cell, :sqref) },
+      BackgroundImage: { extension: :text, data: :string, content_type: :string },
+      PageSetup: Elements::PageSetup::ATTRIBUTE_TYPES,
+      PageMargins: Elements::PageMargins::ATTRIBUTE_TYPES,
+      HeaderFooter: Elements::HeaderFooter::ATTRIBUTE_TYPES,
+      PrintOptions: Elements::PrintOptions::ATTRIBUTE_TYPES,
+      PageBreak: { **given_typed.call(given_integer, :id, :max, :min), manual: :boolean, pivot_table: :boolean },
+      HeaderFooterImage: { extension: :text, data: :string, content_type: :string, width: :number, height: :number },
+      DataValidation: { **OPTION_TYPES.fetch(:data_validation), sqref: :text },
+      ConditionalFormat: { **OPTION_TYPES.fetch(:conditional_format), sqref: :text },
+      Sparkline: { sqref: :text, formula: :formula },
+      AutoFilter: { ref: :text },
+      FilterColumn: { column_id: given_integer, **FILTER_BUTTONS, blank: :boolean, custom_filters_and: :boolean },
+      SortState: { ref: :text, **OPTION_TYPES.fetch(:sort_state) },
+      SortCondition: { ref: :text, **SORT_CONDITION_VALUES },
+      Table: { **OPTION_TYPES.fetch(:table), ref: :text, header_row_shown: :boolean },
+      TableColumn: TABLE_COLUMN_VALUES,
+      TableStyleInfo: TABLE_STYLE_VALUES,
+      PivotTable: PIVOT_VALUE_TYPES.fetch(:pivot_table),
+      PivotTableStyleInfo: PIVOT_VALUE_TYPES.fetch(:style_info),
+      # A field is given by its index or by its name.
+      PivotDataField: { **PIVOT_VALUE_TYPES.fetch(:data_fields), **given_typed.call([given_integer, :text], :field, :base_field) },
+      PivotPageField: { **PIVOT_VALUE_TYPES.fetch(:page_fields), field: [given_integer, :text] },
+      PivotField: PIVOT_VALUE_TYPES.fetch(:fields),
+      PivotItem: PIVOT_VALUE_TYPES.fetch(:items),
+      PivotCache: { **PIVOT_VALUE_TYPES.fetch(:cache), **PIVOT_VALUE_TYPES.fetch(:cache_source) },
+      PivotCacheField: PIVOT_VALUE_TYPES.fetch(:cache_fields),
+      Font: { **OPTION_TYPES.fetch(:rich_text), size: %i[number string], underline: %i[underline boolean] },
+      GradientStop: { position: :number },
+      GradientFill: given_typed.call(:number, :degree, :left, :right, :top, :bottom),
+      BorderSide: { style: [:border_style, given_integer] },
+      Border: given_typed.call(:boolean, :diagonal_up, :diagonal_down, :outline),
+      Alignment: {
+        **given_typed.call(given_integer, :text_rotation, :indent, :relative_indent, :reading_order),
+        **given_typed.call(:boolean, :wrap_text, :shrink_to_fit, :justify_last_line)
+      },
+      CellProtection: { locked: :boolean, hidden: :boolean },
+      CellFormat: {
+        **given_typed.call(given_integer, :number_format_id, :font_id, :fill_id, :border_id, :cell_style_format_id),
+        **given_typed.call(
+          :boolean, :apply_number_format, :apply_font, :apply_fill, :apply_border, :apply_alignment, :apply_protection, :quote_prefix, :pivot_button
+        )
+      },
+      CellStyle: { **OPTION_TYPES.fetch(:cell_style), name: :text, cell_style_format_id: given_integer },
+      NumberFormat: { number_format_id: given_integer, format_code: :string },
+      TableStyleElement: { size: given_integer, differential_format_id: given_integer },
+      TableStyle: { name: :text, pivot: :boolean, table: :boolean },
+      TableStyles: { default_table_style: :text, default_pivot_style: :text },
+      SourceRect: given_typed.call(:number, :top, :bottom, :left, :right),
+      Chart: given_place,
+      ChartNumberFormat: { format_code: :string, source_linked: :boolean },
+      Image: { **OPTION_TYPES.fetch(:image), **given_place, rotation: :number },
+      Shape: {
+        **OPTION_TYPES.fetch(:shape), **given_place, rotation: :number, text_link: :string, **given_typed.call(:boolean, :locks_text, :no_group, :no_rotation)
+      },
+      # A color can be given by its name inside another part.
+      DrawingColor: { rgb: :text, scheme: :scheme_color, alpha: :number },
+      DrawingPattern: given_fields.call(given_pattern),
+      DrawingGradient: given_fields.call(given_gradient),
+      DrawingGradientStop: { position: :number },
+      # An edge can be a percentage in the other form that a file has for it, "50%".
+      DrawingTileRect: given_typed.call(%i[number string], *SHAPE_RECT.keys),
+      DrawingFill: { none: :boolean },
+      DrawingDashStop: { dash: :number, space: :number },
+      DrawingLineEnd: given_fields.call(SHAPE_LINE_END),
+      DrawingLine: { none: :boolean, **given_fields.call(SHAPE_LINE) },
+      DrawingOuterShadow: given_fields.call(SHAPE_OUTER_SHADOW),
+      DrawingInnerShadow: given_fields.call(SHAPE_INNER_SHADOW),
+      DrawingGlow: given_fields.call(SHAPE_GLOW),
+      DrawingSoftEdge: given_fields.call(SHAPE_SOFT_EDGE),
+      DrawingReflection: given_fields.call(SHAPE_REFLECTION),
+      DrawingBlur: given_fields.call(SHAPE_BLUR),
+      # The font of a chart takes a Symbol for its name.
+      DrawingFont: { **given_fields.call(SHAPE_FONT), name: :text },
+      DrawingInsets: given_fields.call(SHAPE_INSETS),
+      DrawingAutofit: given_fields.call(SHAPE_AUTOFIT),
+      DrawingTextWarp: given_fields.call(SHAPE_WARP),
+      DrawingTextBody: given_fields.call(SHAPE_TEXT_BODY),
+      DrawingSpacing: given_fields.call(SHAPE_SPACING),
+      DrawingAdjustValue: given_fields.call(SHAPE_ADJUST_VALUE),
+      DrawingTabStop: given_fields.call(SHAPE_TAB_STOP),
+      DrawingBullet: given_fields.call(SHAPE_BULLET),
+      DrawingParagraph: given_fields.call(SHAPE_PARAGRAPH),
+      DrawingTextRun: { text: given_note },
+      DrawingTextParagraph: { text: given_note },
+      **PART_VALUES
+    }
+    given_enums = OBJECT_ENUMS.transform_values { |enums| enums.select { |_name, category| category.is_a?(Symbol) } }
+    chart_classes = Elements.constants.select { |name| (klass = Elements.const_get(name)).is_a?(Class) && klass.include?(Elements::ChartRecord) } #: untyped
+    # The parts of a chart reject the other values themselves, by CHART_PARTS.
+    chart_classes.each { |name| given_enums[name] = chart_enums(Elements.const_get(name)) }
+    # Each type as the category of the enumeration or nil, and the other types that are taken.
+    given_kinds = lambda do |type|
+      kinds = (type.is_a?(Array) ? type : [type]).map do |kind|
+        case kind
+        when Range then kind.begin.is_a?(Integer) ? :integer : :number
+        when :length, :base64 then :string
+        else kind
+        end
+      end
+      categories, others = kinds.partition { |kind| Elements::Enums.category?(kind) }
+      [categories.first, others]
+    end
+    GIVEN_TYPES = Ractor.make_shareable(
+      given_enums.merge(given_types) { |_name, enums, types| { **enums, **types } }.to_h do |name, types|
+        [Elements.const_get(name), types.transform_values(&given_kinds)]
+      end
+    )
+    # The keys of a transform of a color, which is no value object.
+    GIVEN_TRANSFORM = Ractor.make_shareable({ type: given_kinds.call(:color_transform), value: given_kinds.call(:number) })
+    # The lists that hold no Hash of attributes and can be long.
+    GIVEN_DATA = %i[rows cells shared_strings records shared_items unmapped_data].freeze
+    private_constant :GIVEN_TYPES, :GIVEN_TRANSFORM, :GIVEN_DATA
+
+    # Returns what a caller gives to a value object and what its attributes do not take, which 0.5.0 rejects:
+    # a value of another type, a Symbol that is no value of the enumeration, and the word that a file has for one
+    # that is. nil and a String that the library knows no Symbol for are taken. A part that is given as a
+    # Hash is checked as the value object that is made of it.
+    #
+    # @param object [Elements::ValueObject] The object that is made.
+    # @param given [Hash{Symbol => Object}] The keywords that it is made with.
+    # @return [Array<Array>] The class, the attribute, its types, and the value of each.
+    # @api private
+    #: (untyped object, Hash[Symbol, untyped] given) -> Array[untyped]
+    def self.rejected_values(object, given)
+      types = GIVEN_TYPES[object.class] || Elements::EMPTY_HASH
+      found = Elements::EMPTY_ARRAY #: Array[untyped]
+      given.each do |name, value|
+        next if value.nil?
+
+        if (type = types[name])
+          found += [[object.class, name, type, value]] unless given_value?(type, value) || float_for?(value, object, name)
+        elsif value.is_a?(Hash) || (value.is_a?(Array) && !GIVEN_DATA.include?(name) && value.any?(Hash))
+          found += rejected_parts(object, name, value)
+        end
+      end
+      found
+    end
+
+    # Warns about the values that {rejected_values} finds. In 0.5.0 this raises.
+    #
+    # @param object [Elements::ValueObject] The object that is made.
+    # @param given [Hash{Symbol => Object}] The keywords that it is made with.
+    # @param before [Elements::ValueObject, nil] The object that with was called on. What it holds is taken again.
+    # @api private
+    #: (untyped object, Hash[Symbol, untyped] given, ?untyped before) -> void
+    def self.warn_given_values(object, given, before = nil)
+      # These check what they are given before they are made.
+      return if object.is_a?(Elements::PartKeywords)
+
+      if before
+        held = before.to_h
+        given = given.reject { |name, value| value == held[name] || value == held_attribute(before, name) }
+      end
+      rejected_values(object, given).each { |rejected| warn_rejected_value(given_problem(*rejected)) }
+    end
+
+    # Whether an attribute of the types +type+ takes +value+.
+    #: (untyped type, untyped value) -> bool
+    def self.given_value?(type, value)
+      category, kinds = type
+      if category && text?(value)
+        return false unless Elements::Enums.from_xml(category, value).equal?(value)
+
+        return value.is_a?(String) || Elements::Enums.form(category, value).nil?
+      end
+      Elements::AttributeTypes.match?(kinds, value) || (value.is_a?(Elements::RichText) && kinds.include?(:text))
+    end
+
+    # Whether +object+ holds a number of another class, such as a Rational, as the Float that is written for it.
+    #: (untyped value, untyped object, Symbol name) -> bool
+    def self.float_for?(value, object, name)
+      value.is_a?(Numeric) && !value.is_a?(Float) && !value.is_a?(Integer) && held_attribute(object, name).is_a?(Float)
+    end
+
+    # Returns the message about a value that {rejected_values} finds.
+    #: (untyped klass, untyped name, untyped type, untyped value) -> String
+    def self.given_problem(klass, name, type, value)
+      category, kinds = type
+      word = category && Elements::Enums.from_xml(category, value)
+      form = if category.nil? then Elements::AttributeTypes.describe(kinds)
+             elsif !word.equal?(value) then word.inspect
+             else ["one of #{Elements::Enums.listed(Elements::Enums.symbols_for(category))}", *kinds.map { |kind| Elements::AttributeTypes.describe(kind) }].join(" or ")
+             end
+      "#{klass.name.delete_prefix("Xlsxrb::")} #{name}: takes #{form}, got #{value.inspect}"
+    end
+
+    # Returns what +object+ holds under a keyword of its constructor, or nil.
+    #: (untyped object, Symbol name) -> untyped
+    def self.held_attribute(object, name)
+      name = :selections if name == :selection
+      ivar = object.class.const_get(:VALUE_IVARS)[name] if object.class.const_defined?(:VALUE_IVARS)
+      return object.instance_variable_get(ivar) if ivar
+
+      object.public_send(name) if object.respond_to?(name)
+    end
+
+    # Returns what {rejected_values} finds in the parts that a keyword gives as Hashes. The parts that
+    # +object+ holds are in the order in which they are given.
+    #: (untyped object, Symbol name, untyped value) -> Array[untyped]
+    def self.rejected_parts(object, name, value)
+      held = held_attribute(object, name)
+      # A Hash gives one part by its attributes, or several by the index, the cell, or the name of each.
+      several = value.is_a?(Hash) && (held.is_a?(Hash) || (held.is_a?(Array) && !value.keys.all?(Symbol)))
+      given = several ? value.values : [value].flatten(1)
+      parts = held.is_a?(Hash) ? held.values : [held].flatten(1)
+      return Elements::EMPTY_ARRAY unless given.size == parts.size
+
+      given.zip(parts).flat_map do |attributes, part|
+        next Elements::EMPTY_ARRAY unless attributes.is_a?(Hash)
+        next rejected_values(part, part_attributes(part, attributes)) if part.is_a?(Elements::ValueObject)
+
+        object.is_a?(Elements::DrawingColor) ? rejected_transform(attributes) : Elements::EMPTY_ARRAY
+      end
+    end
+
+    # Returns the attributes that the Hash given for +part+ gives. Some parts take the names as Strings too, and
+    # a filter can be given by its type, as filter_column takes it.
+    #: (untyped part, Hash[untyped, untyped] given) -> Hash[Symbol, untyped]
+    def self.part_attributes(part, given)
+      given = given.transform_keys { |key| key.is_a?(String) ? key.to_sym : key } if given.keys.any?(String)
+      case part
+      when Elements::FilterColumn then given[:type] ? Elements::FilterColumn.spec_keywords(given) : given
+      when Elements::DynamicFilter then given.transform_keys { |key| key == :dynamic_type ? :type : key }
+      else given
+      end
+    end
+
+    #: (Hash[untyped, untyped] given) -> Array[untyped]
+    def self.rejected_transform(given)
+      types = GIVEN_TRANSFORM.reject { |name, type| given[name].nil? || given_value?(type, given[name]) }
+      types.map { |name, type| [Elements::DrawingColor, "transforms #{name}", type, given[name]] }
+    end
+    private_class_method :given_value?, :float_for?, :given_problem, :held_attribute, :rejected_parts, :part_attributes, :rejected_transform
+  end
+end

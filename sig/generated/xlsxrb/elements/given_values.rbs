@@ -1,0 +1,65 @@
+# Generated from lib/xlsxrb/elements/given_values.rb with RBS::Inline
+
+module Xlsxrb
+  # The check of the values that a caller gives to the value objects. It reads the tables of the methods of the builders,
+  # and the classes themselves, so it is loaded after both.
+  module DslHelpers
+    GIVEN_TYPES: untyped
+
+    # The keys of a transform of a color, which is no value object.
+    GIVEN_TRANSFORM: untyped
+
+    # The lists that hold no Hash of attributes and can be long.
+    GIVEN_DATA: untyped
+
+    # Returns what a caller gives to a value object and what its attributes do not take, which 0.5.0 rejects:
+    # a value of another type, a Symbol that is no value of the enumeration, and the word that a file has for one
+    # that is. nil and a String that the library knows no Symbol for are taken. A part that is given as a
+    # Hash is checked as the value object that is made of it.
+    #
+    # @param object [Elements::ValueObject] The object that is made.
+    # @param given [Hash{Symbol => Object}] The keywords that it is made with.
+    # @return [Array<Array>] The class, the attribute, its types, and the value of each.
+    # @api private
+    # : (untyped object, Hash[Symbol, untyped] given) -> Array[untyped]
+    def self.rejected_values: (untyped object, Hash[Symbol, untyped] given) -> Array[untyped]
+
+    # Warns about the values that {rejected_values} finds. In 0.5.0 this raises.
+    #
+    # @param object [Elements::ValueObject] The object that is made.
+    # @param given [Hash{Symbol => Object}] The keywords that it is made with.
+    # @param before [Elements::ValueObject, nil] The object that with was called on. What it holds is taken again.
+    # @api private
+    # : (untyped object, Hash[Symbol, untyped] given, ?untyped before) -> void
+    def self.warn_given_values: (untyped object, Hash[Symbol, untyped] given, ?untyped before) -> void
+
+    # Whether an attribute of the types +type+ takes +value+.
+    # : (untyped type, untyped value) -> bool
+    def self.given_value?: (untyped type, untyped value) -> bool
+
+    # Whether +object+ holds a number of another class, such as a Rational, as the Float that is written for it.
+    # : (untyped value, untyped object, Symbol name) -> bool
+    def self.float_for?: (untyped value, untyped object, Symbol name) -> bool
+
+    # Returns the message about a value that {rejected_values} finds.
+    # : (untyped klass, untyped name, untyped type, untyped value) -> String
+    def self.given_problem: (untyped klass, untyped name, untyped type, untyped value) -> String
+
+    # Returns what +object+ holds under a keyword of its constructor, or nil.
+    # : (untyped object, Symbol name) -> untyped
+    def self.held_attribute: (untyped object, Symbol name) -> untyped
+
+    # Returns what {rejected_values} finds in the parts that a keyword gives as Hashes. The parts that
+    # +object+ holds are in the order in which they are given.
+    # : (untyped object, Symbol name, untyped value) -> Array[untyped]
+    def self.rejected_parts: (untyped object, Symbol name, untyped value) -> Array[untyped]
+
+    # Returns the attributes that the Hash given for +part+ gives. Some parts take the names as Strings too, and
+    # a filter can be given by its type, as filter_column takes it.
+    # : (untyped part, Hash[untyped, untyped] given) -> Hash[Symbol, untyped]
+    def self.part_attributes: (untyped part, Hash[untyped, untyped] given) -> Hash[Symbol, untyped]
+
+    # : (Hash[untyped, untyped] given) -> Array[untyped]
+    def self.rejected_transform: (Hash[untyped, untyped] given) -> Array[untyped]
+  end
+end

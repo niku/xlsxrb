@@ -16,6 +16,7 @@ module Xlsxrb
     #
     # @api public
     class Worksheet
+      singleton_class.prepend(GivenValues)
       [Enumerable, CoordinateAccess].each { |m| include m }
 
       # @return [Array<Hash[Symbol, untyped]>]
@@ -649,6 +650,7 @@ module Xlsxrb
       # @rbs %a{rbs:test:skip}
       #: (**untyped) -> Elements::Worksheet
       def with(**changes)
+        given = changes
         changes = AutoFilter.changes_apart(changes, auto_filter)
         current = { **to_h, unmapped_data: unmapped_data, errors: errors }
         # New rows can cover another range, so the dimension is computed again unless it is given.
@@ -667,6 +669,7 @@ module Xlsxrb
           # What the sheet had is not given by the caller.
           DslHelpers.warn_idle_settings(sheet.merged_cells - merged_cells, (sheet.freeze_pane unless sheet.freeze_pane == freeze_pane))
         end
+        DslHelpers.warn_given_values(sheet, given, self) if DslHelpers.rejected_values(sheet, given).any? && !Deprecation.called_from_library?
         @kept ? @kept.carry(self, sheet) : sheet
       end
 

@@ -422,6 +422,12 @@ module Xlsxrb
       # : (Integer column_id, Hash[Symbol, untyped] spec) -> FilterColumn
       def self.from_spec: (Integer column_id, Hash[Symbol, untyped] spec) -> FilterColumn
 
+      # Returns the keywords of new that such a Hash stands for, without +column_id+.
+      # @raise [ArgumentError] for an unknown :type.
+      # @api private
+      # : (Hash[Symbol, untyped] spec) -> Hash[Symbol, untyped]
+      def self.spec_keywords: (Hash[Symbol, untyped] spec) -> Hash[Symbol, untyped]
+
       # Returns the filter Hash of the criteria of a column, which are held as such a Hash, as the attributes of a
       # FilterColumn, or as one.
       # @api private

@@ -82,7 +82,10 @@ module Xlsxrb
       # @rbs %a{rbs:test:skip}
       #: (*untyped args, **untyped kwargs) -> untyped
       def new(*args, **kwargs)
-        super(*args, **StrictKeywords.normalize(self, kwargs))
+        kwargs = StrictKeywords.normalize(self, kwargs)
+        object = super
+        DslHelpers.warn_given_values(object, kwargs) if DslHelpers.rejected_values(object, kwargs).any? && !Deprecation.called_from_library?(through: "new")
+        object
       end
 
       # Removes alias keys whose member is also given; raises for any other unknown key.
@@ -129,6 +132,20 @@ module Xlsxrb
         else
           message
         end
+      end
+    end
+
+    # Checks the values that a caller gives to new of a class without {StrictKeywords}, which checks them too.
+    #
+    # @api private
+    module GivenValues # :nodoc: all
+      # The wrapper that RBS runtime checks put around a method would be the caller this method asks about.
+      # @rbs %a{rbs:test:skip}
+      #: (**untyped kwargs) -> untyped
+      def new(**kwargs)
+        object = super
+        DslHelpers.warn_given_values(object, kwargs) if DslHelpers.rejected_values(object, kwargs).any? && !Deprecation.called_from_library?(through: "new")
+        object
       end
     end
 
@@ -293,6 +310,7 @@ module Xlsxrb
 
       NAMES = {
         boolean: "true or false", string: "a String", base64: "a String in Base64", length: "a length with its unit, such as \"210mm\"", text: "a String or a Symbol", number: "a finite number",
+        integer: "an Integer",
         formula: "a formula, a number, a date, or true or false"
       }.freeze #: Hash[Symbol, String]
       # The text of ST_PositiveUniversalMeasure.
@@ -342,6 +360,7 @@ module Xlsxrb
         when :text then value.is_a?(String) || value.instance_of?(Symbol)
         when :formula then formula?(value)
         when :number then number?(value)
+        when :integer then value.is_a?(Integer)
         else (type.begin.instance_of?(Integer) ? value.instance_of?(Integer) : number?(value)) && type.cover?(value)
         end
       end
@@ -489,6 +508,7 @@ module Xlsxrb
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [self]
       # @api public
+      # @rbs %a{rbs:test:skip}
       #: (**untyped changes) -> self
       def with(**changes)
         return self if changes.empty?
@@ -500,6 +520,7 @@ module Xlsxrb
           current = { **current.except(:options), **current[:options] }
         end
         changed = self.class.new(**current, **changes)
+        DslHelpers.warn_given_values(changed, changes, self) if DslHelpers.rejected_values(changed, changes).any? && !Deprecation.called_from_library?(through: "with")
         # What a loaded object holds of its file is handed on as far as it still holds (ADR 0063).
         @kept ? @kept.carry(self, changed) : changed
       end
@@ -854,6 +875,7 @@ module Xlsxrb
     class RichTextRun
       include ValueObject
       include DeepFreeze
+      singleton_class.prepend(GivenValues)
 
       value_attributes :text, :font
 
@@ -939,6 +961,7 @@ module Xlsxrb
     class RichText
       include ValueObject
       include DeepFreeze
+      singleton_class.prepend(GivenValues)
 
       [Enumerable].each { |m| include m }
 

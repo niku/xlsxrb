@@ -4,6 +4,13 @@
 - An unknown keyword warns through `Xlsxrb::Deprecation` where it is left out without a word ([ADR 0053](docs/adr/0053-a-value-that-is-given-is-written-or-rejected.md)). These raise `ArgumentError` in 0.5.0, as other unknown keywords do already:
   - One with the value nil in `sheet_protection`, in `filter_column` with `type:`, and in `Elements::ConditionalFormat.new` and its `with`.
   - One in a Hash in `conditional_formats:`, and in the Hash of `print_titles:`, of `Elements::Worksheet.new` and its `with`. `cols:` of the latter warns too. Use `columns:`.
+- `new` and `with` of the value objects `Elements::*` warn through `Xlsxrb::Deprecation` about a value that the attribute does not take, as the methods of the builders reject it already ([ADR 0053](docs/adr/0053-a-value-that-is-given-is-written-or-rejected.md)). The object is made as before. These calls raise `ArgumentError` in 0.5.0:
+  - A value of another type: `Elements::Shape.new(rotation: "45")`, `Elements::TableStyleInfo.new(show_row_stripes: 1)`, or `Elements::Hyperlink.new(url: 5)`.
+  - A Symbol that is no value of the enumeration: `Elements::DrawingLine.new(dash: :zigzag)`.
+  - The word that a file has for a value, as a String or a Symbol: `Elements::PageSetup.new(orientation: "landscape")` or `Elements::SortCondition.new(sort_by: "cellColor")`. Give the Symbol, `:landscape` or `:cell_color`.
+  - The same in a Hash that makes a part: `Elements::DrawingLine.new(color: { scheme: "accent1" })` or `sheet.with(page_setup: { orientation: "landscape" })`.
+
+  Some classes, such as the parts of a chart and `Elements::ColorScale`, raise for the first two already. A number outside its range and a String that names no known value do not warn. What a file gives does not warn either, also when it is given again, as in `shape.with(**shape.to_h)`.
 - These constants become private in 0.5.0, because only the library uses them. Ruby has no warning for the use of one:
   - `ATTRIBUTE_TYPES`, `KEY_ALIASES`, and `REMOVED_KEYWORDS` of the classes in `Xlsxrb::Elements` and of `Xlsxrb::StyleBuilder`, and `Elements::CustomProperty::TYPES`.
   - `Xlsxrb::StyleBuilder::OPTION_KEYS`, `NESTED_OPTION_KEYS`, and `FLAT_KEYS_BY_GROUP`.

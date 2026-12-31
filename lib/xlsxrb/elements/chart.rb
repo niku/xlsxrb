@@ -61,6 +61,7 @@ module Xlsxrb
       # @return [self]
       # @raise [ArgumentError] If a value is not one the keyword takes in +chart+.
       # @api public
+      # @rbs %a{rbs:test:skip}
       #: (**untyped changes) -> self
       def with(**changes)
         return self if changes.empty?
@@ -74,6 +75,7 @@ module Xlsxrb
         # A part that the object holds already, as itself or as its Hash, is taken as it is held.
         same = changes.select { |name, value| !value.nil? && held.key?(name) && (value == held[name] || value == plain_member(held[name])) }
         changed = self.class.holding({ **held.except(*changes.keys), **given_members(changes.except(*same.keys)), **held.slice(*same.keys) })
+        DslHelpers.warn_given_values(changed, changes, self) if DslHelpers.rejected_values(changed, changes).any? && !Deprecation.called_from_library?(through: "with")
         # What a loaded chart holds of its file is handed on as far as it still holds (ADR 0063).
         @kept ? @kept.carry(self, changed) : changed
       end

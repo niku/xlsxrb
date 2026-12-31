@@ -26,6 +26,7 @@ require_relative "elements/worksheet"
 require_relative "elements/workbook"
 require_relative "elements/styles"
 require_relative "elements/image"
+require_relative "elements/given_values"
 
 module Xlsxrb
   # High-level domain model layer.

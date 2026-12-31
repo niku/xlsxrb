@@ -45,7 +45,9 @@ module Xlsxrb
       # @return [self]
       # @raise [ArgumentError] If a value is not one the keyword takes in +chart+.
       # @api public
+      # @rbs %a{rbs:test:skip}
       # : (**untyped changes) -> self
+      %a{rbs:test:skip}
       def with: (**untyped changes) -> self
 
       private

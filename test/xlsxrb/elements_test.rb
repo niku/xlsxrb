@@ -450,8 +450,11 @@ class ElementsTest < Test::Unit::TestCase
     end
   end
 
+  # Most of the values are none that the keyword takes, so what new warns about is left out.
   def made(klass, given)
-    klass.new(**given)
+    made = nil
+    capture_warnings { made = klass.new(**given) }
+    made
   rescue ArgumentError, TypeError, NoMethodError
     nil
   end
@@ -5380,10 +5383,10 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "DataValidation#with keeps hide_drop_down without warnings and preserves options on extensible elements" do
-    dv = Xlsxrb::Elements::DataValidation.new(sqref: "A1:A5", type: "list", formula1: '"A,B"', hide_drop_down: true)
+    dv = Xlsxrb::Elements::DataValidation.new(sqref: "A1:A5", type: :list, formula1: '"A,B"', hide_drop_down: true)
     copied = nil
     warn_output = capture_stderr_elements do
-      copied = dv.with(type: "whole")
+      copied = dv.with(type: :whole)
     end
     assert_equal("", warn_output)
     assert_true(copied.hide_drop_down?)

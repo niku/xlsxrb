@@ -85,6 +85,17 @@ module Xlsxrb
       def self.message_for: (Class klass, Hash[Symbol, untyped] kwargs, Symbol key) -> String?
     end
 
+    # Checks the values that a caller gives to new of a class without {StrictKeywords}, which checks them too.
+    #
+    # @api private
+    module GivenValues
+      # The wrapper that RBS runtime checks put around a method would be the caller this method asks about.
+      # @rbs %a{rbs:test:skip}
+      # : (**untyped kwargs) -> untyped
+      %a{rbs:test:skip}
+      def new: (**untyped kwargs) -> untyped
+    end
+
     # Checks the keywords of a value object that holds, besides its attributes, the options of the
     # builder call that makes it, when they are given to new from outside this library or to with:
     # rejects those that are not written, and gives the constructor the others as the object holds
@@ -322,7 +333,9 @@ module Xlsxrb
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [self]
       # @api public
+      # @rbs %a{rbs:test:skip}
       # : (**untyped changes) -> self
+      %a{rbs:test:skip}
       def with: (**untyped changes) -> self
 
       # Returns a Hash mapping every declared value attribute name to its value.

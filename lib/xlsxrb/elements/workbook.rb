@@ -16,6 +16,7 @@ module Xlsxrb
       [Enumerable].each { |m| include m }
 
       include ValueObject
+      singleton_class.prepend(GivenValues)
 
       value_attributes :sheets, :shared_strings, :styles, :unmapped_data, :errors, :defined_names, :workbook_properties, :workbook_view, :calculation_properties, :core_properties, :app_properties, :workbook_protection, :custom_properties
 

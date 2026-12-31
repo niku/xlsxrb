@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "json"
 
 # What 0.4.x warns about, because 0.5.0 changes it. Each warning names the line of the caller.
 class DeprecationsTest < Test::Unit::TestCase
@@ -121,10 +122,12 @@ class DeprecationsTest < Test::Unit::TestCase
       }.each { |filter, message| assert_deprecated("#{message}. #{REJECTED}") { sheet.filter_column(0, filter) } }
       sort = 'sort_state conditions sort_by: takes :cell_color, got "cellColor"'
       assert_deprecated("#{sort}. #{REJECTED}") { sheet.sort_state("A2:D3", conditions: [{ ref: "A2:A3", sort_by: "cellColor" }]) }
+      column = nil
+      assert_deprecated("Elements::CustomFilter operator: takes :less_than, got \"lessThan\". #{REJECTED}") { column = E::FilterColumn.new(column_id: 3, custom_filters: [{ operator: "lessThan", value: 1 }]) }
       assert_quiet do
         sheet.filter_column(1, { type: "custom", operator: :less_than, value: 1 })
         sheet.filter_column(2, { icon_filter: { icon_set: :three_arrows, icon_id: 0 } })
-        sheet.filter_column(3, E::FilterColumn.new(column_id: 3, custom_filters: [{ operator: "lessThan", value: 1 }]))
+        sheet.filter_column(3, column)
       end
     end
   end
@@ -341,5 +344,210 @@ class DeprecationsTest < Test::Unit::TestCase
       assert_equal(1, warnings.scan("DEPRECATION").size)
       assert_quiet { sheet.pivot_table("Data!A1:B2", **given, destination: "D9", field_attrs: { 0 => { sort_type: :descending, cache_caption: "C", default_subtotal: false } }) }
     end
+  end
+
+  # What the value objects warn about: the class, what it is given, the message, and what it holds then.
+  GIVEN_VALUES = {
+    "a drawing" => [
+      [:DrawingLine, { dash: :zigzag }, "dash: takes one of :solid, :dot, :dash, :large_dash, :dash_dot, :large_dash_dot, :large_dash_dot_dot, :system_dash, :system_dot, :system_dash_dot, :system_dash_dot_dot, got :zigzag", :zigzag],
+      [:DrawingLine, { dash: "sysDash" }, 'dash: takes :system_dash, got "sysDash"', :system_dash],
+      [:DrawingLine, { width: "wide" }, 'width: takes a finite number, got "wide"', "wide"],
+      [:DrawingFont, { bold: 1 }, "bold: takes true or false, got 1", 1],
+      [:DrawingFont, { name: 5 }, "name: takes a String or a Symbol, got 5", 5],
+      [:DrawingColor, { scheme: "accent1" }, 'scheme: takes :accent1, got "accent1"', :accent1],
+      [:Shape, { preset: "rect" }, 'preset: takes :rect, got "rect"', :rect],
+      [:Shape, { from_column: 1.5 }, "from_column: takes an Integer, got 1.5", 1.5],
+      [:Image, { edit_as: :twoCell }, "edit_as: takes :two_cell, got :twoCell", :two_cell]
+    ],
+    "a chart" => [
+      [:Chart, { type: "barChart" }, 'type: takes :bar, got "barChart"', :bar],
+      [:Chart, { from_row: "5" }, 'from_row: takes an Integer, got "5"', "5"],
+      [:ChartLegend, { position: :middle }, "position: takes one of :bottom, :top_right, :left, :right, :top, got :middle", :middle],
+      [:ChartNumberFormat, { source_linked: 1 }, "source_linked: takes true or false, got 1", 1]
+    ],
+    "a table and a filter" => [
+      [:Table, { id: "1" }, 'id: takes an Integer, got "1"', "1"],
+      [:TableColumn, { totals_row_function: "countNums" }, 'totals_row_function: takes :count_numbers, got "countNums"', :count_numbers],
+      [:TableStyleInfo, { show_row_stripes: 1 }, "show_row_stripes: takes true or false, got 1", 1],
+      [:SortState, { case_sensitive: 1 }, "case_sensitive: takes true or false, got 1", 1],
+      [:SortCondition, { sort_by: "cellColor" }, 'sort_by: takes :cell_color, got "cellColor"', :cell_color],
+      [:AutoFilter, { ref: 5 }, "ref: takes a String or a Symbol, got 5", 5],
+      [:FilterColumn, { column_id: "0" }, 'column_id: takes an Integer, got "0"', "0"]
+    ],
+    "a pivot table" => [
+      [:PivotTable, { first_data_row: "1" }, 'first_data_row: takes an Integer, got "1"', "1"],
+      [:PivotField, { axis: :side }, "axis: takes one of :row, :column, :page, :values, got :side", :side],
+      [:PivotDataField, { subtotal: "countNums" }, 'subtotal: takes :count_numbers, got "countNums"', :count_numbers]
+    ],
+    "a sheet and a style" => [
+      [:PageSetup, { orientation: "landscape" }, 'orientation: takes :landscape, got "landscape"', :landscape],
+      [:Column, { width: "9" }, 'width: takes a finite number, got "9"', "9"],
+      [:Alignment, { indent: 1.5 }, "indent: takes an Integer, got 1.5", 1.5],
+      [:Font, { underline: 5 }, "underline: takes one of :single, :double, :single_accounting, :double_accounting, :none or true or false, got 5", 5],
+      [:Hyperlink, { url: 5 }, "url: takes a String or a Symbol, got 5", 5]
+    ]
+  }.freeze
+  # What these classes cannot be made without.
+  GIVEN_LEAST = {
+    Cell: { row_index: 0, column_index: 0 }, CellError: { code: "#N/A" }, Column: { index: 0 }, DimensionBounds: { min_row: 0, max_row: 0, min_column: 0, max_column: 0 },
+    Formula: { expression: "A1" }, Image: { filename: "a.png" }, RichText: { runs: [] }, Row: { index: 0 }, ValidationError: { message: "m" }, Worksheet: { name: "Data" }
+  }.freeze
+
+  GIVEN_VALUES.each do |family, entries|
+    test "a value of another type, an unknown Symbol, and a word of a file in #{family}" do
+      omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+      entries.each do |name, given, message, held|
+        least = GIVEN_LEAST.fetch(name, {})
+        record = E.const_get(name).new(**least)
+        made = changed = nil
+        assert_deprecated("Elements::#{name} #{message}. #{REJECTED}") { made = record.class.new(**least, **given) }
+        assert_deprecated("Elements::#{name} #{message}. #{REJECTED}") { changed = record.with(**given) }
+        assert_equal([[held], [held]], [made, changed].map { |object| object.to_h.fetch_values(*given.keys) }, "#{name} #{given}")
+        # What an object holds is not given again.
+        assert_quiet { changed.with(**changed.to_h) }
+      end
+    end
+  end
+
+  test "a value in a Hash that a value object is given" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    accent = 'Elements::DrawingColor scheme: takes :accent1, got "accent1"'
+    operator = 'Elements::CustomFilter operator: takes :greater_than, got "greaterThan"'
+    average = 'Elements::DynamicFilter type: takes :above_average, got "aboveAverage"'
+    color = 'Elements::SortCondition sort_by: takes :cell_color, got "cellColor"'
+    columns = { 0 => { custom_filters: [{ operator: "greaterThan", value: 1 }] } }
+    [
+      [E::DrawingLine, { color: { scheme: "accent1" } }, accent],
+      [E::DrawingFill, { gradient: { stops: [{ position: 0, color: "FF0000" }, { position: "100", color: "00FF00" }] } }, 'Elements::DrawingGradientStop position: takes a finite number, got "100"'],
+      [E::DrawingTextParagraph, { runs: [{ text: "a" }, { text: "b", font: { size: "9" } }] }, 'Elements::DrawingFont size: takes a finite number, got "9"'],
+      [E::DrawingColor, { rgb: "FF0000", transforms: [{ type: "lumMod", value: 50 }] }, 'Elements::DrawingColor transforms type: takes :luminance_modulation, got "lumMod"'],
+      [E::FilterColumn, { dynamic_filter: { type: "aboveAverage" } }, average],
+      [E::FilterColumn, columns[0], operator],
+      [E::AutoFilter, { ref: "A1:B3", filter_columns: columns }, operator],
+      [E::AutoFilter, { ref: "A1:B3", filter_columns: { 1 => { type: :dynamic, dynamic_type: "aboveAverage" } } }, average],
+      [E::Table, { filter_columns: columns }, operator],
+      [E::SortState, { conditions: [{ ref: "A2:A3" }, { sort_by: "cellColor" }] }, color],
+      [E::Table, { columns: ["a", { name: "b", totals_row_function: "sum" }] }, 'Elements::TableColumn totals_row_function: takes :sum, got "sum"'],
+      [E::PivotTable, { data_fields: [{ field: 1, subtotal: "average" }] }, 'Elements::PivotDataField subtotal: takes :average, got "average"'],
+      [E::Chart, { legend: { position: "r" } }, 'Elements::ChartLegend position: takes :right, got "r"'],
+      [E::RichText, { runs: [{ text: "a", font: { vertical_align: "superscript" } }] }, 'Elements::Font vertical_align: takes :superscript, got "superscript"'],
+      [E::Border, { left: { style: "thin" } }, 'Elements::BorderSide style: takes :thin, got "thin"'],
+      [E::Worksheet, { selection: { pane: "topLeft" } }, 'Elements::Selection pane: takes :top_left, got "topLeft"'],
+      [E::Worksheet, { hyperlinks: { "A1" => { url: 5 } } }, "Elements::Hyperlink url: takes a String or a Symbol, got 5"],
+      [E::Worksheet, { page_setup: { copies: "x" } }, 'Elements::PageSetup copies: takes an Integer, got "x"'],
+      [E::Workbook, { custom_properties: { "a" => { "value" => 1, "link_target" => 5 } } }, "Elements::CustomProperty link_target: takes a String, got 5"],
+      [E::Workbook, { workbook_properties: { update_links: :now } }, "Elements::WorkbookProperties update_links: takes one of :user_set, :never, :always, got :now"]
+    ].each do |klass, given, message|
+      least = GIVEN_LEAST.fetch(klass.name.split("::").last.to_sym, {})
+      assert_deprecated("#{message}. #{REJECTED}") { klass.new(**least, **given) }
+      assert_deprecated("#{message}. #{REJECTED}") { klass.new(**least).with(**given) }
+    end
+  end
+
+  test "the values that a value object takes give no warning" do
+    book = loaded do |sheet|
+      sheet.row(["a", 1])
+      sheet.shape(preset: :rect, line: { color: { scheme: :accent1 }, dash: :system_dash }, text: "a")
+      sheet.chart(type: :bar, series: [{ values: "B1:B2" }], legend: { position: :right })
+    end
+    assert_quiet do
+      # A String that names no known value is one that a file can have, and nil gives nothing.
+      E::Shape.new(preset: "rectangle", edit_as: nil, line: { dash: :dot }, rotation: 5, from_column: 1)
+      E::DrawingLine.new(dash: "newDash")
+      # A number outside its range is reported by errors.
+      E::PageSetup.new(scale: 1000)
+      E::Alignment.new(indent: -1, horizontal: :left)
+      E::BorderSide.new(style: 1)
+      E::PivotDataField.new(field: "Sales", subtotal: :sum)
+      E::FreezePane.new(row: 1, column: "B")
+      sheet = book.sheets.first
+      [book, sheet, *sheet.shapes, *sheet.charts].each { |record| assert_equal(record, record.with(**record.to_h)) }
+      sheet.shapes.each { |shape| shape.class.new(**shape.to_h) }
+    end
+  end
+
+  test "the values that a builder takes beside those of the signatures give no warning" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    assert_quiet do
+      E::DrawingFont.new(name: :Arial, size: 10)
+      E::Font.new(size: "11", underline: true)
+      E::TableColumn.new(name: 2026, totals_row_label: :Total)
+      E::Comment.new(ref: :A1, text: Xlsxrb.rich_text("a"), author: "b")
+      E::Hyperlink.new(url: "https://example.com", display: 5)
+      E::DefinedName.new(name: :Rate, value: 5)
+      E::DrawingLine.new(width: 3r / 2, custom_dash: [{ dash: 1, space: 2 }])
+    end
+  end
+
+  # What takes a value that the guard below gives, with the reason.
+  GIVEN_EXCEPTIONS = {
+    # A Cell and a Row are made at the rate of the rows and are not checked. errors reports their values.
+    Cell: %i[column_index row_index date1904], Row: %i[index height outline_level collapsed custom_height hidden],
+    # The column of a pane is no enumeration: it is an index or the letters of a column.
+    FreezePane: %i[column],
+    # An index, or the letters of a column.
+    Column: %i[index],
+    # An edge can be a percentage in the other form of a file, "50%".
+    DrawingTileRect: %i[left top right bottom],
+    # A size that is no number is held as the text of the file.
+    Font: %i[size], WorkbookProperties: %i[default_theme_version],
+    # An index, or the name of the field or of the sheet.
+    PivotDataField: %i[field base_field], PivotPageField: %i[field], WorkbookView: %i[active_sheet_index first_sheet_index],
+    # The methods of the builders that make the same take any value: formula, sparkline_group, and phonetic_properties=.
+    Formula: %i[shared_index dynamic], PhoneticProperties: %i[font_id],
+    SparklineGroup: %i[line_weight manual_max manual_min display_hidden display_x_axis first high last low markers negative right_to_left],
+    # What errors returns. A caller does not make one.
+    ValidationError: %i[column_index row_index sheet_index]
+  }.freeze
+
+  test "each attribute of a value object rejects or warns about a value that it does not take" do
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+    snapshot = JSON.parse(File.read(File.expand_path("../fixtures/public_api_snapshot.json", __dir__)))
+    words = E::Enums.send(:const_get, :TO_XML).values.flat_map(&:values).uniq
+    checked = Hash.new(0)
+    taken = Hash.new { |found, name| found[name] = [] }
+    snapshot.fetch("constructors").each do |class_name, keywords|
+      next unless class_name.start_with?("Xlsxrb::Elements::")
+
+      name = class_name.split("::").last.to_sym
+      least = GIVEN_LEAST.fetch(name, {})
+      keywords.keys.map(&:to_sym).each do |keyword|
+        kind, values = given_probes(snapshot.fetch("members"), "#{class_name}##{keyword}", words)
+        next unless kind
+
+        checked[kind] += 1
+        record = E.const_get(name).new(**least)
+        made = ->(value) { record.class.new(**least, keyword => value) }
+        rejected, kept = values.partition { |value| given_rejected? { made.call(value) } }
+        # A word that the attribute holds as it is given is not one that a file has for it.
+        kept.reject! { |value| words.include?(value) && made.call(value).public_send(keyword).equal?(value) }
+        symbols = rejected.grep(String).map(&:to_sym) if kind == :enumeration
+        kept += symbols.reject { |value| given_rejected? { made.call(value) } || made.call(value).public_send(keyword).equal?(value) } if symbols
+        kept += rejected.reject { |value| given_rejected? { record.with(keyword => value) } }
+        taken[name] |= [keyword] if kept.any?
+      end
+    end
+    assert_equal(GIVEN_EXCEPTIONS.transform_values(&:sort), taken.transform_values(&:sort))
+    # The signatures of the snapshot are read as expected.
+    assert_true(checked.fetch(:enumeration) > 100 && checked.fetch(:number) > 250 && checked.fetch(:boolean) > 250, checked.to_s)
+  end
+
+  # Returns the kind of an attribute by its signature, and what it does not take.
+  def given_probes(members, attribute, words)
+    type = members.dig(attribute, "signatures").to_a.join(" ")
+    case type
+    when "" then members.key?("#{attribute}?") ? [:boolean, ["yes"]] : nil
+    when /Array|Hash|untyped|Elements/ then nil
+    when /Symbol/ then [:enumeration, [:no_such_value, *words]]
+    when /Integer|Float|Numeric/ then [:number, ["12"]]
+    end
+  end
+
+  # Whether the block raises or gives one warning, which names this file.
+  def given_rejected?(&)
+    warnings = capture_warnings(&).lines
+    warnings.size == 1 && warnings.first.start_with?("#{__FILE__}:") && warnings.first.include?(REJECTED)
+  rescue ArgumentError
+    true
   end
 end

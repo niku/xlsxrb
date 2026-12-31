@@ -14,6 +14,7 @@ module Xlsxrb
     class Column
       include ValueObject
       include DeepFreeze
+      singleton_class.prepend(GivenValues)
 
       value_attributes :index, :width, :hidden, :custom_width, :outline_level, :style_index, :unmapped_data, :errors, :best_fit, :collapsed, :end_index
 
