@@ -239,6 +239,15 @@ module Xlsxrb
         @dynamic_formulas = false
       end
 
+      # Goes on with the shared formulas of +writer+, which wrote the rows of the sheet before. A cell of
+      # these rows gives the text for the cells that only have the number of a shared formula.
+      # @api private
+      #: (WorksheetWriter writer) -> void
+      def take_shared_formulas(writer)
+        @shared_formulas = writer.shared_formulas
+        @shared_masters = writer.shared_masters
+      end
+
       # Returns whether a formula was written that spills its results, which needs the part xl/metadata.xml.
       # @api private
       #: () -> bool
@@ -808,6 +817,11 @@ module Xlsxrb
         write_sparklines(sparkline_groups) if sparkline_groups && !sparkline_groups.empty?
         @builder.close_tag("worksheet")
       end
+
+      protected
+
+      attr_reader :shared_formulas #: Hash[untyped, bool]
+      attr_reader :shared_masters #: Hash[Integer, [FormulaTemplate, Integer, Integer, Array[Integer]]]
 
       private
 

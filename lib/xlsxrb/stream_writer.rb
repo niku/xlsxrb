@@ -2157,7 +2157,9 @@ module Xlsxrb
 
       date1904 = @workbook_properties&.[](:date1904) ? true : false
       @dynamic_formulas ||= @current_row_writer.dynamic_formulas?
+      rows_before = @current_row_writer
       @current_row_writer = Ooxml::WorksheetWriter.new(zip_io, date1904: date1904)
+      @current_row_writer.take_shared_formulas(rows_before)
       @current_row_writer.time_like_style_resolver = method(:time_like_style_id)
       @current_row_writer.strict_excel_mode = @strict_excel_mode
       @current_row_writer.start(

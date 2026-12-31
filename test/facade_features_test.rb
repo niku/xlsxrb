@@ -8256,6 +8256,22 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end
   end
 
+  test "a shared formula goes on in a stream past the size at which the rows are written out" do
+    [true, false].each do |text|
+      row = ->(y, ref) { [y + 1, Xlsxrb.shared_formula(ref || text ? "A#{y + 1}*2" : nil, shared_index: 0, ref: ref), "x" * 200] }
+      bytes = Xlsxrb.write do |w|
+        %w[S T].each { |name| w.sheet(name) { |s| 600.times { |y| s.row(row.call(y, y.zero? ? "B1:B600" : nil)) } } }
+        w.sheet("U") { |s| assert_raise_message(/no cell before it gives one/) { s.row([1, Xlsxrb.shared_formula(shared_index: 0)]) } }
+      end
+      [1, 2].each do |number|
+        xml = zip_entry(bytes, "xl/worksheets/sheet#{number}.xml")
+        assert_operator xml.bytesize, :>, 65_536
+        assert_equal(600, xml.scan('t="shared"').size)
+      end
+      assert_equal(Array.new(600) { |y| "A#{y + 1}*2" }, Xlsxrb.load(StringIO.new(bytes))[1].rows.map { |r| r.cells[1].formula.expression })
+    end
+  end
+
   test "the core properties are read from the part that Excel reads when a package names two" do
     bytes = Xlsxrb.write do |w|
       w.core_properties(creator: "right")

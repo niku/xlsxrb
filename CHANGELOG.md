@@ -1,3 +1,8 @@
+## [Unreleased]
+
+### Fixed
+- A stream that writes a shared formula goes on with it after the first 64 KB of the rows. A cell with only `shared_index:` raised `ArgumentError` there, for a formula that a cell before gives. A cell that repeats the text was written with a formula of its own.
+
 ## [0.4.6] - 2026-12-31
 
 ### Changed
