@@ -620,6 +620,13 @@ module Xlsxrb
       # : (Hash[untyped, untyped] run) -> void
       def self.check_keys!: (Hash[untyped, untyped] run) -> void
 
+      # Returns the run that a file holds, without the check of what a caller gives, as a part of a file can have
+      # many of them.
+      #
+      # @api private
+      # : (String text, Hash[Symbol, untyped]? font) -> Elements::RichTextRun
+      def self.loaded: (String text, Hash[Symbol, untyped]? font) -> Elements::RichTextRun
+
       # @param text [String] Plain text for this run.
       # @param font [Elements::Font, Hash, nil] Font of this run: an {Elements::Font}, or a Hash of its
       #   keywords (+{ bold: true, size: 12 }+). A font with no attribute set becomes nil.

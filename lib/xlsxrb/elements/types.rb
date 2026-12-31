@@ -901,6 +901,17 @@ module Xlsxrb
                              "a run takes :text and :font, and the options of a font go in font:"
       end
 
+      # Returns the run that a file holds, without the check of what a caller gives, as a part of a file can have
+      # many of them.
+      #
+      # @api private
+      #: (String text, Hash[Symbol, untyped]? font) -> Elements::RichTextRun
+      def self.loaded(text, font)
+        run = allocate
+        run.__send__(:initialize, text: text, font: font)
+        run
+      end
+
       # @param text [String] Plain text for this run.
       # @param font [Elements::Font, Hash, nil] Font of this run: an {Elements::Font}, or a Hash of its
       #   keywords (+{ bold: true, size: 12 }+). A font with no attribute set becomes nil.

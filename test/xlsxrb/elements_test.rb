@@ -1882,6 +1882,16 @@ class ElementsTest < Test::Unit::TestCase
     end
   end
 
+  test "a rich text run of a file equals the run that a caller makes" do
+    [["a", nil], ["", nil], ["a", { bold: true, size: 12 }]].each do |text, font|
+      run = Xlsxrb::Elements::RichTextRun.loaded(text, font)
+
+      assert_instance_of Xlsxrb::Elements::RichTextRun, run
+      assert_equal Xlsxrb::Elements::RichTextRun.new(text: text, font: font), run
+      assert_true run.frozen?
+    end
+  end
+
   test "rich_text_run initialization, attributes, and to_s" do
     run = Xlsxrb::Elements::RichTextRun.new(text: "Hello", font: { bold: true })
     assert_equal("Hello", run.text)
