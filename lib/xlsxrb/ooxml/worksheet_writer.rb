@@ -237,6 +237,8 @@ module Xlsxrb
         @finished = false
         @column_style_ids = nil # column index => resolved style id, see column_style_ids
         @column_style_ids_map = nil
+        @cell_styles = nil # The last frozen Array of cell styles, see cell_style_ids.
+        @cell_style_ids = nil
         @time_like_style_resolver = nil
         @strict_excel_mode = false
         @shared_formulas = {} #: Hash[untyped, bool]
@@ -280,12 +282,13 @@ module Xlsxrb
         @column_style_ids = nil
       end
 
-      # Drops the resolved column style ids, for a caller that changed the style id a
-      # name in the style map stands for.
+      # Drops the resolved style ids of columns and cells, for a caller that changed the
+      # style id a name in the style map stands for.
       # @api private
       #: () -> void
-      def forget_column_style_ids
+      def forget_style_ids
         @column_style_ids = nil
+        @cell_styles = nil
       end
 
       # Write the worksheet header. Call once before writing rows.
@@ -863,11 +866,16 @@ module Xlsxrb
         style_attrs = @style_attrs
         shared_texts = shared_strings&.texts
         column_ids = @column_styles && column_style_ids(style_map)
+        cell_ids = cell_style_ids(styles, style_map) if styles.is_a?(Array) && styles.frozen?
         col_index = 0
         while col_index < max_len
           # Indexing past the end of values or styles (Array or Hash) yields nil.
           value = values[col_index]
-          cell_style_id = is_styles_collection ? resolve_style_id(styles[col_index], style_map) : single_style_id
+          cell_style_id = if cell_ids
+                            cell_ids[col_index]
+                          else
+                            is_styles_collection ? resolve_style_id(styles[col_index], style_map) : single_style_id
+                          end
           style_id = cell_style_id || row_style_id || (column_ids && column_ids[col_index])
           col_ref = COLUMN_LETTERS[col_index] || column_letter(col_index)
           col_index += 1
@@ -932,9 +940,19 @@ module Xlsxrb
         raise DslHelpers.error_in_cell(e, row_num_str.to_i - 1, col_index&.pred)
       end
 
+      # The style ids of the cells of a row whose styles are a frozen Array. StreamWriter gives the same
+      # Array for rows with the same styles, so the ids are resolved once until forget_style_ids.
+      #: (Array[untyped] styles, Hash[untyped, Integer]? style_map) -> Array[Integer?]
+      def cell_style_ids(styles, style_map)
+        return @cell_style_ids if @cell_styles.equal?(styles)
+
+        @cell_styles = styles
+        @cell_style_ids = styles.map { |style| resolve_style_id(style, style_map) }
+      end
+
       # The style id of each column style, indexed by column, resolved once instead of
       # for every cell. It is resolved again when the style map is another Hash, or after
-      # set_column_style or forget_column_style_ids.
+      # set_column_style or forget_style_ids.
       #: (Hash[untyped, Integer]? style_map) -> Array[Integer?]
       def column_style_ids(style_map)
         ids = @column_style_ids

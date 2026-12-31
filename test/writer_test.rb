@@ -162,6 +162,73 @@ class CellWritingTest < Test::Unit::TestCase
     assert_equal(row.map(&:to_s) * 2, xml.scan(%r{<v>([^<]*)</v>}).flatten)
   end
 
+  test "a stream gives each row its own styles when the rows share an Array or a name that changes" do
+    dates = [Date.new(2026, 4, 1), Time.utc(2026, 4, 1, 12)]
+    styled = lambda do |&rows|
+      bytes = Xlsxrb.write do |w|
+        w.style(:bold, bold: true)
+        w.style(:italic, italic: true)
+        w.sheet("S", &rows)
+      end
+      workbook = Xlsxrb.load(StringIO.new(bytes))
+      workbook.sheets.first.rows.map do |row|
+        row.cells.map do |cell|
+          font = workbook.styles.fonts[workbook.styles.cell_formats[cell.style_index || 0].font_id]
+          [("b" if font.bold?), ("i" if font.italic?)].join
+        end
+      end
+    end
+
+    assert_equal([["b", "", "i"], ["b", "", "i"], ["i", "", "i"], ["i", "b", "b"], ["b", "", "i"]], styled.call do |s|
+      styles = [:bold, nil, "italic"]
+      2.times { s.row([1, "x", 2.5], cell_styles: styles) }
+      styles[0] = :italic
+      s.row([1, "x", 2.5], cell_styles: styles)
+      s.row([1, "x", 2.5], cell_styles: %i[italic bold bold])
+      s.row([1, "x", 2.5], cell_styles: { 0 => :bold, 2 => :italic })
+    end)
+    assert_equal([["b"], ["i"]], styled.call do |s|
+      name = +"bold"
+      s.row([1], cell_styles: [name])
+      name.replace("italic")
+      s.row([1], cell_styles: [name])
+    end)
+    assert_equal([%w[b b], %w[b b], %w[b b]], styled.call do |s|
+      s.row([1, 2], cell_styles: %i[bold bold])
+      s.row(dates, cell_styles: %i[bold bold])
+      s.row([1, 2], cell_styles: %i[bold bold])
+    end)
+  end
+
+  test "a stream uses the named style of a workbook in the rows after it is defined" do
+    bytes = Xlsxrb.write do |w|
+      w.style(:bold, bold: true)
+      w.sheet("S") do |s|
+        2.times { s.row([1], cell_styles: [:bold]) }
+        w.cell_style(:bold, bold: true)
+        2.times { s.row([1], cell_styles: [:bold]) }
+      end
+    end
+    ids = Xlsxrb.load(StringIO.new(bytes)).sheets.first.rows.map { |row| row.cells.first.style_index }
+    assert_equal([ids[0], ids[0], ids[3], ids[3]], ids)
+    assert_not_equal(ids[0], ids[3])
+  end
+
+  test "a stream rejects a style name that is not defined in each row that has it" do
+    Xlsxrb.write(StringIO.new) do |w|
+      w.style(:bold, bold: true)
+      w.sheet("S") do |s|
+        name = +"bold"
+        s.row([1], cell_styles: [name])
+        name.replace("missing")
+        2.times { assert_raise(ArgumentError) { s.row([1], cell_styles: [name]) } }
+        2.times { assert_raise(ArgumentError) { s.row([1], cell_styles: [:missing]) } }
+        name.replace("bold")
+        s.row([1], cell_styles: [name])
+      end
+    end
+  end
+
   test "a style name is looked up by its text, and an index is used as it is" do
     resolve = ->(style, map) { Xlsxrb::Ooxml::WorksheetWriter.allocate.send(:resolve_style_id, style, map) }
     names = { "bold" => 3, "text" => "7", "1" => 5, "" => 4, "none" => 6 }

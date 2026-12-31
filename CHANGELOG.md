@@ -3,6 +3,7 @@
 ### Changed
 - Writing numbers with up to four decimals in a stream takes less time. 20,000 rows of 50 such numbers took 0.65 s and take 0.26 s.
 - Writing text that is not ASCII in a stream takes less time. 20,000 rows of 50 Japanese texts took 0.59 s and take 0.31 s.
+- Writing rows in a stream takes less time when a row has the same `cell_styles:` as the row before. 20,000 such rows of 50 integers took 0.27 s and take 0.20 s.
 
 ## [0.4.8] - 2026-12-31
 

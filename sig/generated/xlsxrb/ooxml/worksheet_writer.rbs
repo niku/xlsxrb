@@ -86,11 +86,11 @@ module Xlsxrb
 
       def set_column_style: (untyped col_index, untyped style_id) -> untyped
 
-      # Drops the resolved column style ids, for a caller that changed the style id a
-      # name in the style map stands for.
+      # Drops the resolved style ids of columns and cells, for a caller that changed the
+      # style id a name in the style map stands for.
       # @api private
       # : () -> void
-      def forget_column_style_ids: () -> void
+      def forget_style_ids: () -> void
 
       # Write the worksheet header. Call once before writing rows.
       # Options for pre-sheetData elements:
@@ -135,9 +135,14 @@ module Xlsxrb
       # 1.6 times slower, after the row attribute handling.
       def write_styled_cells: (untyped buf, untyped values, untyped max_len, untyped row_num_str, untyped styles, untyped is_styles_collection, untyped single_style_id, untyped row_style_id, untyped style_map, untyped shared_strings) -> untyped
 
+      # The style ids of the cells of a row whose styles are a frozen Array. StreamWriter gives the same
+      # Array for rows with the same styles, so the ids are resolved once until forget_style_ids.
+      # : (Array[untyped] styles, Hash[untyped, Integer]? style_map) -> Array[Integer?]
+      def cell_style_ids: (Array[untyped] styles, Hash[untyped, Integer]? style_map) -> Array[Integer?]
+
       # The style id of each column style, indexed by column, resolved once instead of
       # for every cell. It is resolved again when the style map is another Hash, or after
-      # set_column_style or forget_column_style_ids.
+      # set_column_style or forget_style_ids.
       # : (Hash[untyped, Integer]? style_map) -> Array[Integer?]
       def column_style_ids: (Hash[untyped, Integer]? style_map) -> Array[Integer?]
 

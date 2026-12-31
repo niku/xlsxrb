@@ -162,6 +162,7 @@ module Xlsxrb
       @style_name_to_id = Hash.new { |_ids, name| register_default_date_style(name) }
       @named_xf_ids = {} #: Hash[String, Integer]
       @has_named_cell_styles = false
+      @checked_cell_styles = nil # The cell styles of the last row that has some, see checked_cell_styles.
       @time_like_style_ids = {} # cell style id or column style name => style id for Time-like values, see time_like_style_id
       # Workbook-level settings
       @defined_names = []
@@ -416,7 +417,8 @@ module Xlsxrb
       @style_name_to_id.delete("#{style_name}__xlsxrb_date")
       @style_name_to_id.delete("#{style_name}__xlsxrb_time")
       # Column styles of the current sheet that use this name resolve to the new id.
-      @current_row_writer&.forget_column_style_ids
+      @current_row_writer&.forget_style_ids
+      @checked_cell_styles = nil
       @time_like_style_ids.clear
       nil
     end
@@ -460,7 +462,8 @@ module Xlsxrb
       @style_name_to_id[style_name] = style_id
       @style_name_to_id.delete("#{style_name}__xlsxrb_date")
       @style_name_to_id.delete("#{style_name}__xlsxrb_time")
-      @current_row_writer&.forget_column_style_ids
+      @current_row_writer&.forget_style_ids
+      @checked_cell_styles = nil
       @time_like_style_ids.clear
       @has_named_cell_styles = true
       nil
@@ -2504,7 +2507,7 @@ module Xlsxrb
 
       values = DslHelpers.normalize_row_values(values)
       cell_styles = DslHelpers.normalize_row_styles(cell_styles)
-      check_style_names!(cell_styles) unless cell_styles.nil?
+      cell_styles = checked_cell_styles(cell_styles) unless cell_styles.nil?
       check_style_name!(row_style, :row_style) unless row_style.nil?
 
       if @strict_excel_mode
@@ -2520,7 +2523,7 @@ module Xlsxrb
                      else
                        row_style
                      end
-      if cell_styles.is_a?(Array) && cell_styles.any?(Hash)
+      if cell_styles.is_a?(Array) && !cell_styles.equal?(@checked_cell_styles) && cell_styles.any?(Hash)
         cell_styles = cell_styles.map do |cell_style|
           if cell_style.is_a?(Hash)
             inline_cell_name = "__inline_#{cell_style.hash}"
@@ -3441,6 +3444,19 @@ module Xlsxrb
       nil
     end
 
+    # Returns the cell styles of a row, whose names are checked. Rows often have the styles of the row
+    # before, so a copy of these is held, and returned again. It has copies of the names, as the caller
+    # may change the Array or a name for the next row.
+    #: (untyped cell_styles) -> untyped
+    def checked_cell_styles(cell_styles)
+      return @checked_cell_styles if @checked_cell_styles && cell_styles.eql?(@checked_cell_styles)
+
+      check_style_names!(cell_styles)
+      return cell_styles if !cell_styles.is_a?(Array) || cell_styles.any?(Hash)
+
+      @checked_cell_styles = cell_styles.map { |style| style.frozen? ? style : style.dup.freeze }.freeze
+    end
+
     # Raises ArgumentError for any cell style name that has not been defined.
     #: (untyped cell_styles) -> void
     def check_style_names!(cell_styles)
@@ -3525,15 +3541,30 @@ module Xlsxrb
       @style_name_to_id.fetch(variant_name)
     end
 
+    # Returns true if a value of a row is a date, a time, or a formula. One pass over the values takes less
+    # time than any? with each class.
+    #: (untyped values) -> bool
+    def dates_or_formulas?(values)
+      index = 0
+      length = values.length
+      while index < length
+        case values[index]
+        when nil, String, Integer, Float then nil
+        when Date, Time, Elements::Formula then return true
+        end
+        index += 1
+      end
+      false
+    end
+
     # Gives Date and Time values whose named style has no number format a variant of that
     # style with the default date or time format, registered on first use. A value without
     # a cell style gets a variant of the style it inherits: the row style, or the column
     # style in a row without one.
     #: (Array[untyped] values, untyped cell_styles, untyped row_style) -> untyped
     def with_date_style_variants(values, cell_styles, row_style)
-      # This runs for every styled row. any? with a class checks the values in C, which
-      # costs less than the loop below for the rows without dates.
-      return cell_styles unless values.any?(Date) || values.any?(Time) || values.any?(Elements::Formula)
+      # This runs for every styled row, and most have no dates.
+      return cell_styles unless dates_or_formulas?(values)
 
       styles_for_cells = cell_styles.is_a?(Array) ? cell_styles : nil
       idx = -1
