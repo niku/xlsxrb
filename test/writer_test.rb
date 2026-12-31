@@ -142,6 +142,25 @@ class CellWritingTest < Test::Unit::TestCase
                  write.call(mixed, sst_index: { "other" => 0 }))
   end
 
+  test "a stream writes a Float as Float#to_s gives it" do
+    random = Random.new(7)
+    floats = [0.0, -0.0, 0.1, -0.1, 0.0001, -0.0001, 0.00009, 0.00011, 0.1 + 0.2, 0.5, 0.05, 0.005, 0.0005, 123.4567, 123.45675, 1.5, 65_535.0, 65_535.9999, 65_536.0,
+              1_500_000.0, 99_999_999_999.9999, -99_999_999_999.9999, 100_000_000_000.0, 100_000_000_000.5, 1e15, 1e16, 1e22, 5e-324, Float::MAX, -Float::MAX]
+    2_000.times do
+      floats << (random.rand(-(10**15)..(10**15)) / 10_000.0) << random.rand(-1e9..1e9).round(random.rand(1..6)) << (random.rand * (10.0**random.rand(-12..20)))
+    end
+    writer = Xlsxrb::Ooxml::WorksheetWriter.allocate
+    assert_equal(floats.map(&:to_s), floats.map { |float| writer.__send__(:append_float, +"", float) })
+
+    row = floats.first(4)
+    bytes = Xlsxrb.write do |w|
+      w.style(:bold, bold: true)
+      w.sheet("S") { |s| [nil, :bold].each { |style| s.row(row, cell_styles: style) } }
+    end
+    xml = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/worksheets/sheet1.xml") }
+    assert_equal(row.map(&:to_s) * 2, xml.scan(%r{<v>([^<]*)</v>}).flatten)
+  end
+
   test "a style name is looked up by its text, and an index is used as it is" do
     resolve = ->(style, map) { Xlsxrb::Ooxml::WorksheetWriter.allocate.send(:resolve_style_id, style, map) }
     names = { "bold" => 3, "text" => "7", "1" => 5, "" => 4, "none" => 6 }

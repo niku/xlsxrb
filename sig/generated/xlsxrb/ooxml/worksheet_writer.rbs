@@ -13,6 +13,10 @@ module Xlsxrb
 
       INTEGER_STRINGS: untyped
 
+      # The digits after the decimal point of a number of ten-thousandths, as Float#to_s writes them:
+      # without the zeros at the end, and "0" for a whole number.
+      FRACTION_STRINGS: untyped
+
       # The on/off properties of a rich text run (CT_RPrElt): the key of the font, and the element
       # written when it is true and when it is false. A key that is nil writes nothing.
       RUN_FONT_FLAGS: untyped
@@ -119,6 +123,12 @@ module Xlsxrb
       # The sheet then stays readable when the caller goes on after the error.
       # : (Integer place, Integer known_formulas) -> void
       def drop_row: (Integer place, Integer known_formulas) -> void
+
+      # Appends the text that Float#to_s gives for +value+, a finite number. A number of at most four decimals
+      # and 15 digits is written from an Integer, which takes less time than Float#to_s: no other decimal of 15
+      # digits is the same Float, so its shortest text is that decimal.
+      # : (String buf, Float value) -> String
+      def append_float: (String buf, Float value) -> String
 
       # Writes the cells of a row that has cell styles, row attributes, or column styles.
       # It is not inlined in write_row_values because YJIT ran the same loop there about

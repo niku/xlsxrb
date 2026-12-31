@@ -1,3 +1,8 @@
+## [Unreleased]
+
+### Changed
+- Writing numbers with up to four decimals in a stream takes less time. 20,000 rows of 50 such numbers took 0.65 s and take 0.26 s.
+
 ## [0.4.8] - 2026-12-31
 
 ### Deprecated

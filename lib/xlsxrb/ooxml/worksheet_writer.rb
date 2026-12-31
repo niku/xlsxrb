@@ -27,6 +27,11 @@ module Xlsxrb
 
       INTEGER_STRINGS = (0..65_535).map { |n| -n.to_s }.freeze
 
+      # The digits after the decimal point of a number of ten-thousandths, as Float#to_s writes them:
+      # without the zeros at the end, and "0" for a whole number.
+      FRACTION_STRINGS = (0..9_999).map { |n| -(n.zero? ? "0" : format("%04d", n).sub(/0+\z/, "")) }.freeze
+      private_constant :FRACTION_STRINGS
+
       # The on/off properties of a rich text run (CT_RPrElt): the key of the font, and the element
       # written when it is true and when it is false. A key that is nil writes nothing.
       RUN_FONT_FLAGS = [
@@ -625,7 +630,7 @@ module Xlsxrb
             when Float
               raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_num_str}") unless value.finite?
 
-              buf << '<c r="' << col_ref << row_num_str << '"><v>' << value.to_s << "</v></c>"
+              append_float(buf << '<c r="' << col_ref << row_num_str << '"><v>', value) << "</v></c>"
             when String
               DslHelpers.check_cell_text_length!(value) if @strict_excel_mode && value.bytesize > DslHelpers::MAX_CELL_TEXT_LENGTH
 
@@ -833,6 +838,24 @@ module Xlsxrb
         ExcelInput.forget_formulas(@shared_formulas, known_formulas)
       end
 
+      # Appends the text that Float#to_s gives for +value+, a finite number. A number of at most four decimals
+      # and 15 digits is written from an Integer, which takes less time than Float#to_s: no other decimal of 15
+      # digits is the same Float, so its shortest text is that decimal.
+      #: (String buf, Float value) -> String
+      def append_float(buf, value)
+        scaled = value * 10_000.0
+        if scaled.abs < 1.0e15
+          ten_thousandths = scaled.round
+          # -0.0 has a sign that an Integer does not have.
+          if ten_thousandths != 0 && (value - (ten_thousandths / 10_000.0)).zero?
+            buf << "-" if ten_thousandths.negative?
+            whole, fraction = ten_thousandths.abs.divmod(10_000)
+            return buf << (whole < 65_536 ? INTEGER_STRINGS[whole] : whole.to_s) << "." << FRACTION_STRINGS[fraction]
+          end
+        end
+        buf << value.to_s
+      end
+
       # Writes the cells of a row that has cell styles, row attributes, or column styles.
       # It is not inlined in write_row_values because YJIT ran the same loop there about
       # 1.6 times slower, after the row attribute handling.
@@ -867,7 +890,7 @@ module Xlsxrb
           when Float
             raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_num_str}") unless value.finite?
 
-            buf << '<c r="' << col_ref << row_num_str << s_attr << '"><v>' << value.to_s << "</v></c>"
+            append_float(buf << '<c r="' << col_ref << row_num_str << s_attr << '"><v>', value) << "</v></c>"
           when String
             DslHelpers.check_cell_text_length!(value) if @strict_excel_mode && value.bytesize > DslHelpers::MAX_CELL_TEXT_LENGTH
 
