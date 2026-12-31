@@ -1,4 +1,4 @@
-## [Unreleased]
+## [0.4.7] - 2026-12-31
 
 ### Changed
 - Reading a row takes less time when it has cells after one with a formula. Going through the cells of 15,000 rows with a formula in the first of 10 columns took 0.20 s instead of 0.34 s with YJIT. A formula in the last column or in every cell changes little.
