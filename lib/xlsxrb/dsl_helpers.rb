@@ -2482,7 +2482,7 @@ module Xlsxrb
     # @raise [ArgumentError]
     #: (untyped column, untyped style) -> void
     def self.check_column_style!(column, style)
-      raise ArgumentError, "#{column.inspect} is a style option, but #{INLINE_CELL_STYLES_HINT}" if StyleBuilder::OPTION_KEYS.include?(column)
+      raise ArgumentError, "#{column.inspect} is a style option, but #{INLINE_CELL_STYLES_HINT}" if StyleBuilder.const_get(:OPTION_KEYS).include?(column)
 
       case style
       when nil, String, Symbol, Integer, Hash
@@ -3488,7 +3488,7 @@ module Xlsxrb
     # @api private
     #: (untyped klass, Symbol name, untyped value) -> void
     def self.check_attribute_value(klass, name, value)
-      form = value_form(klass::ATTRIBUTE_TYPES.fetch(name), value)
+      form = value_form(klass.const_get(:ATTRIBUTE_TYPES).fetch(name), value)
       reject_value("#{name}=", form, value) if form
     end
 
@@ -5812,7 +5812,7 @@ module Xlsxrb
     #: (Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
     def self.held_shape_changes(given, held)
       given.each_key do |key|
-        hint = Elements::Shape::REMOVED_KEYWORDS[key]
+        hint = Elements::Shape.const_get(:REMOVED_KEYWORDS)[key]
         raise ArgumentError, "unknown keyword: #{key.inspect} for #{Elements::Shape}; #{hint}" if hint
       end
       given = { **given, text: "" } if held.empty? && shape_text(given) == ""
@@ -5881,7 +5881,7 @@ module Xlsxrb
     def self.check_object_options(klass, given, held)
       known = klass.const_get(:ALLOWED_KEYWORDS)
       given.each do |key, value|
-        next if value.nil? || known.include?(key) || klass::REMOVED_KEYWORDS.key?(key) || held[key] == value
+        next if value.nil? || known.include?(key) || klass.const_get(:REMOVED_KEYWORDS).key?(key) || held[key] == value
 
         suggestion = closest_name(key, known)
         raise ArgumentError, "unknown keyword: #{key.inspect} for #{klass}#{"; did you mean #{suggestion.to_sym.inspect}?" if suggestion}"
@@ -6728,7 +6728,7 @@ module Xlsxrb
       problem = rule_format_problem({ differential_format: { group => options } })
       # A line of a border is also given by its number, which only the options of a style are read with.
       problem ||= "a numbered line" if group == :border && options.values.any? { |side| side.is_a?(Hash) && side[:style].is_a?(Integer) }
-      taken = StyleBuilder::NESTED_OPTION_KEYS.fetch(group)
+      taken = StyleBuilder.const_get(:NESTED_OPTION_KEYS).fetch(group)
       return StyleBuilder.new.tap { |style| style.border = options }.border if problem && group == :border && (options.keys - taken).empty?
 
       # A problem is reported with those of the other parts. A format takes keys of a font, such as family:, that a style does not take.

@@ -23,6 +23,7 @@ module Xlsxrb
         width: :number, hidden: :boolean, custom_width: :boolean, collapsed: :boolean, best_fit: :boolean,
         outline_level: AttributeTypes::OUTLINE_LEVEL
       }.freeze # :nodoc:
+      private_constant :ATTRIBUTE_TYPES
 
       # 0-based column index.
       attr_reader :index #: Integer

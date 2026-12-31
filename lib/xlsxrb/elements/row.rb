@@ -25,6 +25,7 @@ module Xlsxrb
       ATTRIBUTE_TYPES = {
         height: :number, hidden: :boolean, custom_height: :boolean, collapsed: :boolean, outline_level: AttributeTypes::OUTLINE_LEVEL
       }.freeze # :nodoc:
+      private_constant :ATTRIBUTE_TYPES
 
       # 0-based row index.
       attr_reader :index #: Integer

@@ -15,6 +15,7 @@ module Xlsxrb
       # Old key names that readers and builders still emit next to the member they were renamed to
       # (see StrictKeywords).
       KEY_ALIASES = { col: :column }.freeze
+      private_constant :KEY_ALIASES
 
       value_attributes :row, :column, :top_left_cell, :active_pane, :state
 
@@ -50,6 +51,7 @@ module Xlsxrb
       # Old key names that readers and builders still emit next to the member they were renamed to
       # (see StrictKeywords).
       KEY_ALIASES = { row: :y_split, column: :x_split, col: :x_split }.freeze
+      private_constant :KEY_ALIASES
 
       value_attributes :x_split, :y_split, :top_left_cell, :active_pane, :state
 
@@ -109,6 +111,7 @@ module Xlsxrb
       # Old key names that readers and builders still emit next to the member they were renamed to
       # (see StrictKeywords).
       KEY_ALIASES = { password: :legacy_password_hash }.freeze
+      private_constant :KEY_ALIASES
 
       value_attributes(
         :legacy_password_hash, :sheet, :allow_objects, :allow_scenarios, :allow_format_cells,
@@ -296,6 +299,7 @@ module Xlsxrb
         page_setup_properties: "use :fit_to_page and :auto_page_breaks",
         outline_properties: "use :apply_styles, :summary_below, :summary_right, and :show_outline_symbols"
       }.freeze # :nodoc:
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes(
         :tab_color, :filter_mode, :enable_format_conditions_calculation,
@@ -310,6 +314,7 @@ module Xlsxrb
         sync_ref: :string, transition_evaluation: :boolean, transition_entry: :boolean, published: :boolean,
         apply_styles: :boolean, summary_below: :boolean, summary_right: :boolean, show_outline_symbols: :boolean
       }.freeze # :nodoc:
+      private_constant :ATTRIBUTE_TYPES
 
       # Worksheet tab color.
       attr_reader :tab_color #: Elements::Color?
@@ -508,6 +513,7 @@ module Xlsxrb
       # Old key names that readers and builders still emit next to the member they were renamed to
       # (see StrictKeywords).
       KEY_ALIASES = { default_col_width: :default_column_width, base_col_width: :base_column_width, outline_level_col: :outline_level_column }.freeze
+      private_constant :KEY_ALIASES
 
       value_attributes(
         :default_row_height, :default_column_width, :custom_height, :zero_height,
@@ -520,6 +526,7 @@ module Xlsxrb
         outline_level_row: AttributeTypes::OUTLINE_LEVEL, outline_level_column: AttributeTypes::OUTLINE_LEVEL,
         base_column_width: AttributeTypes::UNSIGNED_INT
       }.freeze # :nodoc:
+      private_constant :ATTRIBUTE_TYPES
 
       # Default row height in points.
       attr_reader :default_row_height #: (Float | Integer)?
@@ -588,6 +595,7 @@ module Xlsxrb
       include MetadataRecord
 
       KEY_ALIASES = { show_row_col_headers: :show_row_column_headers }.freeze
+      private_constant :KEY_ALIASES
 
       value_attributes(
         :workbook_view_id, :show_grid_lines, :show_row_column_headers, :show_ruler,
@@ -607,6 +615,7 @@ module Xlsxrb
         show_outline_symbols: :boolean, default_grid_color: :boolean, show_white_space: :boolean,
         top_left_cell: :string, color_id: AttributeTypes::UNSIGNED_INT
       }.freeze # :nodoc:
+      private_constant :ATTRIBUTE_TYPES
 
       # Index of the workbookView that this sheetView belongs to.
       attr_reader :workbook_view_id #: Integer?
@@ -773,10 +782,12 @@ module Xlsxrb
       include MetadataRecord
 
       REMOVED_KEYWORDS = { full_calc_on_load: "use :full_calculation_on_load" }.freeze # :nodoc:
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes :full_calculation_on_load
 
       ATTRIBUTE_TYPES = { full_calculation_on_load: :boolean }.freeze # :nodoc:
+      private_constant :ATTRIBUTE_TYPES
 
       #: (?full_calculation_on_load: bool?) -> void
       def initialize(full_calculation_on_load: nil)
@@ -825,10 +836,12 @@ module Xlsxrb
       # Old key names that readers and builders still emit next to the member they were renamed to
       # (see StrictKeywords).
       KEY_ALIASES = { ext: :extension, file_data: :data }.freeze
+      private_constant :KEY_ALIASES
 
       include ImageFormat
 
       REMOVED_KEYWORDS = { path: "use :filename" }.freeze # :nodoc:
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes :filename, :extension, :data, :content_type
 
@@ -860,6 +873,7 @@ module Xlsxrb
       # Old key names that readers and builders still emit next to the member they were renamed to
       # (see StrictKeywords).
       KEY_ALIASES = { password: :legacy_password_hash }.freeze
+      private_constant :KEY_ALIASES
 
       value_attributes :name, :sqref, :security_descriptor, :legacy_password_hash, :algorithm_name, :hash_value, :salt_value, :spin_count, :security_descriptors
 
@@ -912,6 +926,7 @@ module Xlsxrb
       include MetadataRecord
 
       REMOVED_KEYWORDS = { eval_error: "use :evaluation_error" }.freeze # :nodoc:
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes(
         :sqref, :evaluation_error, :two_digit_text_year, :number_stored_as_text,

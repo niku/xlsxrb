@@ -33,6 +33,7 @@ module Xlsxrb
         width: "use :width_emu", height: "use :height_emu", left: "use :from_column", top: "use :from_row",
         type: "a file has no type of a shape; use :preset for its outline"
       }.freeze
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes(
         :id, :name, :text, :preset,

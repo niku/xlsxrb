@@ -24,7 +24,9 @@ module Xlsxrb
       ].freeze
       OPEN_KEYWORDS = false
       KEY_ALIASES = { format_code: :number_format }.freeze
+      private_constant :KEY_ALIASES
       REMOVED_KEYWORDS = { style: "give the Integer index of a style in the styles of the workbook as :style_index" }.freeze # :nodoc:
+      private_constant :REMOVED_KEYWORDS
       private_constant :ALLOWED_KEYWORDS, :OPEN_KEYWORDS
       singleton_class.prepend(StrictKeywords)
 

@@ -122,6 +122,7 @@ module Xlsxrb
       include MetadataRecord
 
       REMOVED_KEYWORDS = { mru: "use :recent" }.freeze # :nodoc:
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes :indexed, :recent
       value_lists :indexed, :recent
@@ -151,6 +152,7 @@ module Xlsxrb
       # Old key names that readers and builders still emit next to the member they were renamed to
       # (see StrictKeywords).
       KEY_ALIASES = { sz: :size, vert_align: :vertical_align }.freeze
+      private_constant :KEY_ALIASES
 
       value_attributes :name, :size, :bold, :italic, :underline, :strike, :color, :family, :scheme, :outline, :shadow, :condense, :extend, :vertical_align, :charset
 
@@ -359,8 +361,10 @@ module Xlsxrb
       # Old key names that readers and builders still emit next to the member they were renamed to
       # (see StrictKeywords).
       KEY_ALIASES = { pattern: :pattern_type }.freeze
+      private_constant :KEY_ALIASES
 
       REMOVED_KEYWORDS = { fg_color: "use :foreground_color", bg_color: "use :background_color" }.freeze # :nodoc:
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes :pattern_type, :foreground_color, :background_color, :gradient
 
@@ -620,6 +624,7 @@ module Xlsxrb
       include MetadataRecord
 
       REMOVED_KEYWORDS = { num_fmt_id: "use :number_format_id", xf_id: "use :cell_style_format_id" }.freeze # :nodoc:
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes(
         :number_format_id, :font_id, :fill_id, :border_id, :cell_style_format_id,
@@ -788,6 +793,7 @@ module Xlsxrb
       include MetadataRecord
 
       REMOVED_KEYWORDS = { num_fmt_id: "use :number_format_id" }.freeze # :nodoc:
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes :number_format_id, :format_code
 
@@ -869,6 +875,7 @@ module Xlsxrb
       include MetadataRecord
 
       REMOVED_KEYWORDS = { i_level: "use :outline_level", xf_id: "use :cell_style_format_id" }.freeze # :nodoc:
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes :name, :cell_style_format_id, :builtin_id, :outline_level, :hidden, :custom_builtin
 

@@ -172,7 +172,7 @@ module Xlsxrb
           "sparkline_group" => helpers.call(:SPARKLINE_GROUP_KEYS),
           "table" => helpers.call(:TABLE_KEYS) - helpers.call(:TABLE_UNHELD_KEYS), "Xlsxrb::TableBuilder#initialize" => helpers.call(:TABLE_KEYS),
           "Xlsxrb::TableBuilder#column" => helpers.call(:TABLE_COLUMN_KEYS), "Xlsxrb::TableBuilder#calculated_column" => helpers.call(:TABLE_COLUMN_KEYS),
-          "style" => StyleBuilder::OPTION_KEYS, "cell_style" => StyleBuilder::OPTION_KEYS, "Xlsxrb::StyleBuilder#font" => StyleBuilder::NESTED_OPTION_KEYS.fetch(:font),
+          "style" => StyleBuilder.const_get(:OPTION_KEYS), "cell_style" => StyleBuilder.const_get(:OPTION_KEYS), "Xlsxrb::StyleBuilder#font" => StyleBuilder.const_get(:NESTED_OPTION_KEYS).fetch(:font),
           **chart_option_tables(helpers.call(:CHART_PARTS))
         }
       end

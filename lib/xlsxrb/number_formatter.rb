@@ -12,14 +12,10 @@ module Xlsxrb
   #
   # @api private
   module NumberFormatter
-    # Built-in date and time format code strings.
-    DATE_PATTERNS = [
-      "mm-dd-yy", "d-mmm-yy", "d-mmm", "mmm-yy", "h:mm AM/PM", "h:mm:ss AM/PM", "h:mm", "h:mm:ss", "m/d/yy h:mm", "mm:ss", "[h]:mm:ss", "mmss.0"
-    ].freeze
-
     # Excel accepts format codes of up to 255 characters. Longer codes are not applied: the
     # cost of formatting grows with the code, for every cell that uses it.
     MAX_FORMAT_CODE_LENGTH = 1024
+    private_constant :MAX_FORMAT_CODE_LENGTH
 
     # How many parsed format codes a fiber keeps.
     MAX_PARSED_CODES = 100

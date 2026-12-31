@@ -98,7 +98,7 @@ module Xlsxrb
       def self.normalize(klass, kwargs)
         unknown = kwargs.keys - klass.const_get(:ALLOWED_KEYWORDS)
         unknown.each do |key|
-          hint = klass::REMOVED_KEYWORDS[key]
+          hint = klass.const_get(:REMOVED_KEYWORDS)[key]
           raise ArgumentError, "unknown keyword: #{key.inspect} for #{klass}; #{hint}" if hint
         end
         return kwargs if klass.const_get(:OPEN_KEYWORDS)
@@ -119,7 +119,7 @@ module Xlsxrb
       # @return [String, nil]
       #: (Class klass, Hash[Symbol, untyped] kwargs, Symbol key) -> String?
       def self.message_for(klass, kwargs, key)
-        member = klass::KEY_ALIASES[key]
+        member = klass.const_get(:KEY_ALIASES)[key]
         return unless kwargs[member].nil?
 
         message = "unknown keyword: #{key.inspect} for #{klass}"
@@ -325,7 +325,7 @@ module Xlsxrb
       # @return [Array<String>]
       #: (Class klass, Hash[Symbol, untyped] attributes) -> Array[String]
       def self.errors(klass, attributes)
-        types = klass::ATTRIBUTE_TYPES
+        types = klass.const_get(:ATTRIBUTE_TYPES)
         attributes.filter_map do |name, value|
           type = types[name]
           next if type.nil? || value.nil? || match?(type, value)
@@ -407,9 +407,12 @@ module Xlsxrb
     module ValueObject
       # Defaults for classes that have not renamed or removed keywords; see {StrictKeywords}.
       KEY_ALIASES = EMPTY_HASH # :nodoc:
+      private_constant :KEY_ALIASES
       REMOVED_KEYWORDS = EMPTY_HASH # :nodoc:
+      private_constant :REMOVED_KEYWORDS
       # Default for classes that declare no attribute types; see {AttributeTypes}.
       ATTRIBUTE_TYPES = EMPTY_HASH # :nodoc:
+      private_constant :ATTRIBUTE_TYPES
       # Default for classes without a list that can be left out; see {ClassMethods#value_lists}.
       VALUE_LISTS = EMPTY_ARRAY
       private_constant :VALUE_LISTS
@@ -583,6 +586,7 @@ module Xlsxrb
         r1: :data_table_ref1,
         r2: :data_table_ref2
       }.freeze
+      private_constant :KEY_ALIASES
 
       value_attributes(
         :expression, :cached_value, :type, :ref, :shared_index, :calculate_always,

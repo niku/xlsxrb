@@ -348,6 +348,7 @@ module Xlsxrb
       locked: :boolean, hidden: :boolean, border_outline: :boolean,
       number_format: [Elements::AttributeTypes::UNSIGNED_INT, :string].freeze
     }.freeze # :nodoc:
+    private_constant :ATTRIBUTE_TYPES
 
     BORDER_SIDE_KEYS = %i[style color].freeze
     BORDER_DIAGONAL_KEYS = %i[style color up down].freeze
@@ -362,6 +363,7 @@ module Xlsxrb
       alignment align_horizontal align_vertical wrap_text text_rotation indent shrink_to_fit
       protection locked hidden
     ].freeze
+    private_constant :OPTION_KEYS
 
     # Keys accepted inside the nested option hashes.
     NESTED_OPTION_KEYS = {
@@ -372,6 +374,7 @@ module Xlsxrb
       alignment: %i[horizontal vertical wrap_text text_rotation indent shrink_to_fit reading_order justify_last_line relative_indent].freeze,
       protection: %i[locked hidden].freeze
     }.freeze
+    private_constant :NESTED_OPTION_KEYS
 
     # The groups of options that have a setter for a Hash.
     OPTION_GROUPS = %i[font fill border alignment protection].freeze
@@ -385,6 +388,7 @@ module Xlsxrb
       alignment: %i[align_horizontal align_vertical wrap_text text_rotation indent shrink_to_fit].freeze,
       protection: %i[locked hidden].freeze
     }.freeze
+    private_constant :FLAT_KEYS_BY_GROUP
 
     # Copies the option hashes, so a copy can change without affecting the original.
     #: (StyleBuilder source) -> void

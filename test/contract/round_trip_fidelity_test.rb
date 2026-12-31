@@ -846,7 +846,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     # The colors of a fill are held under the names of the 0.3 series.
     held = { foreground_color: :foreground_color, background_color: :background_color }
     sections.each do |section, cases|
-      assert_equal(Xlsxrb::StyleBuilder::NESTED_OPTION_KEYS.fetch(section).sort, cases.flat_map(&:keys).uniq.map { |key| held.fetch(key, key) }.sort, section.inspect)
+      assert_equal(Xlsxrb::StyleBuilder.const_get(:NESTED_OPTION_KEYS).fetch(section).sort, cases.flat_map(&:keys).uniq.map { |key| held.fetch(key, key) }.sort, section.inspect)
       cases.each do |options|
         as_hash = styled_cell { |w| w.style(:a, section => options) }
         as_block = styled_cell { |w| w.style(:a) { |style| style.public_send(section, **options) } }

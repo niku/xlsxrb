@@ -12,6 +12,7 @@ module Xlsxrb
       value_attributes :sqref, :formula
 
       REMOVED_KEYWORDS = { data_ref: "use :formula", f: "use :formula", data: "use :formula", location_ref: "use :sqref", location: "use :sqref" }.freeze
+      private_constant :REMOVED_KEYWORDS
 
       FORMULA_ATTRIBUTES = %i[formula].freeze
       private_constant :FORMULA_ATTRIBUTES
@@ -45,6 +46,7 @@ module Xlsxrb
       )
 
       REMOVED_KEYWORDS = { display_empty: "use :display_empty_cells_as", max: "use :manual_max", min: "use :manual_min" }.freeze
+      private_constant :REMOVED_KEYWORDS
 
       # Sparkline type (`line`, `column`, or `stacked`).
       attr_reader :type #: (String | Symbol)?

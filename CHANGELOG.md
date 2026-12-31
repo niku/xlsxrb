@@ -37,6 +37,7 @@ Upgrading from 0.4.x: see [docs/UPGRADING-0.5.md](docs/UPGRADING-0.5.md). This r
 - `Elements::Cell#deconstruct`, which returned the attributes by their order. Match them by name, as in `cell => { value: }`.
 - `NumberFormatter.format`. Use `Xlsxrb.format_value`, which takes the same.
 - `StreamWriter#close` and `new` of `TableBuilder`, `DataValidationBuilder`, and `ConditionalFormatBuilder` are no longer part of the public API. `Xlsxrb.write` closes the workbook at the end of its block, and the blocks of `table`, `data_validation`, and `conditional_format` are given a builder.
+- The constants that only the library uses are private, as 0.4.8 announced: `ATTRIBUTE_TYPES`, `KEY_ALIASES`, and `REMOVED_KEYWORDS` of the classes in `Xlsxrb::Elements` and of `Xlsxrb::StyleBuilder`, `Elements::CustomProperty::TYPES`, `StyleBuilder::OPTION_KEYS`, `NESTED_OPTION_KEYS`, and `FLAT_KEYS_BY_GROUP`, and `NumberFormatter::MAX_FORMAT_CODE_LENGTH`. `NumberFormatter::DATE_PATTERNS`, which nothing used, is removed.
 
 ### Fixed
 - `conditional_format` takes `Elements::ColorScale.new`, `Elements::DataBar.new`, and `Elements::IconSet.new` without an attribute as it takes `{}`, for the defaults. It raised `NoMethodError`.

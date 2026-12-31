@@ -268,6 +268,18 @@ class RemovedNamesTest < Test::Unit::TestCase
     CONSTANTS.each { |name| assert_raise(NameError, name.inspect) { E.const_get(name) } }
   end
 
+  test "a constant that only the library uses is private" do
+    [E::PageSetup, E::Column, E::ValueObject, Xlsxrb::StyleBuilder].each { |owner| assert_raise(NameError, owner.name) { owner::ATTRIBUTE_TYPES } }
+    [E::Cell, E::Font, E::ValueObject].each { |owner| assert_raise(NameError, owner.name) { owner::KEY_ALIASES } }
+    [E::Cell, E::Shape, E::ValueObject].each { |owner| assert_raise(NameError, owner.name) { owner::REMOVED_KEYWORDS } }
+    assert_raise(NameError) { E::CustomProperty::TYPES }
+    assert_raise(NameError) { Xlsxrb::StyleBuilder::OPTION_KEYS }
+    assert_raise(NameError) { Xlsxrb::StyleBuilder::NESTED_OPTION_KEYS }
+    assert_raise(NameError) { Xlsxrb::StyleBuilder::FLAT_KEYS_BY_GROUP }
+    assert_raise(NameError) { Xlsxrb::NumberFormatter::MAX_FORMAT_CODE_LENGTH }
+    assert_false(Xlsxrb::NumberFormatter.const_defined?(:DATE_PATTERNS))
+  end
+
   test "the styles reject an entry under the name it had" do
     styles = E::Styles.new
     STYLES_ENTRIES.each do |old, new|

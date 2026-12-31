@@ -321,6 +321,7 @@ module Xlsxrb
       include MetadataRecord
 
       REMOVED_KEYWORDS = { num_fmt_id: "use :number_format_id", fld: "use :field" }.freeze # :nodoc:
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes :name, :field, :subtotal, :show_data_as, :base_field, :base_item, :number_format_id
 
@@ -429,6 +430,7 @@ module Xlsxrb
       include MetadataRecord
 
       REMOVED_KEYWORDS = { x: "use :index", t: "use :type" }.freeze # :nodoc:
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes :index, :type
 
@@ -785,6 +787,7 @@ module Xlsxrb
         **%i[show_row_headers show_column_headers show_row_stripes show_column_stripes].to_h { |flag| [flag, "use style_info: { #{flag}: }".freeze] },
         options: "pass its keys as keywords"
       }.freeze
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes(
         :name, :destination, :cache, :fields, :row_fields, :column_fields,

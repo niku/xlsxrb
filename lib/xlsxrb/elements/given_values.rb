@@ -11,6 +11,8 @@ module Xlsxrb
     # builder that makes the same takes, and as what a file gives. An attribute without a type here takes any
     # value, or its constructor rejects others.
     given_typed = ->(type, *names) { names.to_h { |name| [name, type] } }
+    # The types that a class declares itself.
+    given_own = ->(name) { Elements.const_get(name).const_get(:ATTRIBUTE_TYPES) } #: untyped
     given_integer = Elements::AttributeTypes::UNSIGNED_INT
     given_note = %i[text number].freeze
     given_place = {
@@ -34,21 +36,21 @@ module Xlsxrb
       CoreProperties: OPTION_TYPES.fetch(:core_properties),
       AppProperties: OPTION_TYPES.fetch(:app_properties),
       # A theme version that is no number is held as the text of the file.
-      WorkbookProperties: { **Elements::WorkbookProperties::ATTRIBUTE_TYPES, default_theme_version: [given_integer, :string] },
+      WorkbookProperties: { **given_own.call(:WorkbookProperties), default_theme_version: [given_integer, :string] },
       # A sheet is given to workbook_view by its index or by its name, so these two take both.
-      WorkbookView: Elements::WorkbookView::ATTRIBUTE_TYPES,
-      CalculationProperties: Elements::CalculationProperties::ATTRIBUTE_TYPES,
+      WorkbookView: given_own.call(:WorkbookView),
+      CalculationProperties: given_own.call(:CalculationProperties),
       WorkbookProtection: { **OPTION_TYPES.fetch(:workbook_protection), **given_typed.call(:string, :legacy_password_hash, :legacy_revisions_password_hash) },
       CustomProperty: { **OPTION_TYPES.fetch(:custom_property), name: :text },
       DefinedName: { hidden: :boolean, comment: given_note, value: :formula, local_sheet_id: given_integer, **given_typed.call(:text, :name, :local_sheet_name) },
       DimensionBounds: given_typed.call(given_integer, :min_row, :max_row, :min_column, :max_column),
       Workbook: { date1904: :boolean },
       Worksheet: { name: :text, print_area: :text, state: :sheet_state, date1904: :boolean },
-      Column: { **Elements::Column::ATTRIBUTE_TYPES, end_index: given_integer },
-      SheetProperties: { **Elements::SheetProperties::ATTRIBUTE_TYPES, code_name: :text, sync_ref: :text },
-      SheetFormat: { **Elements::SheetFormat::ATTRIBUTE_TYPES, base_column_width: :number },
-      SheetView: { **Elements::SheetView::ATTRIBUTE_TYPES, top_left_cell: :text },
-      SheetCalculationProperties: Elements::SheetCalculationProperties::ATTRIBUTE_TYPES,
+      Column: { **given_own.call(:Column), end_index: given_integer },
+      SheetProperties: { **given_own.call(:SheetProperties), code_name: :text, sync_ref: :text },
+      SheetFormat: { **given_own.call(:SheetFormat), base_column_width: :number },
+      SheetView: { **given_own.call(:SheetView), top_left_cell: :text },
+      SheetCalculationProperties: given_own.call(:SheetCalculationProperties),
       SheetProtection: { **OPTION_TYPES.fetch(:sheet_protection), legacy_password_hash: :string },
       ProtectedRange: { **OPTION_TYPES.fetch(:protected_range), sqref: :text, legacy_password_hash: :string },
       OutlineProperties: OPTION_TYPES.fetch(:outline_properties),
@@ -57,10 +59,10 @@ module Xlsxrb
       SplitPane: { x_split: :number, y_split: :number, top_left_cell: :text },
       Selection: { active_cell_id: given_integer, **given_typed.call(:text, :active_cell, :sqref) },
       BackgroundImage: { extension: :text, data: :string, content_type: :string },
-      PageSetup: Elements::PageSetup::ATTRIBUTE_TYPES,
-      PageMargins: Elements::PageMargins::ATTRIBUTE_TYPES,
-      HeaderFooter: Elements::HeaderFooter::ATTRIBUTE_TYPES,
-      PrintOptions: Elements::PrintOptions::ATTRIBUTE_TYPES,
+      PageSetup: given_own.call(:PageSetup),
+      PageMargins: given_own.call(:PageMargins),
+      HeaderFooter: given_own.call(:HeaderFooter),
+      PrintOptions: given_own.call(:PrintOptions),
       PageBreak: { **given_typed.call(given_integer, :id, :max, :min), manual: :boolean, pivot_table: :boolean },
       HeaderFooterImage: { extension: :text, data: :string, content_type: :string, width: :number, height: :number },
       DataValidation: { **OPTION_TYPES.fetch(:data_validation), sqref: :text },

@@ -10,6 +10,7 @@ module Xlsxrb
       include MetadataRecord
 
       REMOVED_KEYWORDS = { data_dxf_id: "use :data_differential_format_id", header_row_dxf_id: "use :header_row_differential_format_id", totals_row_dxf_id: "use :totals_row_differential_format_id", data_formula: "use :calculated_column_formula" }.freeze # :nodoc:
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes(
         :id, :name, :totals_row_function, :totals_row_label, :totals_row_formula, :data_differential_format_id, :calculated_column_formula, :data_cell_style,
@@ -136,6 +137,7 @@ module Xlsxrb
                        extra_keywords: %i[header_row_shown]
 
       REMOVED_KEYWORDS = DslHelpers::REMOVED_TABLE_KEYWORDS.to_h { |old, name| [old, "use #{name.is_a?(Symbol) ? name.inspect : name}".freeze] }.freeze
+      private_constant :REMOVED_KEYWORDS
 
       # Takes the columns as {WorksheetBuilder#table} does, and lets the display name and the range of
       # the filter, which Excel compares with the table, follow a new name and a new range.

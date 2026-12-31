@@ -1761,6 +1761,7 @@ module Xlsxrb
         anchor: "use :from_column, :from_row, :to_column, :to_row", from: "use :from_column, :from_row", to: "use :to_column, :to_row",
         r_id: "internal relationship ID is no longer a public attribute", target: "internal part path is no longer a public attribute"
       }.freeze # :nodoc:
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes(
         :type, :name, :description, :title, :auto_title_deleted, :series, :legend, :data_labels, :category_axis,

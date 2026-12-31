@@ -222,6 +222,7 @@ module Xlsxrb
         color: "use data_bar: { color: }",
         icon_style: "use icon_set: { icon_style: }"
       }.freeze
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes(
         :sqref, :type, :differential_format_id, :priority, :operator, :formulas, :text, :time_period,

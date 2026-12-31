@@ -241,8 +241,10 @@ module Xlsxrb
       # Old key names that readers and builders still emit next to the member they were renamed to
       # (see StrictKeywords).
       KEY_ALIASES = { application: :app_name }.freeze
+      private_constant :KEY_ALIASES
 
       REMOVED_KEYWORDS = { doc_security: "use :document_security", shared_doc: "use :shared_document" }.freeze # :nodoc:
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes(
         :app_name, :app_version, :document_security, :scale_crop, :heading_pairs,
@@ -334,6 +336,7 @@ module Xlsxrb
         date1904: :boolean, code_name: :string, filter_privacy: :boolean,
         default_theme_version: AttributeTypes::UNSIGNED_INT, refresh_all_connections: :boolean
       }.freeze # :nodoc:
+      private_constant :ATTRIBUTE_TYPES
 
       # VBA or application code name.
       attr_reader :code_name #: String?
@@ -387,6 +390,7 @@ module Xlsxrb
 
       # The sheet indices are checked against the sheets of the workbook, not here.
       ATTRIBUTE_TYPES = { show_sheet_tabs: :boolean, tab_ratio: (0..1000) }.freeze # :nodoc:
+      private_constant :ATTRIBUTE_TYPES
 
       # 0-based active worksheet index.
       attr_reader :active_sheet_index #: Integer?
@@ -419,10 +423,12 @@ module Xlsxrb
       include MetadataRecord
 
       REMOVED_KEYWORDS = { full_calc_on_load: "use :full_calculation_on_load" }.freeze # :nodoc:
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes :full_calculation_on_load
 
       ATTRIBUTE_TYPES = { full_calculation_on_load: :boolean }.freeze # :nodoc:
+      private_constant :ATTRIBUTE_TYPES
 
       #: (?full_calculation_on_load: bool?) -> void
       def initialize(full_calculation_on_load: nil)
@@ -451,6 +457,7 @@ module Xlsxrb
         workbook_password: :legacy_password_hash,
         revisions_password: :legacy_revisions_password_hash
       }.freeze
+      private_constant :KEY_ALIASES
 
       value_attributes(
         :legacy_password_hash, :workbook_password_character_set, :lock_structure, :lock_windows, :legacy_revisions_password_hash,
@@ -537,6 +544,7 @@ module Xlsxrb
       include MetadataRecord
 
       TYPES = %i[string integer float boolean date].freeze
+      private_constant :TYPES
       INT32_RANGE = (-2_147_483_648..2_147_483_647)
       TYPE_ALIASES = {
         int: :integer,

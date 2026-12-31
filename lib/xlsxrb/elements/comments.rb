@@ -15,6 +15,7 @@ module Xlsxrb
       include MetadataRecord
 
       KEY_ALIASES = { anchor: :from_column }.freeze
+      private_constant :KEY_ALIASES
       # A file has the offsets of a comment box in pixels, of which there are 96 to an inch.
       POINTS_PER_PIXEL = 0.75
       private_constant :POINTS_PER_PIXEL
@@ -178,8 +179,10 @@ module Xlsxrb
       # Old key names that readers and builders still emit next to the member they were renamed to
       # (see StrictKeywords).
       KEY_ALIASES = { dt: :created, timestamp: :created, done: :resolved, person_id: :author_id, user_id: :author_id }.freeze
+      private_constant :KEY_ALIASES
 
       REMOVED_KEYWORDS = { created_at: "use :created" }.freeze # :nodoc:
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes :id, :ref, :text, :author, :author_id, :created, :parent_id, :resolved, :provider_id
 

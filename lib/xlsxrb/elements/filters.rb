@@ -15,6 +15,7 @@ module Xlsxrb
       include MetadataRecord
 
       REMOVED_KEYWORDS = { dxf_id: "use :differential_format_id" }.freeze # :nodoc:
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes :ref, :descending, :sort_by, :custom_list, :differential_format_id, :icon_set, :icon_id
 
@@ -70,6 +71,7 @@ module Xlsxrb
       value_lists :conditions
 
       REMOVED_KEYWORDS = { sort_conditions: "use :conditions" }.freeze
+      private_constant :REMOVED_KEYWORDS
 
       # Sorted range reference.
       attr_reader :ref #: String?
@@ -125,6 +127,7 @@ module Xlsxrb
       include PartKeywords
 
       REMOVED_KEYWORDS = { val: "use :value", filter_val: "use :filter_value" }.freeze # :nodoc:
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes :top, :percent, :value, :filter_value
 
@@ -178,6 +181,7 @@ module Xlsxrb
       include PartKeywords
 
       REMOVED_KEYWORDS = { val: "use :value", val_iso: "use :value_iso", max_val: "use :max_value", max_val_iso: "use :max_value_iso" }.freeze # :nodoc:
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes :type, :value, :value_iso, :max_value, :max_value_iso
 
@@ -220,6 +224,7 @@ module Xlsxrb
       include PartKeywords
 
       REMOVED_KEYWORDS = { dxf_id: "use :differential_format_id" }.freeze # :nodoc:
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes :differential_format_id, :cell_color
 
@@ -287,6 +292,7 @@ module Xlsxrb
       include PartKeywords
 
       REMOVED_KEYWORDS = { val: "use :value" }.freeze # :nodoc:
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes :operator, :value
 

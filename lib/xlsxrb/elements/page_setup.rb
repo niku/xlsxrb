@@ -25,6 +25,7 @@ module Xlsxrb
         horizontal_dpi: AttributeTypes::UNSIGNED_INT, vertical_dpi: AttributeTypes::UNSIGNED_INT,
         paper_width: :length, paper_height: :length
       }.freeze # :nodoc:
+      private_constant :ATTRIBUTE_TYPES
 
       # Paper size code (e.g. 9 for A4, 1 for Letter).
       attr_reader :paper_size #: Integer?
@@ -126,6 +127,7 @@ module Xlsxrb
         top: AttributeTypes::NON_NEGATIVE, bottom: AttributeTypes::NON_NEGATIVE,
         header: AttributeTypes::NON_NEGATIVE, footer: AttributeTypes::NON_NEGATIVE
       }.freeze # :nodoc:
+      private_constant :ATTRIBUTE_TYPES
 
       # Left margin in inches.
       attr_reader :left #: (Float | Integer)?
@@ -160,6 +162,7 @@ module Xlsxrb
       include MetadataRecord
 
       REMOVED_KEYWORDS = { scale_with_doc: "use :scale_with_document" }.freeze # :nodoc:
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes(
         :odd_header, :odd_footer, :even_header, :even_footer,
@@ -172,6 +175,7 @@ module Xlsxrb
         first_header: :string, first_footer: :string, different_odd_even: :boolean,
         different_first: :boolean, scale_with_document: :boolean, align_with_margins: :boolean
       }.freeze # :nodoc:
+      private_constant :ATTRIBUTE_TYPES
 
       # Header text for odd pages.
       attr_reader :odd_header #: String?
@@ -245,6 +249,7 @@ module Xlsxrb
         grid_lines: :boolean, grid_lines_set: :boolean, headings: :boolean,
         horizontal_centered: :boolean, vertical_centered: :boolean
       }.freeze # :nodoc:
+      private_constant :ATTRIBUTE_TYPES
 
       #: (?grid_lines: bool?, ?grid_lines_set: bool?, ?headings: bool?, ?horizontal_centered: bool?, ?vertical_centered: bool?) -> void
       def initialize(grid_lines: nil, grid_lines_set: nil, headings: nil, horizontal_centered: nil, vertical_centered: nil)
@@ -323,6 +328,7 @@ module Xlsxrb
       include MetadataRecord
 
       KEY_ALIASES = { man: :manual, pt: :pivot_table }.freeze
+      private_constant :KEY_ALIASES
 
       value_attributes :id, :max, :min, :manual, :pivot_table
 
@@ -368,6 +374,7 @@ module Xlsxrb
       include ImageFormat
 
       REMOVED_KEYWORDS = { path: "use :filename" }.freeze # :nodoc:
+      private_constant :REMOVED_KEYWORDS
 
       value_attributes :position, :filename, :extension, :data, :content_type, :width, :height
 

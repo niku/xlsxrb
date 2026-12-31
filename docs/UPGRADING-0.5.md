@@ -54,6 +54,7 @@ These methods are not public:
 | `NumberFormatter.format` | `Xlsxrb.format_value`, which takes the same. Raises `NoMethodError` | 0.4.1 |
 | `StreamWriter#close` | Nothing: `Xlsxrb.write` closes the workbook at the end of its block | 0.4.1 |
 | `new` of `TableBuilder`, `DataValidationBuilder`, and `ConditionalFormatBuilder` | The object that the block of `table`, `data_validation`, or `conditional_format` is given | 0.4.1 |
+| `ATTRIBUTE_TYPES`, `KEY_ALIASES`, and `REMOVED_KEYWORDS` of the classes in `Elements` and of `StyleBuilder`; `Elements::CustomProperty::TYPES`; `OPTION_KEYS`, `NESTED_OPTION_KEYS`, and `FLAT_KEYS_BY_GROUP` of `StyleBuilder`; `DATE_PATTERNS` and `MAX_FORMAT_CODE_LENGTH` of `NumberFormatter` | Nothing: only the library used them. `Elements::VALID_ERROR_CODES`, `Elements::Image::MIME_TYPES`, `Colors::INDEXED_COLORS`, and the limits, such as `MAX_ROW`, stay. Raises `NameError` | No warning, announced in 0.4.8 |
 
 ## Changed results
 

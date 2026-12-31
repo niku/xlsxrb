@@ -27,11 +27,13 @@ module Xlsxrb
       singleton_class.prepend(StrictKeywords)
 
       KEY_ALIASES = { cx: :width_emu, cy: :height_emu }.freeze
+      private_constant :KEY_ALIASES
 
       REMOVED_KEYWORDS = {
         line_color: "use line: { color: }", line_width: "use line: { width: } in points",
         src_rect: "use source_rect: in percent", alpha_mod_fix: "use alpha_modulation: in percent"
       }.freeze # :nodoc:
+      private_constant :REMOVED_KEYWORDS
 
       # The attributes that the writer takes by their names and with their values.
       WRITTEN_AS_HELD = %i[
