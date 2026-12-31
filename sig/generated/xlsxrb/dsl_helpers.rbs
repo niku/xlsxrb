@@ -313,6 +313,9 @@ module Xlsxrb
 
     SORT_CONDITION_VALUES: untyped
 
+    # The keys that the criteria of a type have. One of another type can be given as nil.
+    FILTER_KEYS: untyped
+
     # Returns what filter_column is given as the Hash that a worksheet is written with (see
     # {Elements::FilterColumn.from_spec}).
     #
@@ -3146,6 +3149,29 @@ module Xlsxrb
     # @api private
     # : (Class klass, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> void
     def self.check_object_options: (Class klass, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> void
+
+    # Warns about each keyword in +options+, which +klass+ does not have as attributes. They are left out, or
+    # held and not written.
+    #
+    # @param klass [Class] The value object class.
+    # @param options [Hash{Symbol => Object}] Keywords that are no attributes of +klass+.
+    # @param known [Array<Symbol>] The keywords among them that the builder call for such an object takes.
+    # @return [void]
+    # @api private
+    # : (Class klass, Hash[Symbol, untyped] options, ?Array[Symbol] known) -> void
+    def self.warn_unknown_keywords: (Class klass, Hash[Symbol, untyped] options, ?Array[Symbol] known) -> void
+
+    # Warns about the keywords given to a conditional format that no rule has.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] options) -> void
+    def self.warn_rule_keywords: (Hash[Symbol, untyped] options) -> void
+
+    # Warns about the keys of the Hash that a worksheet is given as its print titles, and that {Elements::PrintTitles} does not have.
+    #
+    # @api private
+    # : (Hash[Symbol, untyped] titles) -> void
+    def self.warn_print_titles_keywords: (Hash[Symbol, untyped] titles) -> void
 
     # Yields a part of a chart and each part inside it that is a Hash: its kind, a key of
     # CHART_PARTS, the Hash, and what leads to it for messages.

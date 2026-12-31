@@ -38,6 +38,40 @@ class DeprecationsTest < Test::Unit::TestCase
     end
   end
 
+  test "an unknown keyword with the value nil" do
+    message = ->(context) { "unknown keyword: :zzz for #{context}. #{REJECTED}" }
+    each_mode do |sheet|
+      sheet.auto_filter = "A1:C3"
+      assert_deprecated(message["Xlsxrb::Elements::SheetProtection"]) { sheet.sheet_protection(allow_sort: true, zzz: nil) }
+      assert_deprecated(message["filter_column type: :top10"]) { sheet.filter_column(0, { type: :top10, value: 5, zzz: nil }) }
+      assert_quiet do
+        sheet.sheet_protection = { allow_sort: nil, password: nil }
+        sheet.filter_column(0, { type: :top10, value: 5, filter_value: nil, operator: nil, dynamic_type: nil, values: nil, show_button: nil })
+      end
+    end
+    format = E::ConditionalFormat.new(sqref: "A1", type: :unique_values)
+    assert_deprecated(message["Xlsxrb::Elements::ConditionalFormat"]) { E::ConditionalFormat.new(sqref: "A1", type: :unique_values, zzz: nil) }
+    assert_deprecated(message["Xlsxrb::Elements::ConditionalFormat"]) { format.with(priority: 2, zzz: nil) }
+    assert_quiet { format.with(priority: 2, stop_if_true: nil) }
+    assert_quiet { assert_raise(ArgumentError) { E::Shape.new(zzz: nil) } }
+  end
+
+  test "an unknown keyword in a Hash that is given to a worksheet" do
+    message = ->(name) { "unknown keyword: :zzz for Xlsxrb::Elements::#{name}. #{REJECTED}" }
+    sheet = loaded { |data| data.conditional_format("A1:A3", type: :top10, rank: 1, fill_color: "FF0000") }.sheets.first
+    [nil, 1].each do |value|
+      assert_deprecated(message["ConditionalFormat"]) { sheet.with(conditional_formats: [{ sqref: "A1", type: :unique_values, zzz: value }]) }
+      assert_deprecated(message["PrintTitles"]) { sheet.with(print_titles: { rows: 0..0, zzz: value }) }
+    end
+    titles = nil
+    assert_deprecated("print_titles of Elements::Worksheet has cols:. Use columns:. #{REJECTED}") { titles = sheet.with(print_titles: { cols: 0..1 }).print_titles }
+    assert_equal("A:B", titles.columns)
+    assert_quiet do
+      sheet.with(conditional_formats: [{ sqref: "A1", type: :unique_values, fill_color: "FF0000", font: { bold: true } }, *sheet.conditional_formats.map(&:to_h)])
+      sheet.with(print_titles: { rows: 0..0, columns: nil })
+    end
+  end
+
   test "criteria of a second kind in a value object" do
     message = "Elements::FilterColumn has filters: and custom_filters:, a column has criteria of one kind, and only filters: is written. #{REJECTED}"
     conditions = [{ operator: :equal, value: "b" }]

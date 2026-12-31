@@ -561,7 +561,9 @@ module Xlsxrb
     SORT_CONDITION_VALUES = {
       descending: :boolean, sort_by: :sort_by, custom_list: :string, differential_format_id: criterion_index, icon_set: :cf_icon_set, icon_id: criterion_index
     }.freeze
-    private_constant :FILTER_CHANGES, :FILTER_VALUES, :FILTER_BUTTONS, :FILTER_PARTS, :SORT_CONDITION_VALUES
+    # The keys that the criteria of a type have. One of another type can be given as nil.
+    FILTER_KEYS = [*FILTER_VALUES.each_value.flat_map(&:keys), *FILTER_PARTS.each_value.flat_map(&:keys), *FILTER_BUTTONS.keys, :values].uniq.freeze
+    private_constant :FILTER_CHANGES, :FILTER_VALUES, :FILTER_BUTTONS, :FILTER_PARTS, :FILTER_KEYS, :SORT_CONDITION_VALUES
 
     # Returns what filter_column is given as the Hash that a worksheet is written with (see
     # {Elements::FilterColumn.from_spec}).
@@ -703,7 +705,9 @@ module Xlsxrb
       values = { **FILTER_VALUES.fetch(type), **FILTER_BUTTONS }
       # The conditions of a custom filter are given as a list, or as the one condition itself.
       values = values.except(:operator, :value) if held.key?(:filters)
-      single = spec.except(:type, *held.keys).compact
+      single = spec.except(:type, *held.keys)
+      single.each { |key, value| warn_rejected_value("unknown keyword: #{key.inspect} for #{context}") if value.nil? && !FILTER_KEYS.include?(key) }
+      single = single.compact
       single.except(*values.keys).each_key { |key| reject_unwritten_keyword(key, (":values" if type == :filters && key == :filters), context) }
       check_criterion_values(single, values, context)
       Elements::FilterColumn.from_spec(0, { type: type, **single, **held }).to_spec
@@ -1834,7 +1838,10 @@ module Xlsxrb
       normalized = hash_password_option(opts)
       return normalized unless element_class
 
-      normalized = { sheet: true, **normalized.compact } if element_class == Elements::SheetProtection
+      if element_class == Elements::SheetProtection
+        warn_unknown_keywords(element_class, normalized.select { |_key, value| value.nil? }, element_class.const_get(:ALLOWED_KEYWORDS))
+        normalized = { sheet: true, **normalized.compact }
+      end
       method = element_class == Elements::SheetProtection ? :sheet_protection : :protected_range
       check_option_types(method, Elements::StrictKeywords.normalize(element_class, normalized))
     end
@@ -5827,6 +5834,39 @@ module Xlsxrb
         suggestion = closest_name(key, known)
         raise ArgumentError, "unknown keyword: #{key.inspect} for #{klass}#{"; did you mean #{suggestion.to_sym.inspect}?" if suggestion}"
       end
+    end
+
+    # Warns about each keyword in +options+, which +klass+ does not have as attributes. They are left out, or
+    # held and not written.
+    #
+    # @param klass [Class] The value object class.
+    # @param options [Hash{Symbol => Object}] Keywords that are no attributes of +klass+.
+    # @param known [Array<Symbol>] The keywords among them that the builder call for such an object takes.
+    # @return [void]
+    # @api private
+    #: (Class klass, Hash[Symbol, untyped] options, ?Array[Symbol] known) -> void
+    def self.warn_unknown_keywords(klass, options, known = Elements::EMPTY_ARRAY)
+      (options.keys - known).each do |key|
+        message = Elements::StrictKeywords.message_for(klass, options, key)
+        warn_rejected_value(message) if message
+      end
+    end
+
+    # Warns about the keywords given to a conditional format that no rule has.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] options) -> void
+    def self.warn_rule_keywords(options)
+      warn_unknown_keywords(Elements::ConditionalFormat, options, CONDITIONAL_FORMAT_KEYS)
+    end
+
+    # Warns about the keys of the Hash that a worksheet is given as its print titles, and that {Elements::PrintTitles} does not have.
+    #
+    # @api private
+    #: (Hash[Symbol, untyped] titles) -> void
+    def self.warn_print_titles_keywords(titles)
+      warn_rejected_value("print_titles of Elements::Worksheet has cols:. Use columns:") if titles.key?(:cols)
+      warn_unknown_keywords(Elements::PrintTitles, titles, %i[rows columns cols])
     end
 
     # Yields a part of a chart and each part inside it that is a Hash: its kind, a key of

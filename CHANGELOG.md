@@ -1,3 +1,10 @@
+## [Unreleased]
+
+### Deprecated
+- An unknown keyword warns through `Xlsxrb::Deprecation` where it is left out without a word ([ADR 0053](docs/adr/0053-a-value-that-is-given-is-written-or-rejected.md)). These raise `ArgumentError` in 0.5.0, as other unknown keywords do already:
+  - One with the value nil in `sheet_protection`, in `filter_column` with `type:`, and in `Elements::ConditionalFormat.new` and its `with`.
+  - One in a Hash in `conditional_formats:`, and in the Hash of `print_titles:`, of `Elements::Worksheet.new` and its `with`. `cols:` of the latter warns too. Use `columns:`.
+
 ## [0.4.7] - 2026-12-31
 
 ### Changed

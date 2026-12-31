@@ -8584,7 +8584,7 @@ class ElementsTest < Test::Unit::TestCase
 
     sheet = ->(**parts) { Xlsxrb::Elements::Worksheet.new(name: "A", **parts) }
     assert_equal(%w[A2 B3], sheet.call(comments: [{ ref: "$a$2", text: "a" }, { ref: "b3", text: "b" }]).comments.map(&:ref))
-    titles = [{ rows: 0..1, columns: 0 }, { rows: "$1:$2", cols: "a" }].map { |given| sheet.call(print_titles: given).print_titles.then { |held| [held.rows, held.columns] } }
+    titles = [{ rows: 0..1, columns: 0 }, { rows: "$1:$2", columns: "a" }].map { |given| sheet.call(print_titles: given).print_titles.then { |held| [held.rows, held.columns] } }
     assert_equal([["1:2", "A:A"]] * 2, titles)
     groups = ->(*sparklines) { sheet.call(sparkline_groups: [{ sparklines: sparklines }]).sparkline_groups[0].sparklines.map { |line| [line.sqref, line.formula] } }
     assert_equal([%w[A1 B1], ["C1", nil]], groups.call({ sqref: :A1, formula: :B1 }, "C1"))
@@ -10563,8 +10563,10 @@ class ElementsTest < Test::Unit::TestCase
   test "Worksheet.new builds print titles from rows and columns or cols and keeps PrintTitles as given" do
     titles = Xlsxrb::Elements::PrintTitles.new(rows: "1:1")
     assert_equal(Xlsxrb::Elements::PrintTitles.new(rows: "1:2", columns: "A:B"), Xlsxrb::Elements::Worksheet.new(name: "S", print_titles: { rows: "1:2", columns: "A:B" }).print_titles)
-    assert_equal(Xlsxrb::Elements::PrintTitles.new(rows: nil, columns: "C:D"), Xlsxrb::Elements::Worksheet.new(name: "S", print_titles: { cols: "C:D" }).print_titles)
-    assert_equal(Xlsxrb::Elements::PrintTitles.new(columns: "A:A"), Xlsxrb::Elements::Worksheet.new(name: "S", print_titles: { columns: "A:A", cols: "Z:Z" }).print_titles)
+    capture_warnings do
+      assert_equal(Xlsxrb::Elements::PrintTitles.new(rows: nil, columns: "C:D"), Xlsxrb::Elements::Worksheet.new(name: "S", print_titles: { cols: "C:D" }).print_titles)
+      assert_equal(Xlsxrb::Elements::PrintTitles.new(columns: "A:A"), Xlsxrb::Elements::Worksheet.new(name: "S", print_titles: { columns: "A:A", cols: "Z:Z" }).print_titles)
+    end
     assert_equal(Xlsxrb::Elements::PrintTitles.new(rows: "3:3"), Xlsxrb::Elements::Worksheet.new(name: "S", print_titles: { rows: "3:3" }).print_titles)
     assert_same(titles, Xlsxrb::Elements::Worksheet.new(name: "S", print_titles: titles).print_titles)
     assert_nil(Xlsxrb::Elements::Worksheet.new(name: "S").print_titles)

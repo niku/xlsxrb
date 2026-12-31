@@ -275,6 +275,7 @@ module Xlsxrb
         @data_bar = MetadataRecord.part(DataBar, :data_bar, data_bar)
         @icon_set = MetadataRecord.part(IconSet, :icon_set, icon_set)
         @pivot = pivot
+        DslHelpers.warn_rule_keywords(opts) unless opts.empty?
         @options = (opts unless opts.empty?)
         freeze
       end

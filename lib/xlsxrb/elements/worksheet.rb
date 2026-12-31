@@ -153,7 +153,7 @@ module Xlsxrb
       # @param styles [Hash, nil] Optional parsed styles hash.
       # @param dimension [String, nil] Sheet dimension reference string (e.g. "A1:Z50000").
       # @param print_area [String, nil] Sheet print area range (e.g. "A1:H50").
-      # @param print_titles [Hash, nil] Repeating print title rows/cols (e.g. { rows: "1:2", cols: "A:B" }).
+      # @param print_titles [Hash, nil] Rows and columns repeated on each printed page (e.g. { rows: "1:2", columns: "A:B" }).
       # @param sparkline_groups [Array<Hash>] Sparkline groups in the sheet.
       # @param merged_cells [Array<String>] Merged cell ranges (e.g. ["A1:B2"]).
       # @param auto_filter [Elements::AutoFilter, Hash, String, nil] Filter of the sheet, or its range (e.g. "A1:E10"). What
@@ -211,6 +211,7 @@ module Xlsxrb
         @print_titles = case print_titles
                         when nil, PrintTitles then print_titles
                         else
+                          DslHelpers.warn_print_titles_keywords(print_titles)
                           PrintTitles.new(rows: DslHelpers.normalize_print_titles_rows(print_titles[:rows]),
                                           columns: DslHelpers.normalize_print_titles_columns(print_titles[:columns] || print_titles[:cols]))
                         end
