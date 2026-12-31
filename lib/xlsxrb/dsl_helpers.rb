@@ -2181,6 +2181,42 @@ module Xlsxrb
       { **Elements::AutoFilter.changes_apart(changes, table.auto_filter), **made }
     end
 
+    # What a table that is made without an id gets by default.
+    TABLE_LOOKS = %i[style_info auto_filter].freeze
+
+    # Warns about a table with an id that has no style or no filter because +given+ has none. A table without an
+    # id gets the default ones.
+    #
+    # @param table [Elements::Table]
+    # @param given [Hash{Symbol => Object}] What the caller gave for the table.
+    # @param asked [Array<Symbol>] What to look for in +given+.
+    # @api private
+    #: (Elements::Table table, Hash[Symbol, untyped] given, ?Array[Symbol] asked) -> void
+    def self.warn_bare_table(table, given, asked = TABLE_LOOKS)
+      return unless table.id
+
+      bare = asked.select { |name| given[name].nil? }
+      # A table without a range or a header row has no filter by default either.
+      bare.delete(:auto_filter) unless table.ref && table.header_row_shown?
+      return if bare.empty?
+
+      Deprecation.warn(
+        "Elements::Table with id: and without #{bare.map { |name| "#{name}:" }.join(" and ")} is written without #{bare.size == 1 ? "it" : "them"}. " \
+        "Version 0.5.0 will give it the default, as a table without id: has it; give #{bare.map { |name| "#{name}: false" }.join(" and ")} for none.",
+        uplevel: nil
+      )
+    end
+
+    # Warns, as {warn_bare_table} does, about the tables that a caller gives to a worksheet as Hashes.
+    #
+    # @param tables [Array<Elements::Table>] The tables of the worksheet.
+    # @param given [Array, nil] The same as the caller gave them.
+    # @api private
+    #: (Array[Elements::Table] tables, untyped given) -> void
+    def self.warn_bare_tables(tables, given)
+      tables.zip(given || []) { |table, options| warn_bare_table(table, options) if options.is_a?(Hash) }
+    end
+
     # Returns the columns of a table with Symbol keys. A table takes its columns through this where the
     # caller gives them. A column that is a name is returned as it is.
     #

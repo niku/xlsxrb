@@ -142,7 +142,11 @@ module Xlsxrb
       # @rbs %a{rbs:test:skip}
       #: (**untyped changes) -> self
       def with(**changes)
-        super(**DslHelpers.held_table_changes(changes, self))
+        changed = super(**DslHelpers.held_table_changes(changes, self))
+        # What a table with an id had already is not given by the caller.
+        given = id ? changes.slice(*DslHelpers::TABLE_LOOKS) : { style_info: @style_info, auto_filter: @auto_filter, **changes }
+        DslHelpers.warn_bare_table(changed, given, id ? given.keys : DslHelpers::TABLE_LOOKS) unless Deprecation.called_from_library?
+        changed
       end
 
       # Number of the table, which no other table of the workbook has.
@@ -204,6 +208,7 @@ module Xlsxrb
         @style_info || nil
       end
 
+      # @rbs %a{rbs:test:skip}
       #: (?id: Integer?, ?name: String?, ?display_name: String?, ?ref: String?, ?totals_row_count: Integer?, ?header_row_count: Integer?, ?columns: Array[Elements::TableColumn | Hash[Symbol, untyped] | String | Symbol]?, ?style_info: (Elements::TableStyleInfo | Hash[Symbol, untyped] | bool)?, ?auto_filter: (Elements::AutoFilter | Hash[Symbol, untyped] | String | bool)?, ?totals_row_shown: bool?, ?header_row_shown: bool?, ?filter_columns: Hash[Integer, Elements::FilterColumn | Hash[Symbol, untyped] | Array[untyped]]?, ?sort_state: (Elements::SortState | Hash[Symbol, untyped])?, ?comment: String?, ?header_row_differential_format_id: Integer?, ?data_differential_format_id: Integer?, ?totals_row_differential_format_id: Integer?, ?header_row_border_differential_format_id: Integer?, ?table_border_differential_format_id: Integer?, ?totals_row_border_differential_format_id: Integer?, ?header_row_cell_style: String?, ?data_cell_style: String?, ?totals_row_cell_style: String?) -> void
       def initialize(id: nil, name: nil, display_name: nil, ref: nil, totals_row_count: nil, header_row_count: nil, columns: nil, style_info: nil, auto_filter: nil, totals_row_shown: nil, header_row_shown: nil,
                      filter_columns: nil, sort_state: nil, comment: nil, header_row_differential_format_id: nil, data_differential_format_id: nil, totals_row_differential_format_id: nil,
@@ -257,6 +262,7 @@ module Xlsxrb
         @data_cell_style = data_cell_style
         @totals_row_cell_style = totals_row_cell_style
         freeze
+        DslHelpers.warn_bare_table(self, { style_info: style_info, auto_filter: auto_filter }) unless Deprecation.called_from_library?(through: "new")
       end
 
       # The number of header or totals rows: +count+, or 1 or 0 from the flag that shows the row.
