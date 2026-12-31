@@ -1,4 +1,4 @@
-## [Unreleased]
+## [0.4.6] - 2026-12-31
 
 ### Changed
 - Writing whole numbers from 65,536 up, and negative ones, in a stream takes less time. Writing the numbers from 0 to 999,999 took 0.22 s instead of 0.32 s with YJIT, and 0.36 s instead of 0.41 s without it. It had taken longer since 0.3.7.
