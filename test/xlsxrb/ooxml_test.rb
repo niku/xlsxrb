@@ -2059,6 +2059,37 @@ class WorksheetParserCellScanTest < Test::Unit::TestCase
     end
   end
 
+  test "the byte scanner goes on from a byte and a column that are given" do
+    row = '<c r="A1"><f>B1</f></c><c r="B1"><v>2</v></c><c r="D1" s="1"/><c r="E1"><f>1</f></c>'
+    scan = lambda do |*from|
+      cells = []
+      [cells, *Xlsxrb::Ooxml::WorksheetParser.send(:scan_plain_cells, row.b, [], true, *from) { |*cell| cells << cell }]
+    end
+    first = row.index('<c r="B1"')
+    last = row.index('<c r="E1"')
+    assert_equal([[[1, nil, 2, "2"], [3, 1, nil, nil]], last, 4], scan.call(first, 1))
+    assert_equal([[], last, 9], scan.call(last, 9))
+    assert_equal([[], row.bytesize, 5], scan.call(row.bytesize, 5))
+    assert_equal([[], 0, 0], scan.call)
+  end
+
+  # More cells with a formula than the byte scanner goes on after, and cells without a reference and a style after them.
+  test "cells after one with a formula are read as the cells before it" do
+    parser = Xlsxrb::Ooxml::WorksheetParser
+    styles = Xlsxrb::Elements::Styles.new(cell_formats: [{ number_format_id: 0 }, { number_format_id: 14 }])
+    group = lambda do |column|
+      name = ->(offset) { Xlsxrb.column_letter(column + offset) }
+      %(<c r="#{name.call(0)}1" s="1"><f>1+1</f><v>2</v></c><c r="#{name.call(1)}1"><v>1.5</v></c><c><f>2+2</f><v>4</v></c><c r="#{name.call(3)}1" t="b"><v>1</v></c>)
+    end
+    row = Array.new(100) { |i| group.call(i * 4) }.join.b
+    cells = []
+    parser.send(:fast_scan_cells_direct, row, 0, row.bytesize, [], 0, "", styles) { |cell| cells << [cell.column_index, cell.value, cell.style_index, cell.formula&.expression, cell.number_format] }
+    expected = Array.new(100) { |i| [[4 * i, 2, 1, "1+1", "mm-dd-yy"], [(4 * i) + 1, 1.5, nil, nil, nil], [(4 * i) + 2, 4, nil, "2+2", nil], [(4 * i) + 3, true, nil, nil, nil]] }.flatten(1)
+    assert_equal(expected, cells)
+    assert_equal([2, 1.5, 4, true] * 100, parser.send(:fast_scan_row_values, row, 0, row.bytesize, [], styles))
+    assert_equal([Date.new(1900, 1, 2), 1.5, 4, true] * 100, parser.send(:fast_scan_row_values, row, 0, row.bytesize, [], styles, type_cast: true))
+  end
+
   test "shared formulas are found in any row, also when the rows before are not read" do
     cell = { 1 => '<f t="shared" ref="A1:A2" si="0">B1+1</f><v>1</v>', 2 => '<f t="shared" si="0"/>', 5 => "<f>shared</f>", 6 => '<f t="shared" ref="A6:A9" si="1">B6*2</f>', 9 => '<f t="shared" si="1"/>' }
     rows = (1..12).map { |row| %(<row r="#{row}"><c r="A#{row}">#{cell[row]}</c></row>) }.join

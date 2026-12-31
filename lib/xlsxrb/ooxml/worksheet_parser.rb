@@ -1200,7 +1200,13 @@ module Xlsxrb
       # The types of the cells that scan_plain_cells reads, by the byte in their t attribute.
       PLAIN_CELL_TYPES = %w[s b n].to_h { |type| [type.ord, type] }.freeze
       PLAIN_DECIMAL_RE = /\A-?\d{1,17}\.\d{1,17}\z/
-      private_constant :PLAIN_CELL_TYPES, :PLAIN_DECIMAL_RE
+      # How often scan_plain_cells goes on with a row after a cell that it does not read. Where it stops, a
+      # search can have gone to the end of the row, so without a limit a row of cells that it does not read
+      # would take a time that grows with the square of their number. A scan that reads no cell counts as
+      # IDLE_SCAN_COST of them: the cells of such a row are mostly formulas, and it is read faster without.
+      MAX_SCANS = 64
+      IDLE_SCAN_COST = 32
+      private_constant :PLAIN_CELL_TYPES, :PLAIN_DECIMAL_RE, :MAX_SCANS, :IDLE_SCAN_COST
 
       CELL_CLOSE_RE = %r{</(?:[a-zA-Z0-9_.-]+:)?c>}
       UNCLOSED_CELL_RE = %r{<(?:[a-zA-Z0-9_.-]+:)?c(?:\s[^>]*)?(?<!/)>}
@@ -1354,19 +1360,18 @@ module Xlsxrb
 
       private_class_method :resolve_cell_col_index
 
-      # Reads the cells at the start of a row that are written as Excel and xlsxrb write a cell
+      # Reads the cells of a row from the byte +pos+ on that are written as Excel and xlsxrb write a cell
       # without a formula: <c r="B2" s="1" t="s"><v>0</v></c>, or <c r="B2" s="1"/> when empty.
-      # It stops at the first cell written in any other way, which is left to CELL_FAST_RE.
+      # It stops at the first cell written in any other way, which is left to CELL_FAST_RE. +next_col+ is the
+      # column index expected at +pos+, which it returns when it reads no cell.
       # It works on byte offsets, because the Array of captures of a regular expression and a
       # String for each attribute took most of the time of reading a row. A part with a fixed text
       # is compared with one call of byteindex, which takes less time without YJIT than a call of
       # getbyte for each byte. The scan ends at the first one that is not found where it should be.
       # Yields the column index, the style index, the value, and the raw value of each cell, and
       # returns the offset it stopped at and the column index expected next.
-      #: (String chunk, Array[untyped] shared_strings, bool raw) { (Integer, Integer?, untyped, String?) -> void } -> [Integer, Integer]
-      def self.scan_plain_cells(chunk, shared_strings, raw)
-        pos = 0
-        next_col = 0
+      #: (String chunk, Array[untyped] shared_strings, bool raw, ?Integer pos, ?Integer next_col) { (Integer, Integer?, untyped, String?) -> void } -> [Integer, Integer]
+      def self.scan_plain_cells(chunk, shared_strings, raw, pos = 0, next_col = 0)
         row_ref = nil #: String? # the row number and the quote after it, which all cells have
         while chunk.byteindex('<c r="', pos) == pos
           i = pos + 6
@@ -1473,18 +1478,27 @@ module Xlsxrb
         # rubocop:enable Style/OptionalBooleanParameter
         chunk = scrub_row(xml.byteslice(from, to - from))
         row_idx = row_source.is_a?(Hash) ? row_source[:row] : row_source
-        consumed, col_idx = scan_plain_cells(chunk, shared_strings, true) do |c_idx, style_idx, val, raw_val|
+        pos, col_idx = scan_plain_cells(chunk, shared_strings, true) do |c_idx, style_idx, val, raw_val|
           fmt_code = NumberFormatter._format_code_for(style_idx, styles) if styles && style_idx
           yield Elements::Cell.fast_create(row_idx, c_idx, val, style_idx, nil, raw_val, fmt_code, date1904)
         end
-        return if consumed == chunk.bytesize
+        return if pos == chunk.bytesize
 
-        chunk = chunk.byteslice(consumed..) if consumed.positive?
+        chunk = chunk.byteslice(pos..) if pos.positive?
         verify_cells_closed!(chunk)
-        matched_any = false
+        # The same as the block of the first scan. A row that is read by that block alone, as most are, takes less time
+        # with a block than with a Proc.
+        plain_cell = lambda do |c_idx, style_idx, val, raw_val|
+          fmt_code = NumberFormatter._format_code_for(style_idx, styles) if styles && style_idx
+          yield Elements::Cell.fast_create(row_idx, c_idx, val, style_idx, nil, raw_val, fmt_code, date1904)
+        end
+        pos = 0
+        scans_left = MAX_SCANS
 
-        chunk.scan(CELL_FAST_RE) do |r, s, t, attrs_str, f_attrs, f, v, is, self_attrs|
-          matched_any = true
+        while chunk.byteindex(CELL_FAST_RE, pos)
+          match = Regexp.last_match #: MatchData
+          pos = match.byteend(0)
+          r, s, t, attrs_str, f_attrs, f, v, is, self_attrs = match.captures
           unless r
             raw_attrs = attrs_str || self_attrs || ""
             r = raw_attrs[ATTR_R, 1]
@@ -1517,12 +1531,17 @@ module Xlsxrb
                           expr = FormulaNames.from_file(normalize_text(f))
                           expr.empty? ? nil : Elements::Formula.new(expression: expr, cached_value: cached_formula_value(val))
                         end
-          fmt_code = NumberFormatter._format_code_for(style_idx, styles) if styles && style_idx
-          cell = Elements::Cell.fast_create(row_idx, c_idx, val, style_idx, formula_val, raw_val, fmt_code, date1904)
-          yield cell
+          # The variables of a loop keep what the cell before gave them, so this one is set in any case.
+          fmt_code = styles && style_idx ? NumberFormatter._format_code_for(style_idx, styles) : nil
+          yield Elements::Cell.fast_create(row_idx, c_idx, val, style_idx, formula_val, raw_val, fmt_code, date1904)
+          next unless scans_left.positive?
+
+          stopped_at = pos
+          pos, col_idx = scan_plain_cells(chunk, shared_strings, true, pos, col_idx, &plain_cell)
+          scans_left -= pos == stopped_at ? IDLE_SCAN_COST : 1
         end
 
-        return if matched_any || (!chunk.include?("<c") && !chunk.include?(":c"))
+        return if pos.positive? || (!chunk.include?("<c") && !chunk.include?(":c"))
 
         # Fallback for non-standard attribute ordering
         chunk.scan(CELL_GENERIC_RE) do |attrs, f_attrs, f, v, is|
@@ -1570,18 +1589,27 @@ module Xlsxrb
 
         chunk = scrub_row(chunk)
         row_values = []
-        consumed, col_idx = scan_plain_cells(chunk, shared_strings, false) do |c_idx, style_idx, val, _raw_val|
+        pos, col_idx = scan_plain_cells(chunk, shared_strings, false) do |c_idx, style_idx, val, _raw_val|
           val = cast_serial(val, style_idx, styles, date1904) if type_cast && style_idx && styles && val.is_a?(Numeric)
           row_values[c_idx] = val.freeze
         end
-        return row_values.freeze if consumed == chunk.bytesize
+        return row_values.freeze if pos == chunk.bytesize
 
-        chunk = chunk.byteslice(consumed..) if consumed.positive?
+        chunk = chunk.byteslice(pos..) if pos.positive?
         verify_cells_closed!(chunk)
-        matched_any = false
+        # The same as the block of the first scan. A row that is read by that block alone, as most are, takes less time
+        # with a block than with a Proc.
+        plain_cell = lambda do |c_idx, style_idx, val, _raw_val|
+          val = cast_serial(val, style_idx, styles, date1904) if type_cast && style_idx && styles && val.is_a?(Numeric)
+          row_values[c_idx] = val.freeze
+        end
+        pos = 0
+        scans_left = MAX_SCANS
 
-        chunk.scan(CELL_FAST_RE) do |r, s_val, t, attrs_str, f_attrs, f, v, is, self_attrs|
-          matched_any = true
+        while chunk.byteindex(CELL_FAST_RE, pos)
+          match = Regexp.last_match #: MatchData
+          pos = match.byteend(0)
+          r, s_val, t, attrs_str, f_attrs, f, v, is, self_attrs = match.captures
           unless r
             raw_attrs = attrs_str || self_attrs || ""
             r = raw_attrs[ATTR_R, 1]
@@ -1597,9 +1625,14 @@ module Xlsxrb
 
           val = cast_serial(val, s_val.to_i, styles, date1904) if type_cast && s_val && styles && val.is_a?(Numeric)
           row_values[c_idx] = val.freeze
+          next unless scans_left.positive?
+
+          stopped_at = pos
+          pos, col_idx = scan_plain_cells(chunk, shared_strings, false, pos, col_idx, &plain_cell)
+          scans_left -= pos == stopped_at ? IDLE_SCAN_COST : 1
         end
 
-        return row_values.freeze if matched_any || (!chunk.include?("<c") && !chunk.include?(":c"))
+        return row_values.freeze if pos.positive? || (!chunk.include?("<c") && !chunk.include?(":c"))
 
         # Fallback for non-standard attribute ordering
         chunk.scan(CELL_GENERIC_RE) do |attrs, f_attrs, f, v, is|

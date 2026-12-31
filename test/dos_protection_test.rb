@@ -247,6 +247,25 @@ class DosProtectionTest < Test::Unit::TestCase
     end
   end
 
+  # The byte scanner stops at these cells, and can search to the end of the row for a part that is not there.
+  test "a row of cells that are written in an unusual way takes a time in proportion to their number" do
+    omit "Measures a time, which RBS runtime checks change" if defined?(RBS::Test)
+
+    parser = Xlsxrb::Ooxml::WorksheetParser
+    ['<c s="1" r="A1"><v>1</v></c>', '<c r="A1"><f>B1</f></c>', "<c/>"].each do |cell|
+      small, large = [2_000, 16_000].map do |count|
+        row = (cell * count).b
+        Array.new(3) do
+          start = Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID)
+          parser.send(:fast_scan_row_values, row, 0, row.bytesize, [])
+          parser.send(:fast_scan_cells_direct, row, 0, row.bytesize, [], 0) { |_cell| nil }
+          Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID) - start
+        end.min
+      end
+      assert_operator(large / small, :<, 25.0, "#{cell}: 2,000 cells took #{small.round(4)} s and 16,000 cells #{large.round(4)} s")
+    end
+  end
+
   # A file with a formula like this one in its first rows and nothing more is small when it is compressed.
   test "the rows after the last shared formula take a time in proportion to their number" do
     scan = lambda do |count|
