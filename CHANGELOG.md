@@ -1,4 +1,4 @@
-## [Unreleased]
+## [0.4.10] - 2026-12-31
 
 ### Changed
 - Writing a formula with a part of a table, or one of more than 250 characters, takes less time. 20,000 formulas such as `SUM(T[[#This Row],[Price]])*2` took 0.43 s in a stream and take 0.13 s, and 20,000 of 25 sums took 2.55 s and take 1.03 s. 20,000 of three calls in one another took 0.14 s and take 0.16 s, as more is checked.
