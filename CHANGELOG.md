@@ -1,4 +1,4 @@
-## [Unreleased]
+## [0.4.8] - 2026-12-31
 
 ### Deprecated
 - An unknown keyword warns through `Xlsxrb::Deprecation` where it is left out without a word ([ADR 0053](docs/adr/0053-a-value-that-is-given-is-written-or-rejected.md)). These raise `ArgumentError` in 0.5.0, as other unknown keywords do already:
