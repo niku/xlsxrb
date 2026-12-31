@@ -4,6 +4,10 @@
 - An unknown keyword warns through `Xlsxrb::Deprecation` where it is left out without a word ([ADR 0053](docs/adr/0053-a-value-that-is-given-is-written-or-rejected.md)). These raise `ArgumentError` in 0.5.0, as other unknown keywords do already:
   - One with the value nil in `sheet_protection`, in `filter_column` with `type:`, and in `Elements::ConditionalFormat.new` and its `with`.
   - One in a Hash in `conditional_formats:`, and in the Hash of `print_titles:`, of `Elements::Worksheet.new` and its `with`. `cols:` of the latter warns too. Use `columns:`.
+- These constants become private in 0.5.0, because only the library uses them. Ruby has no warning for the use of one:
+  - `ATTRIBUTE_TYPES`, `KEY_ALIASES`, and `REMOVED_KEYWORDS` of the classes in `Xlsxrb::Elements` and of `Xlsxrb::StyleBuilder`, and `Elements::CustomProperty::TYPES`.
+  - `Xlsxrb::StyleBuilder::OPTION_KEYS`, `NESTED_OPTION_KEYS`, and `FLAT_KEYS_BY_GROUP`.
+  - `Xlsxrb::NumberFormatter::DATE_PATTERNS` and `MAX_FORMAT_CODE_LENGTH`.
 
 ## [0.4.7] - 2026-12-31
 
