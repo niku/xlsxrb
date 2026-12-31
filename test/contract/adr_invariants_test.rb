@@ -1375,10 +1375,10 @@ class AdrInvariantsTest < Test::Unit::TestCase
 
   def test_adr_0048_a_line_a_fill_and_a_color_of_drawingml_are_value_objects
     elements = Xlsxrb::Elements
-    line = elements::DrawingLine.new(color: { scheme: "accent1", alpha: 50, transforms: [{ type: "lumMod", value: 75 }] }, width: 1, dash: "sysDash", head_end: { type: "triangle" })
+    line = elements::DrawingLine.new(color: { scheme: :accent1, alpha: 50, transforms: [{ type: :luminance_modulation, value: 75 }] }, width: 1, dash: :system_dash, head_end: { type: :triangle })
     fill = elements::DrawingFill.new(gradient: { stops: [{ position: 0, color: "FF0000" }, { position: 100, color: "0000FF" }], angle: 90 })
     # Rule 2: frozen, shareable, equal by value, with `with`, `to_h`, and pattern matching.
-    [line, fill, line.color, fill.gradient, elements::DrawingPattern.new(preset: "ltHorz")].each do |part|
+    [line, fill, line.color, fill.gradient, elements::DrawingPattern.new(preset: :light_horizontal)].each do |part|
       assert_true(Ractor.shareable?(part), part.class.name)
       assert_equal(part, part.class.new(**part.to_h))
       assert_same(part, part.with)

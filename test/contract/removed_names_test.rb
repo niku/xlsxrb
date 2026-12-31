@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "json"
 
 # What a minor release removed after the one before warned about it: a keyword raises ArgumentError with the name to
 # use, a value raises ArgumentError, and a method or a constant does not exist. docs/UPGRADING-0.4.md and
@@ -474,7 +475,7 @@ class RemovedNamesTest < Test::Unit::TestCase
       assert_quiet do
         sheet.filter_column(1, { type: "custom", operator: :less_than, value: 1 })
         sheet.filter_column(2, { icon_filter: { icon_set: :three_arrows, icon_id: 0 } })
-        sheet.filter_column(3, E::FilterColumn.new(column_id: 3, custom_filters: [{ operator: "lessThan", value: 1 }]))
+        sheet.filter_column(3, E::FilterColumn.new(column_id: 3, custom_filters: [{ operator: :less_than, value: 1 }]))
       end
     end
   end
@@ -497,5 +498,264 @@ class RemovedNamesTest < Test::Unit::TestCase
         sheet.filter_column(3, { type: :top10, value: 3 })
       end
     end
+  end
+
+  test "an unknown keyword with the value nil" do
+    message = ->(context) { "unknown keyword: :zzz for #{context}" }
+    each_mode do |sheet|
+      sheet.auto_filter = "A1:C3"
+      assert_argument_error(message["Xlsxrb::Elements::SheetProtection"]) { sheet.sheet_protection(allow_sort: true, zzz: nil) }
+      assert_argument_error(message["filter_column type: :top10"]) { sheet.filter_column(0, { type: :top10, value: 5, zzz: nil }) }
+      assert_quiet do
+        sheet.sheet_protection = { allow_sort: nil, password: nil }
+        sheet.filter_column(0, { type: :top10, value: 5, filter_value: nil, operator: nil, dynamic_type: nil, values: nil, show_button: nil })
+      end
+    end
+    format = E::ConditionalFormat.new(sqref: "A1", type: :unique_values)
+    assert_argument_error(message["Xlsxrb::Elements::ConditionalFormat"]) { E::ConditionalFormat.new(sqref: "A1", type: :unique_values, zzz: nil) }
+    assert_argument_error(message["Xlsxrb::Elements::ConditionalFormat"]) { format.with(priority: 2, zzz: nil) }
+    assert_quiet { format.with(priority: 2, stop_if_true: nil) }
+    assert_quiet { assert_raise(ArgumentError) { E::Shape.new(zzz: nil) } }
+  end
+
+  test "an unknown keyword in a Hash that is given to a worksheet" do
+    message = ->(name) { "unknown keyword: :zzz for Xlsxrb::Elements::#{name}" }
+    sheet = loaded { |data| data.conditional_format("A1:A3", type: :top10, rank: 1, fill_color: "FF0000") }.sheets.first
+    [nil, 1].each do |value|
+      assert_argument_error(message["ConditionalFormat"]) { sheet.with(conditional_formats: [{ sqref: "A1", type: :unique_values, zzz: value }]) }
+      assert_argument_error(message["PrintTitles"]) { sheet.with(print_titles: { rows: 0..0, zzz: value }) }
+    end
+    assert_argument_error("unknown keyword: :cols for Xlsxrb::Elements::PrintTitles") { sheet.with(print_titles: { cols: 0..1 }) }
+    assert_quiet do
+      sheet.with(conditional_formats: [{ sqref: "A1", type: :unique_values, fill_color: "FF0000", font: { bold: true } }, *sheet.conditional_formats.map(&:to_h)])
+      sheet.with(print_titles: { rows: 0..0, columns: nil })
+    end
+  end
+
+  # What the value objects reject: the class, what it is given, and the message.
+  GIVEN_VALUES = {
+    "a drawing" => [
+      [:DrawingLine, { dash: :zigzag }, "dash: takes one of :solid, :dot, :dash, :large_dash, :dash_dot, :large_dash_dot, :large_dash_dot_dot, :system_dash, :system_dot, :system_dash_dot, :system_dash_dot_dot, got :zigzag"],
+      [:DrawingLine, { dash: "sysDash" }, 'dash: takes :system_dash, got "sysDash"'],
+      [:DrawingLine, { width: "wide" }, 'width: takes a finite number, got "wide"'],
+      [:DrawingFont, { bold: 1 }, "bold: takes true or false, got 1"],
+      [:DrawingFont, { name: 5 }, "name: takes a String or a Symbol, got 5"],
+      [:DrawingColor, { scheme: "accent1" }, 'scheme: takes :accent1, got "accent1"'],
+      [:Shape, { preset: "rect" }, 'preset: takes :rect, got "rect"'],
+      [:Shape, { from_column: 1.5 }, "from_column: takes an Integer, got 1.5"],
+      [:Image, { edit_as: :twoCell }, "edit_as: takes :two_cell, got :twoCell"]
+    ],
+    "a chart" => [
+      [:Chart, { type: "barChart" }, 'type: takes :bar, got "barChart"'],
+      [:Chart, { from_row: "5" }, 'from_row: takes an Integer, got "5"'],
+      [:ChartLegend, { position: :middle }, "position: takes one of :bottom, :top_right, :left, :right, :top, got :middle"],
+      [:ChartNumberFormat, { source_linked: 1 }, "source_linked: takes true or false, got 1"]
+    ],
+    "a table and a filter" => [
+      [:Table, { id: "1" }, 'id: takes an Integer, got "1"'],
+      [:TableColumn, { totals_row_function: "countNums" }, 'totals_row_function: takes :count_numbers, got "countNums"'],
+      [:TableStyleInfo, { show_row_stripes: 1 }, "show_row_stripes: takes true or false, got 1"],
+      [:SortState, { case_sensitive: 1 }, "case_sensitive: takes true or false, got 1"],
+      [:SortCondition, { sort_by: "cellColor" }, 'sort_by: takes :cell_color, got "cellColor"'],
+      [:AutoFilter, { ref: 5 }, "ref: takes a String or a Symbol, got 5"],
+      [:FilterColumn, { column_id: "0" }, 'column_id: takes an Integer, got "0"']
+    ],
+    "a pivot table" => [
+      [:PivotTable, { first_data_row: "1" }, 'first_data_row: takes an Integer, got "1"'],
+      [:PivotField, { axis: :side }, "axis: takes one of :row, :column, :page, :values, got :side"],
+      [:PivotDataField, { subtotal: "countNums" }, 'subtotal: takes :count_numbers, got "countNums"']
+    ],
+    "a sheet and a style" => [
+      [:PageSetup, { orientation: "landscape" }, 'orientation: takes :landscape, got "landscape"'],
+      [:Column, { width: "9" }, 'width: takes a finite number, got "9"'],
+      [:Alignment, { indent: 1.5 }, "indent: takes an Integer, got 1.5"],
+      [:Font, { underline: 5 }, "underline: takes one of :single, :double, :single_accounting, :double_accounting, :none or true or false, got 5"],
+      [:Hyperlink, { url: 5 }, "url: takes a String or a Symbol, got 5"]
+    ]
+  }.freeze
+  # What these classes cannot be made without.
+  GIVEN_LEAST = {
+    Cell: { row_index: 0, column_index: 0 }, CellError: { code: "#N/A" }, Column: { index: 0 }, DimensionBounds: { min_row: 0, max_row: 0, min_column: 0, max_column: 0 },
+    Formula: { expression: "A1" }, Image: { filename: "a.png" }, RichText: { runs: [] }, Row: { index: 0 }, ValidationError: { message: "m" }, Worksheet: { name: "Data" }
+  }.freeze
+
+  GIVEN_VALUES.each do |family, entries|
+    test "a value of another type, an unknown Symbol, and a word of a file in #{family}" do
+      entries.each do |name, given, message|
+        least = GIVEN_LEAST.fetch(name, {})
+        record = E.const_get(name).new(**least)
+        assert_argument_error("Elements::#{name} #{message}") { record.class.new(**least, **given) }
+        assert_argument_error("Elements::#{name} #{message}") { record.with(**given) }
+      end
+    end
+  end
+
+  test "a value in a Hash that a value object is given" do
+    accent = 'Elements::DrawingColor scheme: takes :accent1, got "accent1"'
+    operator = 'Elements::CustomFilter operator: takes :greater_than, got "greaterThan"'
+    average = 'Elements::DynamicFilter type: takes :above_average, got "aboveAverage"'
+    color = 'Elements::SortCondition sort_by: takes :cell_color, got "cellColor"'
+    columns = { 0 => { custom_filters: [{ operator: "greaterThan", value: 1 }] } }
+    [
+      [E::DrawingLine, { color: { scheme: "accent1" } }, accent],
+      [E::DrawingFill, { gradient: { stops: [{ position: 0, color: "FF0000" }, { position: "100", color: "00FF00" }] } }, 'Elements::DrawingGradientStop position: takes a finite number, got "100"'],
+      [E::DrawingTextParagraph, { runs: [{ text: "a" }, { text: "b", font: { size: "9" } }] }, 'Elements::DrawingFont size: takes a finite number, got "9"'],
+      [E::DrawingColor, { rgb: "FF0000", transforms: [{ type: "lumMod", value: 50 }] }, 'Elements::DrawingColor transforms type: takes :luminance_modulation, got "lumMod"'],
+      [E::FilterColumn, { dynamic_filter: { type: "aboveAverage" } }, average],
+      [E::FilterColumn, columns[0], operator],
+      [E::AutoFilter, { ref: "A1:B3", filter_columns: columns }, operator],
+      [E::AutoFilter, { ref: "A1:B3", filter_columns: { 1 => { type: :dynamic, dynamic_type: "aboveAverage" } } }, average],
+      [E::Table, { filter_columns: columns }, operator],
+      [E::SortState, { conditions: [{ ref: "A2:A3" }, { sort_by: "cellColor" }] }, color],
+      [E::Table, { columns: ["a", { name: "b", totals_row_function: "sum" }] }, 'Elements::TableColumn totals_row_function: takes :sum, got "sum"'],
+      [E::PivotTable, { data_fields: [{ field: 1, subtotal: "average" }] }, 'Elements::PivotDataField subtotal: takes :average, got "average"'],
+      [E::Chart, { legend: { position: "r" } }, 'Elements::ChartLegend position: takes :right, got "r"'],
+      [E::RichText, { runs: [{ text: "a", font: { vertical_align: "superscript" } }] }, 'Elements::Font vertical_align: takes :superscript, got "superscript"'],
+      [E::Border, { left: { style: "thin" } }, 'Elements::BorderSide style: takes :thin, got "thin"'],
+      [E::Worksheet, { selection: { pane: "topLeft" } }, 'Elements::Selection pane: takes :top_left, got "topLeft"'],
+      [E::Worksheet, { hyperlinks: { "A1" => { url: 5 } } }, "Elements::Hyperlink url: takes a String or a Symbol, got 5"],
+      [E::Worksheet, { page_setup: { copies: "x" } }, 'Elements::PageSetup copies: takes an Integer, got "x"'],
+      [E::Workbook, { custom_properties: { "a" => { "value" => 1, "link_target" => 5 } } }, "Elements::CustomProperty link_target: takes a String, got 5"],
+      [E::Workbook, { workbook_properties: { update_links: :now } }, "Elements::WorkbookProperties update_links: takes one of :user_set, :never, :always, got :now"]
+    ].each do |klass, given, message|
+      least = GIVEN_LEAST.fetch(klass.name.split("::").last.to_sym, {})
+      assert_argument_error(message) { klass.new(**least, **given) }
+      assert_argument_error(message) { klass.new(**least).with(**given) }
+    end
+  end
+
+  test "the values that a value object takes are taken" do
+    book = loaded do |sheet|
+      sheet.row(["a", 1])
+      sheet.shape(preset: :rect, line: { color: { scheme: :accent1 }, dash: :system_dash }, text: "a")
+      sheet.chart(type: :bar, series: [{ values: "B1:B2" }], legend: { position: :right })
+    end
+    assert_quiet do
+      # A String that names no known value is one that a file can have, and nil gives nothing.
+      E::Shape.new(preset: "rectangle", edit_as: nil, line: { dash: :dot }, rotation: 5, from_column: 1)
+      E::DrawingLine.new(dash: "newDash")
+      # A number outside its range is reported by errors.
+      E::PageSetup.new(scale: 1000)
+      E::Alignment.new(indent: -1, horizontal: :left)
+      E::BorderSide.new(style: 1)
+      E::PivotDataField.new(field: "Sales", subtotal: :sum)
+      E::FreezePane.new(row: 1, column: "B")
+      sheet = book.sheets.first
+      [book, sheet, *sheet.shapes, *sheet.charts].each { |record| assert_equal(record, record.with(**record.to_h)) }
+      sheet.shapes.each { |shape| shape.class.new(**shape.to_h) }
+    end
+  end
+
+  test "the values that a builder takes beside those of the signatures are taken" do
+    assert_quiet do
+      E::DrawingFont.new(name: :Arial, size: 10)
+      E::Font.new(size: "11", underline: true)
+      E::TableColumn.new(name: 2026, totals_row_label: :Total)
+      E::Comment.new(ref: :A1, text: Xlsxrb.rich_text("a"), author: "b")
+      E::Hyperlink.new(url: "https://example.com", display: 5)
+      E::DefinedName.new(name: :Rate, value: 5)
+      E::DrawingLine.new(width: 3r / 2, custom_dash: [{ dash: 1, space: 2 }])
+    end
+  end
+
+  test "a value of another type for a sparkline group, phonetic properties, and a formula" do
+    group = { sparklines: [{ sqref: "D1", formula: "Data!A1:C1" }] }
+    each_mode do |sheet|
+      assert_argument_error("sparkline_group line_weight: takes a finite number, got \"abc\"") { sheet.sparkline_group(**group, line_weight: "abc") }
+      assert_argument_error("sparkline_group manual_max: takes a finite number, got \"9\"") { sheet.sparkline_group(**group, manual_max: "9") }
+      assert_argument_error("sparkline_group markers: takes true or false, got 1") { sheet.sparkline_group(**group, markers: 1) }
+      assert_argument_error("phonetic_properties= font_id: takes an Integer, got \"x\"") { sheet.phonetic_properties = { font_id: "x" } }
+      assert_quiet do
+        sheet.sparkline_group(**group, line_weight: 1.5, manual_max: 9, manual_min: 0, color_axis: "FF0000", markers: true, high: false)
+        [1, { "fontId" => 1 }, { type: :hiragana }].each { |given| sheet.phonetic_properties = given }
+      end
+    end
+    assert_argument_error("formula ref: takes a String or a Symbol, got 5") { Xlsxrb.formula("A1", ref: 5) }
+    assert_argument_error("formula shared_index: takes an Integer, got \"0\"") { Xlsxrb.formula("A1", shared_index: "0") }
+    assert_argument_error("formula dynamic: takes true or false, got 1") { Xlsxrb.formula("A1", dynamic: 1) }
+    assert_argument_error("shared_formula shared_index: takes an Integer, got 0.5") { Xlsxrb.shared_formula(shared_index: 0.5) }
+    assert_argument_error("array_formula dynamic: takes true or false, got \"yes\"") { Xlsxrb.array_formula("A1", dynamic: "yes") }
+    assert_quiet do
+      Xlsxrb.formula("A1", ref: :A1, shared_index: 0)
+      Xlsxrb.formula("A1", dynamic: false)
+      Xlsxrb.array_formula("A1", ref: "A1:B1", dynamic: true)
+    end
+  end
+
+  test "a place, a name, and a time that a value object holds as it is given or not at all" do
+    assert_argument_error("Elements::Worksheet name: takes a String or a Symbol, got 5") { E::Worksheet.new(name: 5) }
+    assert_argument_error("Elements::Worksheet print_area: takes a String or a Symbol, got [\"A1\"]") { E::Worksheet.new(name: "S").with(print_area: ["A1"]) }
+    assert_argument_error("Elements::PivotTable destination: takes a String or a Symbol, got 5") { E::PivotTable.new(source_ref: "S!A1:B2", destination: 5) }
+    ["soon", 5].each do |time|
+      assert_argument_error("Elements::ThreadedComment created: takes a Time, a Date, or a String in ISO 8601, got #{time.inspect}") { E::ThreadedComment.new(ref: "A1", created: time) }
+    end
+    assert_quiet { [Time.now, Date.new(2026, 1, 2), "2026-01-02T03:04:05"].each { |time| E::ThreadedComment.new(ref: "A1", created: time) } }
+  end
+
+  # What takes a value that the guard below gives, with the reason.
+  GIVEN_EXCEPTIONS = {
+    # A Cell and a Row are made at the rate of the rows and are not checked. errors reports their values.
+    Cell: %i[column_index row_index date1904], Row: %i[index height outline_level collapsed custom_height hidden],
+    # The column of a pane is no enumeration: it is an index or the letters of a column.
+    FreezePane: %i[column],
+    # An index, or the letters of a column.
+    Column: %i[index],
+    # An edge can be a percentage in the other form of a file, "50%".
+    DrawingTileRect: %i[left top right bottom],
+    # A size that is no number is held as the text of the file.
+    Font: %i[size], WorkbookProperties: %i[default_theme_version],
+    # An index, or the name of the field or of the sheet.
+    PivotDataField: %i[field base_field], PivotPageField: %i[field], WorkbookView: %i[active_sheet_index first_sheet_index],
+    # What errors returns. A caller does not make one.
+    ValidationError: %i[column_index row_index sheet_index]
+  }.freeze
+
+  test "each attribute of a value object rejects a value that it does not take" do
+    snapshot = JSON.parse(File.read(File.expand_path("../fixtures/public_api_snapshot.json", __dir__)))
+    words = E::Enums.send(:const_get, :TO_XML).values.flat_map(&:values).uniq
+    checked = Hash.new(0)
+    taken = Hash.new { |found, name| found[name] = [] }
+    snapshot.fetch("constructors").each do |class_name, keywords|
+      next unless class_name.start_with?("Xlsxrb::Elements::")
+
+      name = class_name.split("::").last.to_sym
+      least = GIVEN_LEAST.fetch(name, {})
+      keywords.keys.map(&:to_sym).each do |keyword|
+        kind, values = given_probes(snapshot.fetch("members"), "#{class_name}##{keyword}", words)
+        next unless kind
+
+        checked[kind] += 1
+        record = E.const_get(name).new(**least)
+        made = ->(value) { record.class.new(**least, keyword => value) }
+        rejected, kept = values.partition { |value| given_rejected? { made.call(value) } }
+        # A word that the attribute holds as it is given is not one that a file has for it.
+        kept.reject! { |value| words.include?(value) && made.call(value).public_send(keyword).equal?(value) }
+        symbols = rejected.grep(String).map(&:to_sym) if kind == :enumeration
+        kept += symbols.reject { |value| given_rejected? { made.call(value) } || made.call(value).public_send(keyword).equal?(value) } if symbols
+        kept += rejected.reject { |value| given_rejected? { record.with(keyword => value) } }
+        taken[name] |= [keyword] if kept.any?
+      end
+    end
+    assert_equal(GIVEN_EXCEPTIONS.transform_values(&:sort), taken.transform_values(&:sort))
+    # The signatures of the snapshot are read as expected.
+    assert_true(checked.fetch(:enumeration) > 100 && checked.fetch(:number) > 250 && checked.fetch(:boolean) > 250, checked.to_s)
+  end
+
+  # Returns the kind of an attribute by its signature, and what it does not take.
+  def given_probes(members, attribute, words)
+    type = members.dig(attribute, "signatures").to_a.join(" ")
+    case type
+    when "" then members.key?("#{attribute}?") ? [:boolean, ["yes"]] : nil
+    when /Array|Hash|untyped|Elements/ then nil
+    when /Symbol/ then [:enumeration, [:no_such_value, *words]]
+    when /Integer|Float|Numeric/ then [:number, ["12"]]
+    end
+  end
+
+  def given_rejected?
+    yield
+    false
+  rescue ArgumentError
+    true
   end
 end

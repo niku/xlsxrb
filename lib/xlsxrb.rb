@@ -340,7 +340,7 @@ module Xlsxrb
   def self.formula(expression, cached_value: nil, type: nil, ref: nil, shared_index: nil, dynamic: nil)
     normalized_type = Elements::Enums.normalize_input!(:formula_type, type, name: :type) || (shared_index ? :shared : nil)
     expression = check_formula_expression!(expression, "formula", allow_empty: normalized_type == :shared)
-    DslHelpers.warn_value_types("formula", { ref: ref, shared_index: shared_index, dynamic: dynamic }, DslHelpers::FORMULA_TYPES) if ref || shared_index || !dynamic.nil?
+    DslHelpers.check_value_types("formula", { ref: ref, shared_index: shared_index, dynamic: dynamic }, DslHelpers::FORMULA_TYPES) if ref || shared_index || !dynamic.nil?
     ref = DslHelpers.canonical_range(ref) || ref
     Elements::Formula.new(
       expression: expression,
@@ -371,7 +371,7 @@ module Xlsxrb
   def self.shared_formula(expression = nil, shared_index: nil, ref: nil, cached_value: nil)
     raise ArgumentError, "shared_index is required for shared formula" if shared_index.nil?
 
-    DslHelpers.warn_value_types("shared_formula", { shared_index: shared_index }, DslHelpers::FORMULA_TYPES)
+    DslHelpers.check_value_types("shared_formula", { shared_index: shared_index }, DslHelpers::FORMULA_TYPES)
     expression = check_formula_expression!(expression, "shared_formula", allow_empty: true) unless expression.nil?
     ref = DslHelpers.range_ref!(ref, context: "shared_formula") unless ref.nil?
     Elements::Formula.new(
@@ -401,7 +401,7 @@ module Xlsxrb
   def self.array_formula(expression, ref: nil, cached_value: nil, **attrs)
     expression = check_formula_expression!(expression, "array_formula", allow_empty: false)
     ref = DslHelpers.range_ref!(ref, context: "array_formula") unless ref.nil?
-    DslHelpers.warn_value_types("array_formula", attrs, DslHelpers::FORMULA_TYPES) unless attrs.empty?
+    DslHelpers.check_value_types("array_formula", attrs, DslHelpers::FORMULA_TYPES) unless attrs.empty?
     Elements::Formula.new(
       expression: expression,
       cached_value: cached_value,

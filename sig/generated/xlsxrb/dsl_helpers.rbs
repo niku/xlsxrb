@@ -3182,28 +3182,16 @@ module Xlsxrb
     # : (Class klass, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> void
     def self.check_object_options: (Class klass, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> void
 
-    # Warns about each keyword in +options+, which +klass+ does not have as attributes. They are left out, or
-    # held and not written.
+    # Raises for the first keyword in +options+ that is neither an attribute of +klass+ nor in +known+.
     #
     # @param klass [Class] The value object class.
-    # @param options [Hash{Symbol => Object}] Keywords that are no attributes of +klass+.
+    # @param options [Hash{Symbol => Object}] Keywords that the constructor of +klass+ does not check itself.
     # @param known [Array<Symbol>] The keywords among them that the builder call for such an object takes.
     # @return [void]
+    # @raise [ArgumentError]
     # @api private
-    # : (Class klass, Hash[Symbol, untyped] options, ?Array[Symbol] known) -> void
-    def self.warn_unknown_keywords: (Class klass, Hash[Symbol, untyped] options, ?Array[Symbol] known) -> void
-
-    # Warns about the keywords given to a conditional format that no rule has.
-    #
-    # @api private
-    # : (Hash[Symbol, untyped] options) -> void
-    def self.warn_rule_keywords: (Hash[Symbol, untyped] options) -> void
-
-    # Warns about the keys of the Hash that a worksheet is given as its print titles, and that {Elements::PrintTitles} does not have.
-    #
-    # @api private
-    # : (Hash[Symbol, untyped] titles) -> void
-    def self.warn_print_titles_keywords: (Hash[Symbol, untyped] titles) -> void
+    # : (Class klass, Hash[Symbol, untyped] options, Array[Symbol] known) -> void
+    def self.reject_unknown_keywords: (Class klass, Hash[Symbol, untyped] options, Array[Symbol] known) -> void
 
     # Yields a part of a chart and each part inside it that is a Hash: its kind, a key of
     # CHART_PARTS, the Hash, and what leads to it for messages.
@@ -3341,22 +3329,15 @@ module Xlsxrb
     # : (String what, String form, untyped value) -> bot
     def self.reject_value: (String what, String form, untyped value) -> bot
 
-    # Warns about a value that a caller gives and that is not written as given or does nothing, which 0.5.0
-    # rejects (ADR 0053). It is said at the first caller outside this library.
-    #
-    # @api private
-    # : (String problem) -> void
-    def self.warn_rejected_value: (String problem) -> void
-
-    # Warns about the values of +given+ that are of another type than +types+ says, which 0.5.0 rejects. The
-    # methods that call this took any value.
+    # Raises for a value of +given+ that is of another type than +types+ says.
     #
     # @param context [String] The method that takes the values.
     # @param given [Hash{Symbol => Object}]
     # @param types [Hash{Symbol => Object}] A type of {Elements::AttributeTypes} for each name.
+    # @raise [ArgumentError]
     # @api private
     # : (String context, Hash[Symbol, untyped] given, Hash[Symbol, untyped] types) -> void
-    def self.warn_value_types: (String context, Hash[Symbol, untyped] given, Hash[Symbol, untyped] types) -> void
+    def self.check_value_types: (String context, Hash[Symbol, untyped] given, Hash[Symbol, untyped] types) -> void
 
     # The types of the keywords of {Xlsxrb.formula} and of the two methods for the other kinds of a formula.
     FORMULA_TYPES: untyped

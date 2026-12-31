@@ -176,7 +176,7 @@ class KeptPartsTest < Test::Unit::TestCase
     assert_include written, '<a:stCxn id="3" idx="3"/><a:endCxn id="5" idx="1"/>'
 
     # New objects are behind the others, in their order.
-    more = (1..20).map { |number| Xlsxrb::Elements::Shape.new(name: "New #{number}", preset: "rect", from_column: 0, from_row: 0, to_column: 1, to_row: 1) }
+    more = (1..20).map { |number| Xlsxrb::Elements::Shape.new(name: "New #{number}", preset: :rect, from_column: 0, from_row: 0, to_column: 1, to_row: 1) }
     assert_equal ["One", "Line 9", "Two", *more.map(&:name)], drawing_of(with_sheet(workbook, shapes: [first, second, *more])).scan(/<xdr:cNvPr [^>]*name="([^"]*)"/).flatten
 
     # Equal attributes are no change.
@@ -203,7 +203,7 @@ class KeptPartsTest < Test::Unit::TestCase
     assert_include written, '<a:endCxn id="5" idx="1"/>'
 
     # A new object does not take the number of the removed one.
-    new_shape = Xlsxrb::Elements::Shape.new(id: 3, name: "New", preset: "rect", from_column: 0, from_row: 0, to_column: 1, to_row: 1)
+    new_shape = Xlsxrb::Elements::Shape.new(id: 3, name: "New", preset: :rect, from_column: 0, from_row: 0, to_column: 1, to_row: 1)
     assert_not_include drawing_of(with_sheet(workbook, shapes: [workbook[0].shapes.last, new_shape])), "stCxn"
 
     alone = drawing_of(with_sheet(workbook, shapes: []))
@@ -834,7 +834,7 @@ class KeptPartsTest < Test::Unit::TestCase
     workbook = read(with_drawing(anchor(picture(21, "rId3")), anchor(connector(9, 21, 22)), anchor(frame(22, "rId7")), anchor(shape(3, "S")),
                                  rels: [["rId3", "image", "../media/image1.png"], ["rId7", "chart", "../charts/chart1.xml"]], parts: { "xl/media/image1.png" => PNG, "xl/charts/chart1.xml" => chart_part }))
     sheet = workbook[0]
-    changed = with_sheet(workbook, images: [sheet.images[0].with(to_column: 9)], charts: [sheet.charts[0].with(to_column: 8)], shapes: [sheet.shapes[0].with(preset: "ellipse", discard_unsupported: true)])
+    changed = with_sheet(workbook, images: [sheet.images[0].with(to_column: 9)], charts: [sheet.charts[0].with(to_column: 8)], shapes: [sheet.shapes[0].with(preset: :ellipse, discard_unsupported: true)])
     drawing = drawing_of(changed)
     assert_equal %w[21 9 22 3], drawing.scan(/<xdr:cNvPr id="(\d+)"/).flatten
     assert_include drawing, '<a:stCxn id="21" idx="3"/><a:endCxn id="22" idx="1"/>'

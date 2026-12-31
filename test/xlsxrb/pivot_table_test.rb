@@ -297,11 +297,11 @@ class PivotTableTest < Test::Unit::TestCase
 
   test "the values of the file format become Symbols, and an unknown one stays" do
     { axis: { "axisRow" => :row, "axisCol" => :column, "axisPage" => :page, "axisValues" => :values }, sort_type: { "manual" => :manual, "ascending" => :ascending, "descending" => :descending } }.each do |name, values|
-      { **values, "new" => "new", nil => nil }.each { |given, held| assert_equal(held, E::PivotField.new(name => given).public_send(name)) }
+      { **values, "new" => "new", nil => nil }.each { |given, held| assert_equal(held, loaded_object(E::PivotField, name => given).public_send(name)) }
     end
     { "data" => :data, "default" => :default, "sum" => :sum, "countA" => :count_a, "avg" => :average, "max" => :max, "min" => :min, "product" => :product, "count" => :count, "stdDev" => :standard_deviation,
-      "stdDevP" => :standard_deviation_p, "var" => :variance, "varP" => :variance_p, "grand" => :grand, "blank" => :blank, "new" => "new" }.each { |given, held| assert_equal(held, E::PivotItem.new(type: given).type) }
-    { "worksheet" => :worksheet, "external" => :external, "consolidation" => :consolidation, "scenario" => :scenario, "new" => "new" }.each { |given, held| assert_equal(held, E::PivotCache.new(source_type: given).source_type) }
+      "stdDevP" => :standard_deviation_p, "var" => :variance, "varP" => :variance_p, "grand" => :grand, "blank" => :blank, "new" => "new" }.each { |given, held| assert_equal(held, loaded_object(E::PivotItem, type: given).type) }
+    { "worksheet" => :worksheet, "external" => :external, "consolidation" => :consolidation, "scenario" => :scenario, "new" => "new" }.each { |given, held| assert_equal(held, loaded_object(E::PivotCache, source_type: given).source_type) }
   end
 
   test "a value of the cache is a text, a number, a flag, a date, or none" do

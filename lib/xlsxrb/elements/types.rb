@@ -84,7 +84,7 @@ module Xlsxrb
       def new(*args, **kwargs)
         kwargs = StrictKeywords.normalize(self, kwargs)
         object = super
-        DslHelpers.warn_given_values(object, kwargs) if DslHelpers.rejected_values(object, kwargs).any? && !Deprecation.called_from_library?(through: "new")
+        DslHelpers.check_given_values(object, kwargs) if DslHelpers.rejected_values(object, kwargs).any? && !Deprecation.called_from_library?(through: "new")
         object
       end
 
@@ -144,7 +144,7 @@ module Xlsxrb
       #: (**untyped kwargs) -> untyped
       def new(**kwargs)
         object = super
-        DslHelpers.warn_given_values(object, kwargs) if DslHelpers.rejected_values(object, kwargs).any? && !Deprecation.called_from_library?(through: "new")
+        DslHelpers.check_given_values(object, kwargs) if DslHelpers.rejected_values(object, kwargs).any? && !Deprecation.called_from_library?(through: "new")
         object
       end
     end
@@ -535,7 +535,7 @@ module Xlsxrb
           current = { **current.except(:options), **current[:options] }
         end
         changed = self.class.new(**current, **changes)
-        DslHelpers.warn_given_values(changed, changes, self) if DslHelpers.rejected_values(changed, changes).any? && !Deprecation.called_from_library?(through: "with")
+        DslHelpers.check_given_values(changed, changes, self) if DslHelpers.rejected_values(changed, changes).any? && !Deprecation.called_from_library?(through: "with")
         # What a loaded object holds of its file is handed on as far as it still holds (ADR 0063).
         @kept ? @kept.carry(self, changed) : changed
       end

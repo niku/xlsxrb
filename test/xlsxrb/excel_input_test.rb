@@ -833,7 +833,7 @@ class ExcelInputTest < Test::Unit::TestCase
     assert_equal([], told_of(pivot_tables: [Xlsxrb::Elements::PivotTable.new(**named)]))
     assert_equal(['The data field "Sum of Qty" of a pivot table has the name of another one'], held.call(field_names: %w[Region Qty Price], data_fields: [1, { field: 2, name: "Sum of Qty" }]))
     # A base field that was read without its items says nothing about them.
-    read = { fields: [{ axis: "axisRow" }, { data_field: true }], cache: { fields: [{ name: "a" }, { name: "b" }] } }
+    read = { fields: [{ axis: :row }, { data_field: true }], cache: { fields: [{ name: "a" }, { name: "b" }] } }
     shown = { row_fields: [0], data_fields: [{ field: 1, show_data_as: :percent, base_field: 0, base_item: 7 }] }
     assert_equal([], told_of(pivot_tables: [Xlsxrb::Elements::PivotTable.new(destination: "F1", **shown, **read)]))
   end

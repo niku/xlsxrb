@@ -708,7 +708,7 @@ module Xlsxrb
       # The conditions of a custom filter are given as a list, or as the one condition itself.
       values = values.except(:operator, :value) if held.key?(:filters)
       single = spec.except(:type, *held.keys)
-      single.each { |key, value| warn_rejected_value("unknown keyword: #{key.inspect} for #{context}") if value.nil? && !FILTER_KEYS.include?(key) }
+      single.each { |key, value| raise ArgumentError, "unknown keyword: #{key.inspect} for #{context}" if value.nil? && !FILTER_KEYS.include?(key) }
       single = single.compact
       single.except(*values.keys).each_key { |key| reject_unwritten_keyword(key, (":filters without type:" if type == :filters && key == :filters), context) }
       # The specification of a worksheet has the type of a dynamic filter next to its own.
@@ -1844,7 +1844,7 @@ module Xlsxrb
       return normalized unless element_class
 
       if element_class == Elements::SheetProtection
-        warn_unknown_keywords(element_class, normalized.select { |_key, value| value.nil? }, element_class.const_get(:ALLOWED_KEYWORDS))
+        reject_unknown_keywords(element_class, normalized.select { |_key, value| value.nil? }, element_class.const_get(:ALLOWED_KEYWORDS))
         normalized = { sheet: true, **normalized.compact }
       end
       method = element_class == Elements::SheetProtection ? :sheet_protection : :protected_range
@@ -5888,37 +5888,20 @@ module Xlsxrb
       end
     end
 
-    # Warns about each keyword in +options+, which +klass+ does not have as attributes. They are left out, or
-    # held and not written.
+    # Raises for the first keyword in +options+ that is neither an attribute of +klass+ nor in +known+.
     #
     # @param klass [Class] The value object class.
-    # @param options [Hash{Symbol => Object}] Keywords that are no attributes of +klass+.
+    # @param options [Hash{Symbol => Object}] Keywords that the constructor of +klass+ does not check itself.
     # @param known [Array<Symbol>] The keywords among them that the builder call for such an object takes.
     # @return [void]
+    # @raise [ArgumentError]
     # @api private
-    #: (Class klass, Hash[Symbol, untyped] options, ?Array[Symbol] known) -> void
-    def self.warn_unknown_keywords(klass, options, known = Elements::EMPTY_ARRAY)
+    #: (Class klass, Hash[Symbol, untyped] options, Array[Symbol] known) -> void
+    def self.reject_unknown_keywords(klass, options, known)
       (options.keys - known).each do |key|
         message = Elements::StrictKeywords.message_for(klass, options, key)
-        warn_rejected_value(message) if message
+        raise ArgumentError, message if message
       end
-    end
-
-    # Warns about the keywords given to a conditional format that no rule has.
-    #
-    # @api private
-    #: (Hash[Symbol, untyped] options) -> void
-    def self.warn_rule_keywords(options)
-      warn_unknown_keywords(Elements::ConditionalFormat, options, CONDITIONAL_FORMAT_KEYS)
-    end
-
-    # Warns about the keys of the Hash that a worksheet is given as its print titles, and that {Elements::PrintTitles} does not have.
-    #
-    # @api private
-    #: (Hash[Symbol, untyped] titles) -> void
-    def self.warn_print_titles_keywords(titles)
-      warn_rejected_value("print_titles of Elements::Worksheet has cols:. Use columns:") if titles.key?(:cols)
-      warn_unknown_keywords(Elements::PrintTitles, titles, %i[rows columns cols])
     end
 
     # Yields a part of a chart and each part inside it that is a Hash: its kind, a key of
@@ -6159,29 +6142,20 @@ module Xlsxrb
       raise ArgumentError, "#{what}: takes #{form}, got #{value.inspect}"
     end
 
-    # Warns about a value that a caller gives and that is not written as given or does nothing, which 0.5.0
-    # rejects (ADR 0053). It is said at the first caller outside this library.
-    #
-    # @api private
-    #: (String problem) -> void
-    def self.warn_rejected_value(problem)
-      Deprecation.warn("#{problem}. It will raise ArgumentError in version 0.5.0.", uplevel: nil)
-    end
-
-    # Warns about the values of +given+ that are of another type than +types+ says, which 0.5.0 rejects. The
-    # methods that call this took any value.
+    # Raises for a value of +given+ that is of another type than +types+ says.
     #
     # @param context [String] The method that takes the values.
     # @param given [Hash{Symbol => Object}]
     # @param types [Hash{Symbol => Object}] A type of {Elements::AttributeTypes} for each name.
+    # @raise [ArgumentError]
     # @api private
     #: (String context, Hash[Symbol, untyped] given, Hash[Symbol, untyped] types) -> void
-    def self.warn_value_types(context, given, types)
+    def self.check_value_types(context, given, types)
       types.each do |name, type|
         value = given[name]
         next if value.nil? || Elements::AttributeTypes.match?([type], value)
 
-        warn_rejected_value("#{context} #{name}: takes #{Elements::AttributeTypes.describe([type])}, got #{value.inspect}")
+        reject_value("#{context} #{name}", Elements::AttributeTypes.describe([type]), value)
       end
     end
 
@@ -7302,7 +7276,7 @@ module Xlsxrb
     def self.sparkline_group_keywords(opts)
       opts = validate_allowed_keywords(symbol_keys(opts), allowed: SPARKLINE_GROUP_KEYS, context: "sparkline_group",
                                                           aliases: { display_empty: :display_empty_cells_as, max: :manual_max, min: :manual_min })
-      warn_value_types("sparkline_group", opts, SPARKLINE_GROUP_TYPES)
+      check_value_types("sparkline_group", opts, SPARKLINE_GROUP_TYPES)
       # Excel uses the limits of an axis of the type "custom" only, and the color of an axis that it draws.
       opts[:max_axis_type] ||= :custom if opts[:manual_max]
       opts[:min_axis_type] ||= :custom if opts[:manual_min]

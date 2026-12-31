@@ -171,7 +171,7 @@ module Xlsxrb
     GIVEN_DATA = %i[rows cells shared_strings records shared_items unmapped_data].freeze
     private_constant :GIVEN_TYPES, :GIVEN_TRANSFORM, :GIVEN_DATA
 
-    # Returns what a caller gives to a value object and what its attributes do not take, which 0.5.0 rejects:
+    # Returns what a caller gives to a value object and what its attributes do not take:
     # a value of another type, a Symbol that is no value of the enumeration, and the word that a file has for one
     # that is. nil and a String that the library knows no Symbol for are taken. A part that is given as a
     # Hash is checked as the value object that is made of it.
@@ -196,14 +196,15 @@ module Xlsxrb
       found
     end
 
-    # Warns about the values that {rejected_values} finds. In 0.5.0 this raises.
+    # Raises for the first value that {rejected_values} finds.
     #
     # @param object [Elements::ValueObject] The object that is made.
     # @param given [Hash{Symbol => Object}] The keywords that it is made with.
     # @param before [Elements::ValueObject, nil] The object that with was called on. What it holds is taken again.
+    # @raise [ArgumentError]
     # @api private
     #: (untyped object, Hash[Symbol, untyped] given, ?untyped before) -> void
-    def self.warn_given_values(object, given, before = nil)
+    def self.check_given_values(object, given, before = nil)
       # These check what they are given before they are made.
       return if object.is_a?(Elements::PartKeywords)
 
@@ -211,7 +212,8 @@ module Xlsxrb
         held = before.to_h
         given = given.reject { |name, value| value == held[name] || value == held_attribute(before, name) }
       end
-      rejected_values(object, given).each { |rejected| warn_rejected_value(given_problem(*rejected)) }
+      rejected = rejected_values(object, given).first
+      raise ArgumentError, given_problem(*rejected) if rejected
     end
 
     # Whether an attribute of the types +type+ takes +value+.

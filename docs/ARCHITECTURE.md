@@ -457,7 +457,7 @@ The images, shapes, charts, and pivot tables of a loaded workbook have no `unmap
   - A keyword that the class does not have, a value of another type than the attribute has, and a Symbol that is no value of the enumeration raise `ArgumentError`. No file can hold them as they are given.
   - A number outside the range of the file format or of Excel, and a combination that Excel does not open, make an object, and `errors` names them. A file that is read can have them.
   - A String that a file has where the library knows no Symbol for it is kept, so that the file is written as it was read.
-  - Where a constructor took a value of another type, an unknown Symbol, or the word of a file for a known one, it warns through `Xlsxrb::Deprecation` since 0.4.8 and raises `ArgumentError` in 0.5.0 (`DslHelpers.warn_given_values`). The attributes that still take such a value are listed with their reasons in `GIVEN_EXCEPTIONS` in `test/contract/deprecations_test.rb`.
+  - The word that a file has for a value, such as `"landscape"`, raises too: the attributes take the Symbol. `DslHelpers.check_given_values` compares what a caller gives with the types that the builders check. It does not run for the calls of the library, so that a file is read as it is. The attributes that take another value are listed with their reasons in `GIVEN_EXCEPTIONS` in `test/contract/removed_names_test.rb`.
 
 ### Facade Layer
 

@@ -153,6 +153,30 @@ module Test
         assert_equal(block.source_location.first(2).join(":"), warnings[/\A(.*?): warning: /, 1]) unless defined?(RBS::Test)
       end
 
+      # Calls new and with as the library does. The code is given a path inside the library, by which the library knows its own calls.
+      LIBRARY_CALL = Module.new.tap do |library|
+        library.module_eval(<<~RUBY, File.expand_path("../lib/xlsxrb/evaluated.rb", __dir__), 1) # rubocop:disable Style/EvalWithLocation
+          def self.new_object(klass, attributes) = klass.new(**attributes)
+          def self.changed_object(object, changes) = object.with(**changes)
+        RUBY
+      end
+      private_constant :LIBRARY_CALL
+
+      # Returns an object as the reader makes one of what a file holds, without the checks of what a caller gives.
+      def loaded_object(klass, **attributes)
+        return klass.holding(attributes) if klass.include?(Xlsxrb::Elements::ChartRecord)
+        return klass.from_spec(attributes.fetch(:column_id, 0), attributes) if klass == Xlsxrb::Elements::FilterColumn
+
+        LIBRARY_CALL.new_object(klass, attributes)
+      end
+
+      # Returns a copy of +object+ that holds +changes+ as if a file had them, without the checks of what a caller gives.
+      def loaded_with(object, **changes)
+        return object.class.holding({ **object.deconstruct_keys(nil), **changes }) if object.is_a?(Xlsxrb::Elements::ChartRecord)
+
+        LIBRARY_CALL.changed_object(object, changes)
+      end
+
       # Returns what a value object holds besides its attributes, or nil.
       def options_of(record)
         record.instance_variable_get(:@options)

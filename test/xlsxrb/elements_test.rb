@@ -414,7 +414,7 @@ class ElementsTest < Test::Unit::TestCase
     text_body: [{ wrap: :none }], adjust_values: [[{ name: "a", formula: "val 1" }]], custom_filters: [[{ operator: :equal, value: "1" }]], color_filter: [{ differential_format_id: 1 }], icon_filter: [{ icon_set: :three_arrows }],
     date_group_items: [[{ year: 2024, date_time_grouping: :year }]], icon_style: %i[three_arrows], icon_set: %i[three_arrows], operator: %i[equal], date_time_grouping: %i[year], legend: [{ position: :left }],
     category_axis: [{ delete: true }], value_axis: [{ delete: true }], series_axis: [{ delete: true }], view_3d: [{ rotation_x: 1 }], protection: [{ data: true }], print_settings: [{ page_margins: { left: 1 } }], custom_split: [[1]],
-    plot_area: [{ fill: { none: true } }], chart_space: [{ fill: { none: true } }], floor: [{ fill: { none: true } }], side_wall: [{ fill: { none: true } }], back_wall: [{ fill: { none: true } }], freeze_pane: [{ row: 1 }],
+    plot_area: [{ fill: { none: true } }], chart_space: [{ fill: { none: true } }], floor: [{ fill: { none: true } }], warp: [{ preset: :text_plain }], print_titles: [{ rows: "1:1" }], phonetic_properties: [{ font_id: 1 }], side_wall: [{ fill: { none: true } }], back_wall: [{ fill: { none: true } }], freeze_pane: [{ row: 1 }],
     print_options: [{ headings: true }], sheet_protection: [{ sheet: true }], sheet_view: [{ zoom_scale: 80 }], sheet_properties: [{ code_name: "a" }], sheet_format: [{ default_row_height: 20 }], split_pane: [{ x_split: 1 }],
     protected_ranges: [[{ name: "a", sqref: "A1" }]], ignored_errors: [[{ sqref: "A1", formula: true }]], sheet_calculation_properties: [{ full_calculation_on_load: true }], background_image: [{ data: "x".b }],
     header_footer_images: [[{ position: :left_header }]], cache: [{ source_ref: "A1:A2" }], row_fields: [[1]], column_fields: [[1]], page_fields: [[{ field: 1 }]], data_fields: [[{ field: 1 }]]
@@ -450,11 +450,9 @@ class ElementsTest < Test::Unit::TestCase
     end
   end
 
-  # Most of the values are none that the keyword takes, so what new warns about is left out.
+  # Returns the object, or nil for a value that the keyword does not take, as most of the values are.
   def made(klass, given)
-    made = nil
-    capture_warnings { made = klass.new(**given) }
-    made
+    klass.new(**given)
   rescue ArgumentError, TypeError, NoMethodError
     nil
   end
@@ -1336,8 +1334,8 @@ class ElementsTest < Test::Unit::TestCase
     assert_predicate(ws.conditional_formats, :frozen?)
     assert_predicate(ws.data_validations, :frozen?)
 
-    cf_rule = [{ sqref: "A1:A10", type: "cellIs", operator: "greaterThan", formulas: ["100"] }]
-    dv_rule = [{ sqref: "B1:B10", type: "whole", operator: "between", formula1: "1", formula2: "10" }]
+    cf_rule = [{ sqref: "A1:A10", type: :cell_is, operator: :greater_than, formulas: ["100"] }]
+    dv_rule = [{ sqref: "B1:B10", type: :whole, operator: :between, formula1: "1", formula2: "10" }]
 
     ws_with_rules = Xlsxrb::Elements::Worksheet.new(
       name: "Sheet1",
@@ -1350,13 +1348,13 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(wrapped_dv, ws_with_rules.data_validations)
 
     # with
-    new_cf = [{ sqref: "C1:C10", type: "containsText" }]
+    new_cf = [{ sqref: "C1:C10", type: :contains_text }]
     wrapped_new_cf = new_cf.map { |r| Xlsxrb::Elements::ConditionalFormat.new(**r) }
     ws_updated = ws_with_rules.with(conditional_formats: new_cf)
     assert_equal(wrapped_new_cf, ws_updated.conditional_formats)
     assert_equal(wrapped_dv, ws_updated.data_validations)
 
-    new_dv = [{ sqref: "D1:D10", type: "list", formula1: '"A,B,C"' }]
+    new_dv = [{ sqref: "D1:D10", type: :list, formula1: '"A,B,C"' }]
     wrapped_new_dv = new_dv.map { |r| Xlsxrb::Elements::DataValidation.new(**r) }
     ws_updated_dv = ws_with_rules.with(data_validations: new_dv)
     assert_equal(wrapped_cf, ws_updated_dv.conditional_formats)
@@ -1443,7 +1441,7 @@ class ElementsTest < Test::Unit::TestCase
     tables = [{ id: 1, name: "Table1", ref: "A1:C10" }]
     shapes = [{ name: "Box", id: 2 }]
     freeze = { row: 1, column: 0 }
-    page_setup = { orientation: "landscape" }
+    page_setup = { orientation: :landscape }
     page_margins = { left: 0.7, right: 0.7 }
     header_footer = { odd_header: "Header" }
     print_options = { grid_lines: true }
@@ -2491,7 +2489,7 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "worksheet sparkline_groups initialization, with, and deconstruct_keys" do
-    sgs = [{ type: "line", sparklines: [{ formula: "A1:E1", sqref: "F1" }] }]
+    sgs = [{ type: :line, sparklines: [{ formula: "A1:E1", sqref: "F1" }] }]
     ws = Xlsxrb::Elements::Worksheet.new(name: "SparkTest", sparkline_groups: sgs, print_area: "A1:F10")
     wrapped_sgs = sgs.map do |sg|
       sls = sg[:sparklines].map { |s| Xlsxrb::Elements::Sparkline.new(**s) }
@@ -2505,7 +2503,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([], ws_empty.sparkline_groups)
 
     # with
-    new_sgs = [{ type: "column", sparklines: [{ formula: "A2:E2", sqref: "F2" }] }]
+    new_sgs = [{ type: :column, sparklines: [{ formula: "A2:E2", sqref: "F2" }] }]
     wrapped_new_sgs = new_sgs.map do |sg|
       sls = sg[:sparklines].map { |s| Xlsxrb::Elements::Sparkline.new(**s) }
       Xlsxrb::Elements::SparklineGroup.new(**sg, sparklines: sls)
@@ -2588,16 +2586,6 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(wrapped, keys[:threaded_comments])
   end
 
-  # Returns an object as the reader makes one of what a file holds, without the checks of what a caller gives.
-  def loaded_object(klass, **attributes)
-    return klass.holding(attributes) if klass.include?(Xlsxrb::Elements::ChartRecord)
-    return klass.from_spec(attributes.fetch(:column_id, 0), attributes) if klass == Xlsxrb::Elements::FilterColumn
-
-    make = klass.method(:new)
-    make = make.super_method while [Xlsxrb::Elements::OptionKeywords, Xlsxrb::Elements::PartKeywords::New].include?(make.owner)
-    make.call(**attributes)
-  end
-
   def capture_stderr(&)
     capture_warnings(&)
   end
@@ -2634,11 +2622,11 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([Float] * 6, margins.to_h.values.map(&:class))
     assert_true(margins.eql?(Xlsxrb::Elements::PageMargins.new(left: 1.0, right: 2.0, top: 3.0, bottom: 4.0, header: 5.0, footer: 6.0)))
     assert_equal({ left: 0.7 }, Xlsxrb::Elements::PageMargins.new(left: 0.7).to_h)
-    # A value that is not a number is kept, so that Workbook#errors can report it.
+    # A value of a file that is not a number is kept, so that Workbook#errors can report it.
     # It is outside the signature, which RBS runtime checks reject first.
     return if defined?(RBS::Test)
 
-    %i[left right top bottom header footer].each { |name| assert_equal("2cm", Xlsxrb::Elements::PageMargins.new(name => "2cm").public_send(name), name) }
+    %i[left right top bottom header footer].each { |name| assert_equal("2cm", loaded_object(Xlsxrb::Elements::PageMargins, name => "2cm").public_send(name), name) }
   end
 
   # --- TableColumn ---
@@ -2647,7 +2635,7 @@ class ElementsTest < Test::Unit::TestCase
     tc1 = Xlsxrb::Elements::TableColumn.new(
       id: 1,
       name: "Total",
-      totals_row_function: "sum",
+      totals_row_function: :sum,
       totals_row_label: "Sum",
       totals_row_formula: "SUM([Total])",
       data_differential_format_id: 5,
@@ -2721,34 +2709,31 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([tc5, tc5.hash], [klass.new(**tc5.to_h), klass.new(created: Time.utc(2026, 1, 1)).hash])
     assert_equal(Time.utc(2026, 1, 2), tc5.with(created: "2026-01-02").created)
     assert_equal([Time.utc(2026, 2, 3), true], tc5.with(created: Date.new(2026, 2, 3)).created.then { |time| [time, time.frozen?] })
-    # created is a Time in UTC. A time without a zone is UTC, and a value that is no time is nil.
-    created = ->(held) { Xlsxrb::Elements::ThreadedComment.new(created: held).created }
-    warnings = capture_warnings do
-      {
-        "2026-01-01" => Time.utc(2026, 1, 1), "2026-01-01T18:04:05Z" => Time.utc(2026, 1, 1, 18, 4, 5),
-        "2019-05-14T16:20:26.52" => Time.utc(2019, 5, 14, 16, 20, Rational(2652, 100)), "2019-05-14T16:20:26" => Time.utc(2019, 5, 14, 16, 20, 26),
-        "2026-01-02T03:04:05+09:00" => Time.utc(2026, 1, 1, 18, 4, 5), "2026-01-01T13:04:05-05:00" => Time.utc(2026, 1, 1, 18, 4, 5),
-        Time.new(2026, 1, 2, 3, 4, 5, "+09:00") => Time.utc(2026, 1, 1, 18, 4, 5), "2026-01-01T18:04:05.5Z" => Time.utc(2026, 1, 1, 18, 4, Rational(11, 2)),
-        nil => nil, "" => nil, "yesterday" => nil, "T12:00:00" => nil, "2026-13-01T00:00:00" => nil, "2026-13-01" => nil, "x2026-01-01" => nil,
-        "2026-01-01x" => nil, "2026-01-01T18:04:05Zx" => nil, 45_000 => nil, :now => nil,
-        Date.new(2026, 1, 1) => Time.utc(2026, 1, 1), DateTime.new(2026, 1, 2, 3, 4, 5, "+9") => Time.utc(2026, 1, 1, 18, 4, 5)
-      }.each do |held, time|
-        assert_equal([time, time&.utc?, true], [created.call(held), created.call(held)&.utc?, created.call(held).frozen?], held.inspect)
-      end
-      comment = Xlsxrb::Elements::ThreadedComment.new(created: "2026-01-01T18:04:05Z", text: "t")
-      assert_equal({ created: Time.utc(2026, 1, 1, 18, 4, 5), text: "t" }, comment.deconstruct_keys(%i[created text]))
-      assert_true(comment.deconstruct_keys(%i[created]).frozen?)
-      assert_equal({ text: "t" }, comment.deconstruct_keys(%i[text]))
-      assert_equal({}, comment.deconstruct_keys(%i[created_at]))
-      assert_equal({ created: nil }, Xlsxrb::Elements::ThreadedComment.new(created: "soon").deconstruct_keys(%i[created]))
-      matched = case comment
-                in { created: Time => time } then time
-                end
-      assert_equal(Time.utc(2026, 1, 1, 18, 4, 5), matched)
+    # created is a Time in UTC. A time without a zone is UTC.
+    {
+      "2026-01-01" => Time.utc(2026, 1, 1), "2026-01-01T18:04:05Z" => Time.utc(2026, 1, 1, 18, 4, 5),
+      "2019-05-14T16:20:26.52" => Time.utc(2019, 5, 14, 16, 20, Rational(2652, 100)), "2019-05-14T16:20:26" => Time.utc(2019, 5, 14, 16, 20, 26),
+      "2026-01-02T03:04:05+09:00" => Time.utc(2026, 1, 1, 18, 4, 5), "2026-01-01T13:04:05-05:00" => Time.utc(2026, 1, 1, 18, 4, 5),
+      Time.new(2026, 1, 2, 3, 4, 5, "+09:00") => Time.utc(2026, 1, 1, 18, 4, 5), "2026-01-01T18:04:05.5Z" => Time.utc(2026, 1, 1, 18, 4, Rational(11, 2)),
+      nil => nil, Date.new(2026, 1, 1) => Time.utc(2026, 1, 1), DateTime.new(2026, 1, 2, 3, 4, 5, "+9") => Time.utc(2026, 1, 1, 18, 4, 5)
+    }.each do |given, time|
+      created = klass.new(created: given).created
+      assert_equal([time, time&.utc?, true], [created, created&.utc?, created.frozen?], given.inspect)
     end
-    # Each of the ten that are no time is given three times, and "soon" once.
-    assert_equal(31, warnings.lines.grep(/ThreadedComment created: takes a Time, a Date, or a String in ISO 8601, got /).size)
-    assert_equal(31, warnings.lines.size)
+    # A value that is no time raises, and one of a file is nil.
+    ["", "yesterday", "T12:00:00", "2026-13-01T00:00:00", "2026-13-01", "x2026-01-01", "2026-01-01x", "2026-01-01T18:04:05Zx", 45_000, :now].each do |value|
+      assert_equal("Elements::ThreadedComment created: takes a Time, a Date, or a String in ISO 8601, got #{value.inspect}", rejection { klass.new(created: value) })
+      assert_equal({ created: nil }, loaded_object(klass, created: value).deconstruct_keys(%i[created]), value.inspect)
+    end
+    comment = klass.new(created: "2026-01-01T18:04:05Z", text: "t")
+    assert_equal({ created: Time.utc(2026, 1, 1, 18, 4, 5), text: "t" }, comment.deconstruct_keys(%i[created text]))
+    assert_true(comment.deconstruct_keys(%i[created]).frozen?)
+    assert_equal({ text: "t" }, comment.deconstruct_keys(%i[text]))
+    assert_equal({}, comment.deconstruct_keys(%i[created_at]))
+    matched = case comment
+              in { created: Time => time } then time
+              end
+    assert_equal(Time.utc(2026, 1, 1, 18, 4, 5), matched)
 
     tc6 = Xlsxrb::Elements::ThreadedComment.new(id: "tc_id", text: "Comm", author: "User", parent_id: "pid")
     assert_equal("tc_id", tc6.id)
@@ -2991,7 +2976,7 @@ class ElementsTest < Test::Unit::TestCase
       { hyperlinks: [{ url: 5, ref: "A1" }] } => ["hyperlink url: takes a String or a Symbol, got 5"],
       { conditional_formats: [{ sqref: "??", type: :unique_values }] * 2 } => ['Invalid conditional_format range: "??"'] * 2
     }.each do |changes, messages|
-      found = elements::Workbook.new(sheets: [sheet.with(**changes)]).errors
+      found = elements::Workbook.new(sheets: [loaded_with(sheet, **changes)]).errors
       assert_equal(messages.map { |message| "Sheet \"S\" (index 0): #{message}" }, found.map(&:to_s), changes)
     end
   end
@@ -3214,7 +3199,7 @@ class ElementsTest < Test::Unit::TestCase
 
     assert_equal({ type: :filters, values: [], blank: true }, fc.new(column_id: 0, blank: true).to_spec)
     assert_equal({ type: :filters, values: [], blank: true }, fc.new(column_id: 0, filters: [], blank: true).to_spec)
-    assert_equal({ type: :filters, values: [], calendar_type: :japan }, fc.new(column_id: 0, calendar_type: "japan").to_spec)
+    assert_equal({ type: :filters, values: [], calendar_type: :japan }, fc.new(column_id: 0, calendar_type: :japan).to_spec)
     assert_equal({ type: :filters, values: [], date_group_items: date_groups }, fc.new(column_id: 0, filters: [], date_group_items: date_groups).to_spec)
     assert_equal({ type: :filters, values: ["A"] }, fc.new(column_id: 0, filters: ["A"], date_group_items: []).to_spec)
     assert_equal({}, fc.new(column_id: 0).to_spec)
@@ -3541,10 +3526,10 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([Float, Float], [sizes.default_row_height.class, sizes.default_column_width.class])
     assert_equal([Integer, Integer, Integer], [sizes.base_column_width.class, sizes.outline_level_row.class, sizes.outline_level_column.class])
     assert_equal(Xlsxrb::Elements::SheetFormat.new(default_row_height: 15.0, default_column_width: 10.0).hash, Xlsxrb::Elements::SheetFormat.new(default_row_height: 15, default_column_width: 10).hash)
-    # Not a number: outside the signature, which RBS runtime checks reject first.
+    # Not a number, which a file can hold: outside the signature, which RBS runtime checks reject first.
     unless defined?(RBS::Test)
-      assert_equal(["15", nil], Xlsxrb::Elements::SheetFormat.new(default_row_height: "15").to_h.values_at(:default_row_height, :default_column_width))
-      assert_equal("8", Xlsxrb::Elements::SheetFormat.new(default_column_width: "8").default_column_width)
+      assert_equal(["15", nil], loaded_object(Xlsxrb::Elements::SheetFormat, default_row_height: "15").to_h.values_at(:default_row_height, :default_column_width))
+      assert_equal("8", loaded_object(Xlsxrb::Elements::SheetFormat, default_column_width: "8").default_column_width)
     end
 
     # SheetView
@@ -3607,10 +3592,10 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(scp0.full_calculation_on_load?)
 
     # PageBreak
-    pb1 = Xlsxrb::Elements::PageBreak.new(id: 1, manual: 1, pivot_table: true)
+    pb1 = Xlsxrb::Elements::PageBreak.new(id: 1, manual: true, pivot_table: true)
     assert_true(pb1.manual?)
     assert_true(pb1.pivot_table?)
-    pb0 = Xlsxrb::Elements::PageBreak.new(id: 1, manual: 0, pivot_table: false)
+    pb0 = Xlsxrb::Elements::PageBreak.new(id: 1, manual: false, pivot_table: false)
     assert_false(pb0.manual?)
     assert_false(pb0.pivot_table?)
     assert_false(pb1.respond_to?(:man))
@@ -4088,12 +4073,14 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ row: 1, column: 2, state: :frozen }, pane.to_h)
   end
 
-  test "value objects with an options member hold what a file has besides the attributes, and take no other keyword" do
+  test "value objects with an options member hold the keywords of the builder besides the attributes, and take no other keyword" do
     rule = Xlsxrb::Elements::ConditionalFormat
-    assert_equal({ operater: 480 }, options_of(loaded_object(rule, sqref: "A1", operater: 480)))
-    assert_equal("unknown keyword: :operater for Xlsxrb::Elements::ConditionalFormat; did you mean :operator?", rejection { rule.new(sqref: "A1", operater: 480) })
-    changed = loaded_object(rule, sqref: "A1", operater: 480).with(priority: 2)
-    assert_equal([{ operater: 480 }, 2], [options_of(changed), changed.priority])
+    unknown = "unknown keyword: :operater for Xlsxrb::Elements::ConditionalFormat; did you mean :operator?"
+    [-> { rule.new(sqref: "A1", operater: 480) }, -> { loaded_object(rule, sqref: "A1", operater: 480) }].each { |call| assert_equal(unknown, rejection(&call)) }
+    held = loaded_object(rule, sqref: "A1", bold: true)
+    assert_equal({ bold: true }, options_of(held))
+    changed = held.with(priority: 2)
+    assert_equal([{ bold: true }, 2], [options_of(changed), changed.priority])
     [rule, Xlsxrb::Elements::Shape].each do |klass|
       assert_equal("unknown keyword: :options for #{klass}; pass its keys as keywords", rejection { klass.new(options: { a: 1 }) })
     end
@@ -4219,10 +4206,10 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(b_default.outline?)
 
     b_ext = Xlsxrb::Elements::Border.new(
-      start: { style: "thin" },
-      end: { style: "medium" },
-      vertical: { style: "dotted" },
-      horizontal: { style: "dashed" },
+      start: { style: :thin },
+      end: { style: :medium },
+      vertical: { style: :dotted },
+      horizontal: { style: :dashed },
       outline: false
     )
     assert_equal(%i[thin medium dotted dashed], [b_ext.start, b_ext.end, b_ext.vertical, b_ext.horizontal].map(&:style))
@@ -4281,38 +4268,38 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([], book.errors)
     messages = ->(changed) { changed.errors.map(&:message).grep(/Invalid|unknown/).map { |message| message[/\A.*?(?= \(expected|;|\z)/] } }
     {
-      { page_setup: elements::PageSetup.new(orientation: :foo) } => "page_setup: Invalid orientation: :foo",
-      { sheet_view: elements::SheetView.new(view: "foo") } => "sheet_view: Invalid view: \"foo\"",
-      { freeze_pane: elements::FreezePane.new(row: 1, state: :foo) } => "freeze_pane: Invalid state: :foo",
-      { data_validations: [elements::DataValidation.new(sqref: "A1", type: :foo, formula1: "1")] } => "data_validation: Invalid type: :foo",
-      { conditional_formats: [elements::ConditionalFormat.new(sqref: "A1", type: :cell_is, operator: :foo, formulas: ["1"])] } =>
+      { page_setup: loaded_object(elements::PageSetup, orientation: :foo) } => "page_setup: Invalid orientation: :foo",
+      { sheet_view: loaded_object(elements::SheetView, view: "foo") } => "sheet_view: Invalid view: \"foo\"",
+      { freeze_pane: loaded_object(elements::FreezePane, row: 1, state: :foo) } => "freeze_pane: Invalid state: :foo",
+      { data_validations: [loaded_object(elements::DataValidation, sqref: "A1", type: :foo, formula1: "1")] } => "data_validation: Invalid type: :foo",
+      { conditional_formats: [loaded_object(elements::ConditionalFormat, sqref: "A1", type: :cell_is, operator: :foo, formulas: ["1"])] } =>
         "conditional_format: Invalid operator: :foo",
-      { auto_filter: "A1:A3", filter_columns: { 0 => elements::FilterColumn.new(custom_filters: [{ operator: :foo, value: "1" }]) } } =>
+      { auto_filter: "A1:A3", filter_columns: { 0 => loaded_object(elements::FilterColumn, custom_filters: [{ operator: :foo, value: "1" }]) } } =>
         "filter_column: Invalid operator: :foo",
-      { tables: [elements::Table.new(ref: "A1:A3", name: "tab_a", columns: [elements::TableColumn.new(name: "a", totals_row_function: :foo)])] } =>
+      { tables: [elements::Table.new(ref: "A1:A3", name: "tab_a", columns: [loaded_object(elements::TableColumn, name: "a", totals_row_function: :foo)])] } =>
         "table: Invalid totals_row_function: :foo",
-      { sparkline_groups: [elements::SparklineGroup.new(type: :foo, sparklines: [{ formula: "S!A1:A2", sqref: "B1" }])] } =>
+      { sparkline_groups: [loaded_object(elements::SparklineGroup, type: :foo, sparklines: [{ formula: "S!A1:A2", sqref: "B1" }])] } =>
         "sparkline_group: Invalid type: :foo",
-      { charts: [elements::Chart.new(type: :line, grouping: :foo)] } => "chart: Invalid grouping: :foo",
-      { shapes: [elements::Shape.new(preset: :foo)] } => "shape: Invalid preset: :foo",
-      { images: [elements::Image.new(filename: "a.png", data: "x", edit_as: :foo)] } => "image: Invalid edit_as: :foo",
-      { rows: [sheet.rows[0].with(cells: [sheet.rows[0].cells[0].with(value: elements::RichText.new(runs: [{ text: "a", font: { underline: :foo } }]))])] } =>
+      { charts: [loaded_object(elements::Chart, type: :line, grouping: :foo)] } => "chart: Invalid grouping: :foo",
+      { shapes: [loaded_object(elements::Shape, preset: :foo)] } => "shape: Invalid preset: :foo",
+      { images: [loaded_object(elements::Image, filename: "a.png", data: "x", edit_as: :foo)] } => "image: Invalid edit_as: :foo",
+      { rows: [sheet.rows[0].with(cells: [sheet.rows[0].cells[0].with(value: elements::RichText.new(runs: [{ text: "a", font: loaded_object(elements::Font, underline: :foo) }]))])] } =>
         "Invalid underline: :foo"
     }.each do |change, message|
       assert_equal([message], messages.call(book.with(sheets: [sheet.with(**change)])))
     end
     {
-      { fonts: [elements::Font.new(underline: :foo)] } => "font: Invalid underline: :foo",
-      { fills: [elements::Fill.new(pattern_type: :foo)] } => "fill: Invalid pattern_type: :foo",
-      { borders: [elements::Border.new(top: { style: :foo })] } => "border: Invalid style: :foo",
-      { cell_formats: styles.cell_formats.map { |format| format.with(alignment: { horizontal: :foo }) } } => "cell_format: Invalid horizontal: :foo",
+      { fonts: [loaded_object(elements::Font, underline: :foo)] } => "font: Invalid underline: :foo",
+      { fills: [loaded_object(elements::Fill, pattern_type: :foo)] } => "fill: Invalid pattern_type: :foo",
+      { borders: [loaded_object(elements::Border, top: { style: :foo })] } => "border: Invalid style: :foo",
+      { cell_formats: styles.cell_formats.map { |format| loaded_with(format, alignment: { horizontal: :foo }) } } => "cell_format: Invalid horizontal: :foo",
       { differential_formats: [{ font: { underline: :foo } }] } => "differential_format: Invalid underline: :foo",
       { table_styles: { styles: [{ name: "Mine", elements: [{ type: :foo }] }] } } => "table_style: Invalid type: :foo"
     }.each do |change, message|
-      assert_equal([message], messages.call(book.with(styles: styles.with(**change))).uniq)
+      assert_equal([message], messages.call(book.with(styles: loaded_with(styles, **change))).uniq)
     end
-    assert_equal(["workbook_properties: Invalid update_links: :foo"], messages.call(book.with(workbook_properties: { update_links: :foo })))
-    assert_equal([], messages.call(book.with(sheets: [sheet.with(page_setup: { orientation: "landscape" })])))
+    assert_equal(["workbook_properties: Invalid update_links: :foo"], messages.call(book.with(workbook_properties: loaded_object(elements::WorkbookProperties, update_links: :foo))))
+    assert_equal([], messages.call(book.with(sheets: [sheet.with(page_setup: { orientation: :landscape })])))
     assert_equal([], messages.call(book.with(styles: styles.with(fonts: [elements::Font.new(underline: true)]))))
   end
 
@@ -4592,10 +4579,10 @@ class ElementsTest < Test::Unit::TestCase
     }.each do |change, message|
       name, attributes = change.first
       part = sheet.public_send(name).first
-      part = name == :charts ? loaded_object(part.class, **part.deconstruct_keys(nil), **attributes) : part.with(**attributes)
+      part = loaded_with(part, **attributes)
       assert_equal([message], book.with(sheets: [sheet.with(name => [part])]).errors.map(&:message))
     end
-    changed = { sheet_protection: sheet.sheet_protection.with(allow_sort: 1), sort_state: sheet.sort_state.with(case_sensitive: 1), hyperlinks: { "B2" => Xlsxrb::Elements::Hyperlink.new(url: 5) } }
+    changed = { sheet_protection: loaded_with(sheet.sheet_protection, allow_sort: 1), sort_state: loaded_with(sheet.sort_state, case_sensitive: 1), hyperlinks: { "B2" => loaded_object(Xlsxrb::Elements::Hyperlink, url: 5) } }
     messages = changed.map { |name, part| book.with(sheets: [sheet.with(name => part)]).errors.map(&:message) }
     assert_equal([["sheet_protection allow_sort: takes true or false, got 1"], ["sort_state case_sensitive: takes true or false, got 1"], ["hyperlink url: takes a String or a Symbol, got 5"]], messages)
   end
@@ -5169,6 +5156,7 @@ class ElementsTest < Test::Unit::TestCase
         return Xlsxrb::Elements::PivotCache.new(source_ref: "A1:B#{seed}") if attr == :cache
         return [(klass == Xlsxrb::Elements::PivotCache ? Xlsxrb::Elements::PivotCacheField : Xlsxrb::Elements::PivotField).new(name: "F#{seed}")] if attr == :fields
         return ["i#{seed}"] if attr == :shared_items
+        return seed if attr == :index
       end
       return seed if %i[field base_field base_item].include?(attr) && klass == Xlsxrb::Elements::PivotDataField
       return Xlsxrb::Elements::Enums.symbols_for(:cf_icon_set)[seed % 17] if attr == :icon_style
@@ -5424,12 +5412,8 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("", false_warn)
     assert_equal({ sqref: "A1:A5", type: :list, prompt: "Pick one", formula1: '"A,B"', hide_drop_down: false }, explicit_false.to_h)
 
-    extended = [
-      loaded_object(Xlsxrb::Elements::ConditionalFormat, sqref: "A1", custom_x: 1)
-    ]
-    extended.each do |ext|
-      assert_equal(ext, ext.with(custom_x: 1))
-    end
+    extended = loaded_object(Xlsxrb::Elements::ConditionalFormat, sqref: "A1", bold: true)
+    assert_equal({ bold: true }, options_of(extended.with(priority: 2)))
 
     cp = Xlsxrb::Elements::CustomProperty.new(name: "Env", value: "prod", type: :string)
     assert_equal(cp, cp.with)
@@ -5603,7 +5587,8 @@ class ElementsTest < Test::Unit::TestCase
     bad_row_idx = Xlsxrb::Elements::Row.new(index: -1, height: 0, cells: [valid_cell_fast])
     ok_row = Xlsxrb::Elements::Row.new(index: 2, height: 409, cells: [valid_cell_fast])
 
-    bad_sheet = Xlsxrb::Elements::Worksheet.new(
+    bad_sheet = loaded_object(
+      Xlsxrb::Elements::Worksheet,
       name: "Bad",
       state: :bogus,
       merged_cells: ["A1:B2", "not-a-range"],
@@ -5806,7 +5791,7 @@ class ElementsTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     sheets = [Xlsxrb::Elements::Worksheet.new(name: "One"), Xlsxrb::Elements::Worksheet.new(name: "Two")]
-    defined = ->(name, id) { Xlsxrb::Elements::DefinedName.new(name: name, value: "1", local_sheet_id: id) }
+    defined = ->(name, id) { loaded_object(Xlsxrb::Elements::DefinedName, name: name, value: "1", local_sheet_id: id) }
     names = [
       defined.call("Str", "0"), defined.call("str", "0"), defined.call("Sym", :a),
       defined.call("Last", 1), defined.call("Last", -1), defined.call("Half", 0), defined.call("Half", 0.5)
@@ -5972,7 +5957,7 @@ class ElementsTest < Test::Unit::TestCase
 
   test "TableStyles holds the styles that a workbook defines, and the parts that they format" do
     types = Xlsxrb::Elements
-    element = types::TableStyleElement.new(type: "firstRowStripe", size: 2, differential_format_id: 1)
+    element = loaded_object(types::TableStyleElement, type: "firstRowStripe", size: 2, differential_format_id: 1)
     assert_equal([:first_row_stripe, 2, 1], [element.type, element.size, element.differential_format_id])
     assert_equal({ type: :first_row_stripe, size: 2, differential_format_id: 1 }, element.to_h)
     assert_equal([nil, nil, nil], types::TableStyleElement.new.then { |plain| [plain.type, plain.size, plain.differential_format_id] })
@@ -6159,7 +6144,7 @@ class ElementsTest < Test::Unit::TestCase
 
   test "SortState holds its conditions as SortConditions and whether it sorts columns" do
     condition = Xlsxrb::Elements::SortCondition.new(ref: "B1:B2", descending: true)
-    state = Xlsxrb::Elements::SortState.new(ref: "A1:B2", column_sort: true, conditions: [{ ref: "A1:A2", icon_set: "3Arrows" }, condition])
+    state = Xlsxrb::Elements::SortState.new(ref: "A1:B2", column_sort: true, conditions: [{ ref: "A1:A2", icon_set: :three_arrows }, condition])
     assert_equal(Xlsxrb::Elements::SortCondition.new(ref: "A1:A2", icon_set: :three_arrows), state.conditions[0])
     assert_same(condition, state.conditions[1])
     assert_true(state.conditions.frozen?)
@@ -6173,7 +6158,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([], plain.conditions)
     assert_false(plain.column_sort?)
     assert_false(Xlsxrb::Elements::SortState.new(column_sort: false).column_sort?)
-    assert_true(Xlsxrb::Elements::SortState.new(column_sort: 1).column_sort?) unless defined?(RBS::Test)
+    assert_true(loaded_object(Xlsxrb::Elements::SortState, column_sort: 1).column_sort?) unless defined?(RBS::Test)
     assert_equal([], Xlsxrb::Elements::SortState.new(conditions: []).conditions)
 
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
@@ -6187,7 +6172,7 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "SortCondition is a value with a range and an order, and to_h gives the keywords it was made from" do
-    condition = Xlsxrb::Elements::SortCondition.new(ref: "A1:A9", descending: true, sort_by: "icon", custom_list: "a,b", differential_format_id: 2, icon_set: "3Arrows", icon_id: 1)
+    condition = loaded_object(Xlsxrb::Elements::SortCondition, ref: "A1:A9", descending: true, sort_by: "icon", custom_list: "a,b", differential_format_id: 2, icon_set: "3Arrows", icon_id: 1)
     assert_equal(["A1:A9", :icon, "a,b", 2, :three_arrows, 1], [condition.ref, condition.sort_by, condition.custom_list, condition.differential_format_id, condition.icon_set, condition.icon_id])
     assert_true(condition.descending?)
     assert_equal({ ref: "A1:A9", descending: true, sort_by: :icon, custom_list: "a,b", differential_format_id: 2, icon_set: :three_arrows, icon_id: 1 }, condition.to_h)
@@ -6200,7 +6185,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(plain.empty?)
     assert_false(plain.descending?)
     assert_false(Xlsxrb::Elements::SortCondition.new(descending: false).descending?)
-    assert_true(Xlsxrb::Elements::SortCondition.new(descending: 1).descending?) unless defined?(RBS::Test)
+    assert_true(loaded_object(Xlsxrb::Elements::SortCondition, descending: 1).descending?) unless defined?(RBS::Test)
     assert_equal([nil] * 6, [plain.ref, plain.sort_by, plain.custom_list, plain.differential_format_id, plain.icon_set, plain.icon_id])
     assert_equal({ descending: false }, Xlsxrb::Elements::SortCondition.new(descending: false).to_h)
     # An icon set that is not one of the schema's names is kept, so that a file that has it still loads.
@@ -6238,21 +6223,23 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("formats must hold Elements::NumberFormat or Hash values (got 1)", error.message)
   end
 
-  test "Elements::Chart takes the names of the file format and keeps the ones that it does not know" do
-    chart = Xlsxrb::Elements::Chart.new(
+  test "Elements::Chart reads the names of the file format as their Symbols and keeps the ones that it does not know" do
+    # The parser of a file makes the Symbols itself, so this is the constructor as the library calls it.
+    names = {
       type: "barChart", grouping: "clustered", bar_direction: "col", display_blanks_as: "zero", scatter_style: "smoothMarker", split_type: "cust", size_represents: "w",
       legend: { position: "tr", layout: { target: "inner", x_mode: "edge" } }, data_labels: { position: "outEnd", labels: [{ index: 0, position: "inBase", layout: { x_mode: "factor" } }] },
       category_axis: { position: "b", orientation: "minMax", tick_label_position: "nextTo", crosses: "autoZero", label_alignment: "ctr", base_time_unit: "days" },
       value_axis: { position: "l", cross_between: "midCat", display_units: { built_in_unit: "thousands" } }, print_settings: { page_setup: { orientation: "landscape" } },
       series: [{ type: "lineChart", shape: "coneToMax", marker: { symbol: "diamond" }, trendlines: [{ type: "movingAvg" }], error_bars: [{ direction: "y", bar_type: "both", value_type: "fixedVal" }] }]
-    )
+    }
+    chart = LIBRARY_CALL.new_object(Xlsxrb::Elements::Chart, names)
     assert_equal({ type: :bar, grouping: :clustered, bar_direction: :column, display_blanks_as: :zero, scatter_style: :smooth_marker, split_type: :custom, size_represents: :width,
                    legend: { position: :top_right, layout: { target: :inner, x_mode: :edge } }, data_labels: { position: :out_end, labels: [{ index: 0, position: :in_base, layout: { x_mode: :factor } }] },
                    category_axis: { position: :bottom, orientation: :min_max, tick_label_position: :next_to, crosses: :auto_zero, label_alignment: :center, base_time_unit: :days },
                    value_axis: { position: :left, cross_between: :mid_category, display_units: { built_in_unit: :thousands } }, print_settings: { page_setup: { orientation: :landscape } },
                    series: [{ type: :line, shape: :cone_to_max, marker: { symbol: :diamond }, trendlines: [{ type: :moving_average }], error_bars: [{ direction: :y, bar_type: :both, value_type: :fixed_value }] }] }, chart.to_h)
 
-    unknown = Xlsxrb::Elements::Chart.new(type: "barChart", legend: { position: "extPos" }, bar_direction: "extDir")
+    unknown = Xlsxrb::Elements::Chart.new(type: :bar, legend: { position: "extPos" }, bar_direction: "extDir")
     assert_equal(%w[extPos extDir], [unknown.legend.position, unknown.bar_direction])
   end
 
@@ -6264,7 +6251,7 @@ class ElementsTest < Test::Unit::TestCase
     cf = loaded_object(
       Xlsxrb::Elements::ConditionalFormat,
       sqref: "A1:A9", type: "colorScale", operator: "greaterThan", formulas: 5, time_period: "today",
-      color_scale: color_scale, data_bar: data_bar, icon_set: icon_set, a: 1, b: 2
+      color_scale: color_scale, data_bar: data_bar, icon_set: icon_set, bold: true, font_size: 9
     )
     scale = cf.color_scale
     assert_instance_of(Xlsxrb::Elements::ColorScale, scale)
@@ -6278,7 +6265,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_instance_of(Xlsxrb::Elements::IconSet, icons)
     assert_equal([:three_arrows, "33", true, false, true], [icons.icon_style, icons.thresholds[0].value, icons.reverse?, icons.percent?, icons.show_value?])
     assert_equal(["5"], cf.formulas)
-    assert_equal({ a: 1, b: 2 }, options_of(cf))
+    assert_equal({ bold: true, font_size: 9 }, options_of(cf))
     assert_equal(given, [color_scale, data_bar, icon_set])
     [scale, bar, icons].each { |part| assert_true(Ractor.shareable?(part), part.class.name) }
 
@@ -6398,9 +6385,9 @@ class ElementsTest < Test::Unit::TestCase
     run_font = ->(given) { Xlsxrb::Elements::RichTextRun.new(text: "a", font: given).font }
     assert_nil(run_font.call(nil))
     assert_same(font, run_font.call(font))
-    given = { bold: true, underline: true, vertical_align: "superscript", scheme: "minor", color: "FF0000" }
+    given = { bold: true, underline: true, vertical_align: :superscript, scheme: :minor, color: "FF0000" }
     assert_equal(font, run_font.call(given))
-    assert_equal({ bold: true, underline: true, vertical_align: "superscript", scheme: "minor", color: "FF0000" }, given)
+    assert_equal({ bold: true, underline: true, vertical_align: :superscript, scheme: :minor, color: "FF0000" }, given)
     assert_true(run_font.call(given).frozen?)
     # A font that sets a property to false is kept, because a file can hold it.
     assert_equal({ bold: false }, run_font.call({ bold: false }).to_h)
@@ -6619,13 +6606,13 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(4, Xlsxrb::Elements::Image.new(filename: "a.png", from_column: 4).from_column)
 
     %i[hidden no_change_aspect no_crop published].each do |flag|
-      assert_equal([true, false, false], [1, false, nil].map { |value| Xlsxrb::Elements::Image.new(filename: "a.png", flag => value).public_send(:"#{flag}?") }, flag.inspect)
+      assert_equal([true, false, false], [1, false, nil].map { |value| loaded_object(Xlsxrb::Elements::Image, filename: "a.png", flag => value).public_send(:"#{flag}?") }, flag.inspect)
     end
     %i[locks_with_sheet prints_with_sheet].each do |flag|
-      assert_equal([true, false, true], [1, false, nil].map { |value| Xlsxrb::Elements::Image.new(filename: "a.png", flag => value).public_send(:"#{flag}?") }, flag.inspect)
+      assert_equal([true, false, true], [1, false, nil].map { |value| loaded_object(Xlsxrb::Elements::Image, filename: "a.png", flag => value).public_send(:"#{flag}?") }, flag.inspect)
     end
     %i[always_calculate_array assign_to_name data_table_2d data_table_row].each do |flag|
-      assert_equal([true, false, false], [1, false, nil].map { |value| Xlsxrb::Elements::Formula.new(expression: "A1", flag => value).public_send(:"#{flag}?") }, flag.inspect)
+      assert_equal([true, false, false], [1, false, nil].map { |value| loaded_object(Xlsxrb::Elements::Formula, expression: "A1", flag => value).public_send(:"#{flag}?") }, flag.inspect)
     end
   end
 
@@ -6685,7 +6672,7 @@ class ElementsTest < Test::Unit::TestCase
 
   test "Border holds each side as a BorderSide, made from a Hash of its keywords, and rejects anything else" do
     side = Xlsxrb::Elements::BorderSide.new(style: :double)
-    border = Xlsxrb::Elements::Border.new(left: { style: "thin", color: "FF0000" }, right: { color: nil }, top: side, bottom: {})
+    border = Xlsxrb::Elements::Border.new(left: { style: :thin, color: "FF0000" }, right: { color: nil }, top: side, bottom: {})
     assert_equal(Xlsxrb::Elements::BorderSide.new(style: :thin, color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000")), border.left)
     assert_equal([nil, nil], [border.right.style, border.right.color])
     assert_same(side, border.top)
@@ -6754,7 +6741,7 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "BorderSide is a value with a style and a color, and to_h gives the keywords it was made from" do
-    side = Xlsxrb::Elements::BorderSide.new(style: "mediumDashed", color: { theme: 1, tint: 0.5 })
+    side = loaded_object(Xlsxrb::Elements::BorderSide, style: "mediumDashed", color: { theme: 1, tint: 0.5 })
     assert_equal([:medium_dashed, Xlsxrb::Elements::Color.new(theme: 1, tint: 0.5)], [side.style, side.color])
     assert_equal({ style: :medium_dashed, color: { theme: 1, tint: 0.5 } }, side.to_h)
     assert_equal(side, Xlsxrb::Elements::BorderSide.new(**side.to_h))
@@ -6774,7 +6761,7 @@ class ElementsTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     point = Struct.new(:a)
-    assert_equal({ sqref: "A1", bar: 2, foo: 1 }, loaded_object(Xlsxrb::Elements::ConditionalFormat, sqref: "A1", bar: 2, foo: 1).to_h.slice(:sqref, :bar, :foo))
+    assert_equal({ sqref: "A1", bold: true, font_size: 9 }, loaded_object(Xlsxrb::Elements::ConditionalFormat, sqref: "A1", bold: true, font_size: 9).to_h.slice(:sqref, :bold, :font_size))
     assert_equal(
       { heading_pairs: [["Worksheets", 2], { a: 1 }], titles_of_parts: ["Sheet1"] },
       Xlsxrb::Elements::AppProperties.new(heading_pairs: [["Worksheets", 2], point.new(1)], titles_of_parts: ["Sheet1"]).to_h
@@ -6811,15 +6798,15 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Fill normalizes the pattern and colors and holds its gradient as a GradientFill" do
-    gradient = { type: "path", degree: 90, stops: [{ position: 0, color: "FF0000" }, { position: 1 }] }
-    fill = Xlsxrb::Elements::Fill.new(pattern_type: "solid", foreground_color: "00FF00", background_color: :red, gradient: gradient)
+    gradient = { type: :path, degree: 90, stops: [{ position: 0, color: "FF0000" }, { position: 1 }] }
+    fill = Xlsxrb::Elements::Fill.new(pattern_type: :solid, foreground_color: "00FF00", background_color: :red, gradient: gradient)
     assert_equal(:solid, fill.pattern_type)
     assert_equal([Xlsxrb::Elements::Color.new(rgb: "FF00FF00"), Xlsxrb::Elements::Color.new(rgb: "FFFF0000")], [fill.foreground_color, fill.background_color])
     stop = Xlsxrb::Elements::GradientStop
     expected = Xlsxrb::Elements::GradientFill.new(type: :path, degree: 90.0, stops: [stop.new(position: 0.0, color: "FFFF0000"), stop.new(position: 1.0)])
     assert_equal(expected, fill.gradient)
     assert_true(fill.gradient.eql?(expected))
-    assert_equal({ type: "path", degree: 90, stops: [{ position: 0, color: "FF0000" }, { position: 1 }] }, gradient)
+    assert_equal({ type: :path, degree: 90, stops: [{ position: 0, color: "FF0000" }, { position: 1 }] }, gradient)
     assert_same(expected, Xlsxrb::Elements::Fill.new(gradient: expected).gradient)
     assert_nil(Xlsxrb::Elements::Fill.new.gradient)
     # to_h gives the gradient and its stops as the Hashes the constructors take.
@@ -6843,7 +6830,7 @@ class ElementsTest < Test::Unit::TestCase
 
   test "GradientFill is a value with a kind, numbers kept as Floats, and stops" do
     stop = Xlsxrb::Elements::GradientStop.new(position: 1, color: :red)
-    gradient = Xlsxrb::Elements::GradientFill.new(type: "path", degree: 45, left: 0, right: 1, top: Rational(1, 4), bottom: Rational(3, 4), stops: [{ position: 0, color: "FFFFFF" }, stop])
+    gradient = Xlsxrb::Elements::GradientFill.new(type: :path, degree: 45, left: 0, right: 1, top: Rational(1, 4), bottom: Rational(3, 4), stops: [{ position: 0, color: "FFFFFF" }, stop])
     assert_equal(:path, gradient.type)
     numbers = [gradient.degree, gradient.left, gradient.right, gradient.top, gradient.bottom]
     assert_equal([[Float, 45.0], [Float, 0.0], [Float, 1.0], [Float, 0.25], [Float, 0.75]], numbers.map { |value| [value.class, value] })
@@ -7307,7 +7294,7 @@ class ElementsTest < Test::Unit::TestCase
 
   test "DrawingColor holds an RGB or a scheme color with its opacity and transforms" do
     color_class = Xlsxrb::Elements::DrawingColor
-    color = color_class.new(rgb: "FF0000", alpha: 50, transforms: [{ type: "lumMod", value: 75 }, { type: :gray }, { type: :hue, value: nil }, { type: "unknownOne", value: "x" }])
+    color = loaded_object(color_class, rgb: "FF0000", alpha: 50, transforms: [{ type: "lumMod", value: 75 }, { type: :gray }, { type: :hue, value: nil }, { type: "unknownOne", value: "x" }])
     assert_equal("FF0000", color.rgb)
     assert_nil(color.scheme)
     assert_equal(50.0, color.alpha)
@@ -7317,7 +7304,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_true(Ractor.shareable?(color))
     assert_equal({ rgb: "FF0000", alpha: 50.0, transforms: color.transforms }, color.to_h)
 
-    scheme = color_class.new(scheme: "bg1")
+    scheme = loaded_object(color_class, scheme: "bg1")
     assert_equal(:background1, scheme.scheme)
     assert_equal(:accent1, color_class.new(scheme: :accent1).scheme)
     assert_equal("phClr2", color_class.new(scheme: "phClr2").scheme)
@@ -7327,7 +7314,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ scheme: :background1, transforms: [] }, scheme.to_h)
     assert_equal(scheme, color_class.new(**scheme.to_h))
     assert_equal(color_class.new(scheme: :background1, transforms: []), scheme)
-    assert_equal(:tint, color_class.new(transforms: [{ type: "tint" }]).transforms.first[:type])
+    assert_equal(:tint, loaded_object(color_class, transforms: [{ type: "tint" }]).transforms.first[:type])
 
     assert_raise(ArgumentError.new("transforms must be an Array (got {type: :gray})")) { color_class.new(transforms: { type: :gray }) } unless defined?(RBS::Test)
     assert_raise(ArgumentError.new("transforms must be a Hash of type:, value: (got {type: :gray, val: 1})")) { color_class.new(transforms: [{ type: :gray, val: 1 }]) }
@@ -7385,7 +7372,7 @@ class ElementsTest < Test::Unit::TestCase
   test "DrawingPattern holds a preset and two colors" do
     pattern_class = Xlsxrb::Elements::DrawingPattern
     color = Xlsxrb::Elements::DrawingColor.new(rgb: "FF0000")
-    pattern = pattern_class.new(preset: "ltHorz", foreground_color: "FF0000", background_color: { scheme: :background1 })
+    pattern = loaded_object(pattern_class, preset: "ltHorz", foreground_color: "FF0000", background_color: { scheme: :background1 })
     assert_equal(:light_horizontal, pattern.preset)
     assert_equal(color, pattern.foreground_color)
     assert_equal(Xlsxrb::Elements::DrawingColor.new(scheme: :background1), pattern.background_color)
@@ -7408,7 +7395,8 @@ class ElementsTest < Test::Unit::TestCase
     gradient_class = Xlsxrb::Elements::DrawingGradient
     color_class = Xlsxrb::Elements::DrawingColor
     red = color_class.new(rgb: "FF0000")
-    gradient = gradient_class.new(
+    gradient = loaded_object(
+      gradient_class,
       stops: [{ position: 0, color: "FF0000" }, { position: 100, color: { scheme: :accent2, alpha: 50 } }, { position: 50 }],
       angle: 90, scaled: true, path: "rect", flip: "xy", rotate_with_shape: false, tile_rect: { left: 10, bottom: -5 }
     )
@@ -7453,8 +7441,8 @@ class ElementsTest < Test::Unit::TestCase
     assert_false(plain.scaled?)
     assert_false(plain.rotate_with_shape?)
     assert_true(gradient_class.new(rotate_with_shape: true).rotate_with_shape?)
-    assert_true(gradient_class.new(rotate_with_shape: 1).rotate_with_shape?) unless defined?(RBS::Test)
-    assert_true(gradient_class.new(scaled: 1).scaled?) unless defined?(RBS::Test)
+    assert_true(loaded_object(gradient_class, rotate_with_shape: 1).rotate_with_shape?) unless defined?(RBS::Test)
+    assert_true(loaded_object(gradient_class, scaled: 1).scaled?) unless defined?(RBS::Test)
     assert_false(gradient_class.new(scaled: false).scaled?)
     assert_equal("newPath", gradient_class.new(path: "newPath").path)
     assert_equal("newFlip", gradient_class.new(flip: "newFlip").flip)
@@ -7506,7 +7494,7 @@ class ElementsTest < Test::Unit::TestCase
     gradient = Xlsxrb::Elements::DrawingGradient.new(angle: 90)
     pattern = Xlsxrb::Elements::DrawingPattern.new(preset: :wave)
 
-    solid = fill_class.new(color: { scheme: "accent1", alpha: 50 })
+    solid = fill_class.new(color: { scheme: :accent1, alpha: 50 })
     assert_equal(color, solid.color)
     assert_nil(solid.to_h[:none])
     assert_false(solid.none?)
@@ -7518,13 +7506,13 @@ class ElementsTest < Test::Unit::TestCase
 
     assert_true(fill_class.new(none: true).none?)
     assert_true(fill_class.new(none: true).to_h[:none])
-    assert_true(fill_class.new(none: 1).none?) unless defined?(RBS::Test)
+    assert_true(loaded_object(fill_class, none: 1).none?) unless defined?(RBS::Test)
     assert_false(fill_class.new(none: false).none?)
     assert_false(fill_class.new(none: false).to_h[:none])
     assert_same(gradient, fill_class.new(gradient: gradient).gradient)
     assert_equal(gradient, fill_class.new(gradient: { angle: 90 }).gradient)
     assert_same(pattern, fill_class.new(pattern: pattern).pattern)
-    assert_equal(pattern, fill_class.new(pattern: { preset: "wave" }).pattern)
+    assert_equal(pattern, fill_class.new(pattern: { preset: :wave }).pattern)
     assert_equal({ gradient: { stops: [], angle: 90.0 } }, fill_class.new(gradient: gradient).to_h)
     assert_same(color, fill_class.new(color: color).color)
 
@@ -7620,7 +7608,7 @@ class ElementsTest < Test::Unit::TestCase
     drawing_part_members.each do |klass, members|
       assert_equal(members.keys, klass.new.deconstruct_keys(nil).keys, klass.name)
       members.each do |name, (given, held)|
-        part = klass.new(name => given)
+        part = loaded_object(klass, name => given)
         read = part.public_send(held.equal?(true) ? :"#{name}?" : name)
         assert_equal(held, read, "#{klass}##{name}")
         assert_instance_of(held.class, read, "#{klass}##{name}")
@@ -7628,7 +7616,7 @@ class ElementsTest < Test::Unit::TestCase
         assert_equal(part, klass.new(**part.to_h))
         assert_equal([(klass.const_get(:VALUE_LISTS).include?(name) ? [] : nil)], [klass.new.deconstruct_keys(nil)[name]])
       end
-      part = klass.new(**members.transform_values(&:first))
+      part = loaded_object(klass, **members.transform_values(&:first))
       assert_equal(members.transform_values(&:last), part.deconstruct_keys(nil))
       assert_equal(part, klass.new(**part.to_h))
       assert_true(Ractor.shareable?(part), klass.name)
@@ -7693,7 +7681,7 @@ class ElementsTest < Test::Unit::TestCase
         assert_equal(false, klass.new(name => false).public_send(:"#{name}?"))
         assert_equal(false, klass.new(name => false).to_h[name])
         assert_equal(true, klass.new(name => true).public_send(:"#{name}?"))
-        assert_equal(true, klass.new(name => 1).public_send(:"#{name}?")) unless defined?(RBS::Test)
+        assert_equal(true, loaded_object(klass, name => 1).public_send(:"#{name}?")) unless defined?(RBS::Test)
       end
     end
   end
@@ -7707,7 +7695,8 @@ class ElementsTest < Test::Unit::TestCase
       assert_raise(ArgumentError.new("custom_dash must be an Array or nil (got 5)")) { line_class.new(custom_dash: 5) }
     end
     color = Xlsxrb::Elements::DrawingColor.new(rgb: "FF0000")
-    line = line_class.new(
+    line = loaded_object(
+      line_class,
       color: "FF0000", width: 1, dash: "sysDash", custom_dash: [{ dash: 300, space: 100 }], cap: "rnd", compound: "dbl", alignment: "ctr",
       join: "miter", miter_limit: 800, head_end: { type: "triangle", width: "sm", length: "lg" }, tail_end: { type: :arrow, width: nil }
     )
@@ -7749,13 +7738,13 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({}, plain.to_h)
     assert_true(line_class.new(none: true).none?)
     assert_true(line_class.new(none: true).to_h[:none])
-    assert_true(line_class.new(none: 1).none?) unless defined?(RBS::Test)
+    assert_true(loaded_object(line_class, none: 1).none?) unless defined?(RBS::Test)
     assert_false(line_class.new(none: false).none?)
     assert_equal([], line_class.new(custom_dash: []).custom_dash)
     assert_same(color, line_class.new(color: color).color)
     assert_equal(%w[a b c d e], line_class.new(dash: "a", cap: "b", compound: "c", alignment: "d", join: "e").then { |l| [l.dash, l.cap, l.compound, l.alignment, l.join] })
-    assert_equal({ type: "newType", width: "xl", length: :medium }, line_class.new(head_end: { type: "newType", width: "xl", length: "med" }).head_end.to_h)
-    assert_equal({ width: :large }, line_class.new(tail_end: { width: "lg" }).tail_end.to_h)
+    assert_equal({ type: "newType", width: "xl", length: :medium }, loaded_object(line_class, head_end: { type: "newType", width: "xl", length: "med" }).head_end.to_h)
+    assert_equal({ width: :large }, loaded_object(line_class, tail_end: { width: "lg" }).tail_end.to_h)
 
     assert_raise(ArgumentError.new("invalid drawing color: 5")) { line_class.new(color: 5) }
     assert_raise(ArgumentError.new("custom_dash must be an Array or nil (got {dash: 1})")) { line_class.new(custom_dash: { dash: 1 }) } unless defined?(RBS::Test)
@@ -8038,7 +8027,7 @@ class ElementsTest < Test::Unit::TestCase
 
   test "Font reads underline: true as single and false as none, and normalizes its color" do
     { true => :single, false => nil, nil => nil, "double" => :double, :singleAccounting => :single_accounting }.each do |given, underline|
-      font = Xlsxrb::Elements::Font.new(underline: given)
+      font = loaded_object(Xlsxrb::Elements::Font, underline: given)
       underline.nil? ? assert_nil(font.underline, given.inspect) : assert_equal(underline, font.underline, given.inspect)
     end
     assert_equal(Xlsxrb::Elements::Color.new(rgb: "FFFF0000"), Xlsxrb::Elements::Font.new(color: :red).color)
@@ -8047,7 +8036,7 @@ class ElementsTest < Test::Unit::TestCase
   test "FreezePane is frozen unless another state is given" do
     assert_equal(:frozen, Xlsxrb::Elements::FreezePane.new(row: 1).state)
     assert_equal(:frozen, Xlsxrb::Elements::FreezePane.new(row: 1, state: nil).state)
-    assert_equal(:frozen_split, Xlsxrb::Elements::FreezePane.new(row: 1, state: "frozenSplit").state)
+    assert_equal(:frozen_split, loaded_object(Xlsxrb::Elements::FreezePane, row: 1, state: "frozenSplit").state)
   end
 
   test "Comment and DefinedName convert to the text and value they hold" do
@@ -8070,7 +8059,7 @@ class ElementsTest < Test::Unit::TestCase
   test "Formula knows its kind and converts to its expression" do
     formula = Xlsxrb::Elements::Formula
     { :array => true, "array" => true, :shared => false, nil => false }.each do |type, expected|
-      assert_equal(expected, formula.new(expression: "A1", type: type).array?, type.inspect)
+      assert_equal(expected, loaded_object(formula, expression: "A1", type: type).array?, type.inspect)
     end
     assert_equal("SUM(A1:A2)", formula.new(expression: "SUM(A1:A2)").to_s)
   end
@@ -8290,14 +8279,14 @@ class ElementsTest < Test::Unit::TestCase
         error.delete_prefix('Sheet "S" (index 0): ')
       end
     end
-    column = ->(width) { errors.call(columns: [elements::Column.new(index: 2, width: width, errors: [])]) }
-    row = ->(height) { errors.call(rows: [elements::Row.new(index: 3, height: height, errors: [])]) }
+    column = ->(width) { errors.call(columns: [loaded_object(elements::Column, index: 2, width: width, errors: [])]) }
+    row = ->(height) { errors.call(rows: [loaded_object(elements::Row, index: 3, height: height, errors: [])]) }
     [nil, 0, 0.5, 255.7109375, 256].each { |width| assert_equal([], column.call(width)) }
     [-1, 256.5, "9"].each { |width| assert_equal(["column 2: width #{width.inspect} must be between 0 and 256 characters"], column.call(width)) }
     [nil, 0, 0.5, 409.5].each { |height| assert_equal([], row.call(height)) }
     [-1, 409.6, "9"].each { |height| assert_equal(["row 3: height #{height.inspect} must be between 0 and 409.5 points"], row.call(height)) }
-    column_level = ->(level) { errors.call(columns: [elements::Column.new(index: 2, outline_level: level, errors: [])]) }
-    row_level = ->(level) { errors.call(rows: [elements::Row.new(index: 3, outline_level: level, errors: [])]) }
+    column_level = ->(level) { errors.call(columns: [loaded_object(elements::Column, index: 2, outline_level: level, errors: [])]) }
+    row_level = ->(level) { errors.call(rows: [loaded_object(elements::Row, index: 3, outline_level: level, errors: [])]) }
     [nil, 0, 7].each { |level| assert_equal([[], []], [column_level.call(level), row_level.call(level)]) }
     [-1, 8, 1.0, "1"].each do |level|
       assert_equal(["column 2: outline_level #{level.inspect} must be an Integer between 0 and 7"], column_level.call(level))
@@ -8623,9 +8612,9 @@ class ElementsTest < Test::Unit::TestCase
   test "a sort condition holds what it sorts by as its Symbol, and a text that is none of them as it is" do
     held = { "cellColor" => :cell_color, "fontColor" => :font_color, "icon" => :icon, "value" => :value, "later" => "later" }
     held.each do |name, by|
-      assert_equal([by, by], [name, by].map { |given| Xlsxrb::Elements::SortCondition.new(ref: "A1", sort_by: given).sort_by })
+      assert_equal([by, by], [name, by].map { |given| loaded_object(Xlsxrb::Elements::SortCondition, ref: "A1", sort_by: given).sort_by })
     end
-    assert_equal({ ref: "A1", sort_by: :cell_color }, Xlsxrb::Elements::SortCondition.new(ref: "A1", sort_by: "cellColor").to_h)
+    assert_equal({ ref: "A1", sort_by: :cell_color }, loaded_object(Xlsxrb::Elements::SortCondition, ref: "A1", sort_by: "cellColor").to_h)
   end
 
   test "a protected range holds its security descriptors as texts" do
@@ -8717,7 +8706,7 @@ class ElementsTest < Test::Unit::TestCase
       conditional_formats: [{ sqref: "A1", type: :expression }], data_validations: [{ sqref: "A1" }], state: :hidden,
       hyperlinks: { "A1" => "https://example.com" }, comments: [{ ref: "A1", text: "c" }],
       threaded_comments: [elements::ThreadedComment.new(ref: "A1", text: "t")], merged_cells: ["A1:B1"], auto_filter: "A1:B2",
-      tables: [{ ref: "A1:B2", columns: %w[a b] }], shapes: [{ preset: "rect" }], freeze_pane: { row: 1 },
+      tables: [{ ref: "A1:B2", columns: %w[a b] }], shapes: [{ preset: :rect }], freeze_pane: { row: 1 },
       page_setup: { orientation: :landscape }, page_margins: { left: 1.0 }, header_footer: { odd_header: "h" }, print_options: { grid_lines: true },
       sheet_protection: { sheet: true }, sheet_view: { zoom_scale: 50 }, sheet_properties: { tab_color: "FFFF0000" }, sheet_format: { default_row_height: 20 },
       row_breaks: [{ id: 1 }], column_breaks: [{ id: 1 }], protected_ranges: [{ name: "E", sqref: "A1" }], cell_watches: ["A1"],
@@ -8814,7 +8803,7 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "Formula names its kind for every spelling of the type" do
-    kinds = ->(type) { %i[shared? array? data_table?].map { |question| Xlsxrb::Elements::Formula.new(expression: "A1", type: type).public_send(question) } }
+    kinds = ->(type) { %i[shared? array? data_table?].map { |question| loaded_object(Xlsxrb::Elements::Formula, expression: "A1", type: type).public_send(question) } }
     [:shared, "shared"].each { |type| assert_equal([true, false, false], kinds.call(type)) }
     [:array, "array"].each { |type| assert_equal([false, true, false], kinds.call(type)) }
     [:data_table, "data_table", :dataTable, "dataTable"].each { |type| assert_equal([false, false, true], kinds.call(type)) }
@@ -8995,7 +8984,7 @@ class ElementsTest < Test::Unit::TestCase
 
   test "Border normalizes the style and color of every side" do
     sides = %i[left right top bottom diagonal start end vertical horizontal]
-    border = Xlsxrb::Elements::Border.new(**sides.to_h { |side| [side, { style: "mediumDashed", color: "#ff0000" }] })
+    border = loaded_object(Xlsxrb::Elements::Border, **sides.to_h { |side| [side, { style: "mediumDashed", color: "#ff0000" }] })
     expected = Xlsxrb::Elements::BorderSide.new(style: :medium_dashed, color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000"))
     sides.each { |side| assert_equal(expected, border.public_send(side), side) }
   end
@@ -9178,12 +9167,7 @@ class ElementsTest < Test::Unit::TestCase
     }.each do |klass, (misspelled, hint)|
       [-> { klass.new(misspelled => 1) }, -> { klass.new.with(misspelled => 1) }].each { |call| assert_equal(unknown.call(misspelled, klass, hint), rejection(&call)) }
       assert_equal(unknown.call(:zzzzzz, klass), rejection { klass.new.with(zzzzzz: 1) })
-      # Only a rule holds what a file has besides its attributes.
-      next assert_equal(unknown.call(:zzzzzz, klass), rejection { klass.new(zzzzzz: nil) }) unless klass == types::ConditionalFormat
-
-      record = loaded_object(klass, zzzzzz: 1)
-      assert_equal(record, record.with(zzzzzz: 1))
-      assert_nil(rejection { klass.new(zzzzzz: nil) })
+      assert_equal(unknown.call(:zzzzzz, klass), rejection { klass.new(zzzzzz: nil) })
     end
   end
 
@@ -9346,12 +9330,12 @@ class ElementsTest < Test::Unit::TestCase
   test "PivotTable holds its data fields as PivotDataFields" do
     types = Xlsxrb::Elements
     field = types::PivotDataField.new(field: 1)
-    fields = [{ field: 0, subtotal: "countNums" }, field]
+    fields = [{ field: 0, subtotal: :count_numbers }, field]
     pivot = types::PivotTable.new(data_fields: fields)
     assert_equal([types::PivotDataField.new(field: 0, subtotal: :count_numbers), field], pivot.data_fields)
     assert_same(field, pivot.data_fields[1])
     assert_true(pivot.data_fields.frozen?)
-    assert_equal([{ field: 0, subtotal: "countNums" }, field], fields)
+    assert_equal([{ field: 0, subtotal: :count_numbers }, field], fields)
     # to_h gives the data fields as the Hashes the constructor takes.
     assert_equal([{ field: 0, subtotal: :count_numbers }, { field: 1 }], pivot.to_h[:data_fields])
     assert_equal(pivot, types::PivotTable.new(**pivot.to_h))
@@ -9407,7 +9391,7 @@ class ElementsTest < Test::Unit::TestCase
 
   test "PageBreak is manual when the flag is 1 or true" do
     { 1 => true, true => true, 0 => false, false => false, nil => false }.each do |given, expected|
-      assert_equal(expected, Xlsxrb::Elements::PageBreak.new(manual: given).manual?, given.inspect)
+      assert_equal(expected, loaded_object(Xlsxrb::Elements::PageBreak, manual: given).manual?, given.inspect)
     end
   end
 
@@ -9504,7 +9488,7 @@ class ElementsTest < Test::Unit::TestCase
   test "Chart holds its legend as a ChartLegend, with entries and a layout as value objects" do
     entry = Xlsxrb::Elements::ChartLegendEntry.new(index: 1, font: { bold: true })
     layout = Xlsxrb::Elements::ChartLayout.new(target: :inner, x: 0.5)
-    given = { position: "tr", overlay: false, entries: [{ index: 0, delete: true }, entry], layout: { target: "inner", x: 0.5 }, line: { width: 2 } }
+    given = { position: :top_right, overlay: false, entries: [{ index: 0, delete: true }, entry], layout: { target: :inner, x: 0.5 }, line: { width: 2 } }
     chart = Xlsxrb::Elements::Chart.new(type: :bar, legend: given)
     legend = chart.legend
     assert_instance_of(Xlsxrb::Elements::ChartLegend, legend)
@@ -9541,7 +9525,7 @@ class ElementsTest < Test::Unit::TestCase
     line = Xlsxrb::Elements::DrawingLine
     fill = Xlsxrb::Elements::DrawingFill
     font = { bold: true }
-    given = { position: "b", overlay: true, line: { color: "#ff0000", width: 2, dash: :system_dash }, fill: { color: { scheme: :accent1, alpha: 50 } }, font: font }
+    given = { position: :bottom, overlay: true, line: { color: "#ff0000", width: 2, dash: :system_dash }, fill: { color: { scheme: :accent1, alpha: 50 } }, font: font }
     legend = Xlsxrb::Elements::ChartLegend.new(**given)
     assert_equal([:bottom, true], [legend.position, legend.overlay?])
     assert_equal([line.new(color: "FF0000", width: 2, dash: :system_dash), fill.new(color: { scheme: :accent1, alpha: 50 })], [legend.line, legend.fill])
@@ -9632,7 +9616,7 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "ChartLayout is a value with a target, modes, and a position and size kept as Floats" do
-    layout = Xlsxrb::Elements::ChartLayout.new(target: "inner", x_mode: "edge", y_mode: "factor", width_mode: "edge", height_mode: "factor", x: 1, y: 2, width: 3, height: 4)
+    layout = Xlsxrb::Elements::ChartLayout.new(target: :inner, x_mode: :edge, y_mode: :factor, width_mode: :edge, height_mode: :factor, x: 1, y: 2, width: 3, height: 4)
     assert_equal(%i[inner edge factor edge factor], [layout.target, layout.x_mode, layout.y_mode, layout.width_mode, layout.height_mode])
     assert_equal([[Float, 1.0], [Float, 2.0], [Float, 3.0], [Float, 4.0]], [layout.x, layout.y, layout.width, layout.height].map { |value| [value.class, value] })
     assert_equal({ target: :inner, x_mode: :edge, y_mode: :factor, width_mode: :edge, height_mode: :factor, x: 1.0, y: 2.0, width: 3.0, height: 4.0 }, layout.to_h)
@@ -9646,14 +9630,14 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([nil] * 9, [plain.target, plain.x_mode, plain.y_mode, plain.width_mode, plain.height_mode, plain.x, plain.y, plain.width, plain.height])
     # Names that are not the schema's are kept, each read as the enum of its own attribute.
     assert_equal(%w[outer2 edge2], [Xlsxrb::Elements::ChartLayout.new(target: "outer2").target, Xlsxrb::Elements::ChartLayout.new(width_mode: "edge2").width_mode])
-    assert_equal(:outer, Xlsxrb::Elements::ChartLayout.new(target: "outer").target)
+    assert_equal(:outer, LIBRARY_CALL.new_object(Xlsxrb::Elements::ChartLayout, { target: "outer" }).target)
     assert_equal("outer", Xlsxrb::Elements::ChartLayout.new(x_mode: "outer").x_mode)
     assert_equal("factor", Xlsxrb::Elements::ChartLayout.new(target: "factor").target)
     assert_raise(ArgumentError) { Xlsxrb::Elements::ChartLayout.new(left: 1) }
   end
 
   test "ChartLayout changes its size and the modes of it" do
-    layout = Xlsxrb::Elements::ChartLayout.new(x: 1, width: 3, height: 4, width_mode: "edge", height_mode: "factor")
+    layout = Xlsxrb::Elements::ChartLayout.new(x: 1, width: 3, height: 4, width_mode: :edge, height_mode: :factor)
     held = { x: 1.0, width: 3.0, height: 4.0, width_mode: :edge, height_mode: :factor }
     assert_equal(held.merge(width: 5.0), layout.with(width: 5).to_h)
     assert_equal(held.merge(height: 6.0), layout.with(height: 6).to_h)
@@ -9674,7 +9658,7 @@ class ElementsTest < Test::Unit::TestCase
   end
 
   test "PivotDataField is a value with a field, a name, and how the field is summarized" do
-    field = Xlsxrb::Elements::PivotDataField.new(name: "Share", field: 2, subtotal: "countNums", show_data_as: "percentOfTotal", base_field: 0, base_item: 1, number_format_id: 10)
+    field = loaded_object(Xlsxrb::Elements::PivotDataField, name: "Share", field: 2, subtotal: "countNums", show_data_as: "percentOfTotal", base_field: 0, base_item: 1, number_format_id: 10)
     assert_equal(["Share", 2, :count_numbers, :percent_of_total, 0, 1, 10], [field.name, field.field, field.subtotal, field.show_data_as, field.base_field, field.base_item, field.number_format_id])
     assert_equal({ name: "Share", field: 2, subtotal: :count_numbers, show_data_as: :percent_of_total, base_field: 0, base_item: 1, number_format_id: 10 }, field.to_h)
     assert_equal(field, Xlsxrb::Elements::PivotDataField.new(**field.to_h))
@@ -9791,9 +9775,9 @@ class ElementsTest < Test::Unit::TestCase
       { a: 1 } => { a: 1 }, record.new(1) => { a: 1 }, (1..2) => (1..2), Xlsxrb::Elements::Font.new(bold: true) => { bold: true },
       Xlsxrb::Elements::AppProperties.new(company: "C") => { company: "C" }, "x" => "x", 1 => 1, [["a", 1]] => [["a", 1]], [1..2, record.new(1)] => [1..2, { a: 1 }]
     }
-    held.each { |value, expected| assert_equal({ manager: expected }, Xlsxrb::Elements::AppProperties.new(manager: value).to_h, value.inspect) }
+    held.each { |value, expected| assert_equal({ manager: expected }, loaded_object(Xlsxrb::Elements::AppProperties, manager: value).to_h, value.inspect) }
     text = Xlsxrb.rich_text("a")
-    assert_same(text, Xlsxrb::Elements::AppProperties.new(manager: text).to_h[:manager])
+    assert_same(text, loaded_object(Xlsxrb::Elements::AppProperties, manager: text).to_h[:manager])
     assert_equal({ a: 1 }, Xlsxrb::Elements::MetadataRecord.plain(Class.new(Hash).new.merge(a: 1)))
   end
 
@@ -9898,7 +9882,7 @@ class ElementsTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     elements = Xlsxrb::Elements
-    errors = ->(**spec) { elements::Workbook.validate([elements::Worksheet.new(name: "S", **spec)]).map(&:to_s) }
+    errors = ->(**spec) { elements::Workbook.validate([loaded_object(elements::Worksheet, name: "S", **spec)]).map(&:to_s) }
     assert_equal([], errors.call)
     assert_equal([], errors.call(page_margins: nil, page_setup: { scale: 400 }, sheet_view: { zoom_scale_normal: 0 }))
     assert_equal(
@@ -9918,7 +9902,7 @@ class ElementsTest < Test::Unit::TestCase
       )
     )
     sheets = [elements::Worksheet.new(name: "S")]
-    view = ->(**opts) { elements::Workbook.validate(sheets, workbook_view: elements::WorkbookView.new(**opts)).map(&:to_s) }
+    view = ->(**opts) { elements::Workbook.validate(sheets, workbook_view: loaded_object(elements::WorkbookView, **opts)).map(&:to_s) }
     assert_equal([], view.call(tab_ratio: 1000, show_sheet_tabs: false))
     assert_equal(
       ["workbook_view: Invalid show_sheet_tabs: 1 (expected true or false)", "workbook_view: Invalid tab_ratio: 1001 (expected an Integer in 0..1000)"],
@@ -10427,7 +10411,7 @@ class ElementsTest < Test::Unit::TestCase
     selections: [Xlsxrb::Elements::Selection, { active_cell: "B2" }],
     ignored_errors: [Xlsxrb::Elements::IgnoredError, { sqref: "A1", evaluation_error: true }],
     pivot_tables: [Xlsxrb::Elements::PivotTable, { name: "P", destination: "A1:B2" }],
-    header_footer_images: [Xlsxrb::Elements::HeaderFooterImage, { position: "LH", filename: "a.png" }]
+    header_footer_images: [Xlsxrb::Elements::HeaderFooterImage, { position: :left_header, filename: "a.png" }]
   }.freeze
   WORKSHEET_DEFAULTED_ELEMENTS = {
     page_setup: [Xlsxrb::Elements::PageSetup, { scale: 50 }],
@@ -10544,7 +10528,7 @@ class ElementsTest < Test::Unit::TestCase
     %i[trim_empty_rows pad_empty_rows pad_empty_cells].each { |key| assert_not_include(ws.to_h, key) }
     assert_equal([Xlsxrb::Elements::SheetProperties.new, Xlsxrb::Elements::PageSetup.new], [ws.sheet_properties, ws.page_setup])
 
-    flagged = Xlsxrb::Elements::Worksheet.new(name: "S", date1904: 1, state: "hidden")
+    flagged = loaded_object(Xlsxrb::Elements::Worksheet, name: "S", date1904: 1, state: "hidden")
     assert_equal([true, :hidden], [flagged.date1904?, flagged.state])
 
     errors = [Xlsxrb::Elements::ValidationError.new(message: "given")]
@@ -10591,12 +10575,12 @@ class ElementsTest < Test::Unit::TestCase
     assert_same(properties, Xlsxrb::Elements::Worksheet.new(name: "S", sheet_properties: properties).sheet_properties)
   end
 
-  test "Worksheet.new builds print titles from rows and columns or cols and keeps PrintTitles as given" do
+  test "Worksheet.new builds print titles from rows and columns and keeps PrintTitles as given" do
     titles = Xlsxrb::Elements::PrintTitles.new(rows: "1:1")
     assert_equal(Xlsxrb::Elements::PrintTitles.new(rows: "1:2", columns: "A:B"), Xlsxrb::Elements::Worksheet.new(name: "S", print_titles: { rows: "1:2", columns: "A:B" }).print_titles)
-    capture_warnings do
-      assert_equal(Xlsxrb::Elements::PrintTitles.new(rows: nil, columns: "C:D"), Xlsxrb::Elements::Worksheet.new(name: "S", print_titles: { cols: "C:D" }).print_titles)
-      assert_equal(Xlsxrb::Elements::PrintTitles.new(columns: "A:A"), Xlsxrb::Elements::Worksheet.new(name: "S", print_titles: { columns: "A:A", cols: "Z:Z" }).print_titles)
+    assert_equal(Xlsxrb::Elements::PrintTitles.new(rows: nil, columns: "C:D"), Xlsxrb::Elements::Worksheet.new(name: "S", print_titles: { columns: "C:D" }).print_titles)
+    [{ cols: "C:D" }, { columns: "A:A", cols: "Z:Z" }].each do |given|
+      assert_match(/\Aunknown keyword: :cols for Xlsxrb::Elements::PrintTitles/, rejection { Xlsxrb::Elements::Worksheet.new(name: "S", print_titles: given) })
     end
     assert_equal(Xlsxrb::Elements::PrintTitles.new(rows: "3:3"), Xlsxrb::Elements::Worksheet.new(name: "S", print_titles: { rows: "3:3" }).print_titles)
     assert_same(titles, Xlsxrb::Elements::Worksheet.new(name: "S", print_titles: titles).print_titles)
@@ -10610,7 +10594,7 @@ class ElementsTest < Test::Unit::TestCase
       { sqref: :A1, formula: :"S!A2:A3" }, { sqref: "B1", formula: "S!B2:B3" }, { sqref: "C1", formula: "S!C2:C3" },
       { sqref: "D1", formula: "S!D2:D3" }, { sqref: "E1" }, sparkline, :F1, { formula: "S!G2:G3" }
     ]
-    groups = Xlsxrb::Elements::Worksheet.new(name: "S", sparkline_groups: [{ type: :line, sparklines: specs }, group, { type: :win_loss }]).sparkline_groups
+    groups = Xlsxrb::Elements::Worksheet.new(name: "S", sparkline_groups: [{ type: :line, sparklines: specs }, group, { type: :stacked }]).sparkline_groups
     expected = [
       Xlsxrb::Elements::Sparkline.new(sqref: "A1", formula: "S!A2:A3"), Xlsxrb::Elements::Sparkline.new(sqref: "B1", formula: "S!B2:B3"),
       Xlsxrb::Elements::Sparkline.new(sqref: "C1", formula: "S!C2:C3"), Xlsxrb::Elements::Sparkline.new(sqref: "D1", formula: "S!D2:D3"),
@@ -10625,7 +10609,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_same(sparkline, groups.first.sparklines[5])
     assert_same(group, groups[1])
     assert_equal([], groups.last.sparklines)
-    assert_equal(:win_loss, groups.last.type)
+    assert_equal(:stacked, groups.last.type)
     assert_true(groups.frozen?)
     assert_equal([], Xlsxrb::Elements::Worksheet.new(name: "S", sparkline_groups: nil).sparkline_groups)
   end
@@ -10877,7 +10861,7 @@ class ElementsTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     names = [nil, 5, "A", "A", Class.new(String).new("a"), "B"]
-    errors = Xlsxrb::Elements::Workbook.validate(names.map { |name| Xlsxrb::Elements::Worksheet.new(name: name) }).map(&:message)
+    errors = Xlsxrb::Elements::Workbook.validate(names.map { |name| loaded_object(Xlsxrb::Elements::Worksheet, name: name) }).map(&:message)
     assert_equal(['duplicate sheet name: "A", "a" — sheet names must be unique'], errors.grep(/duplicate/))
   end
 
@@ -10897,7 +10881,8 @@ class ElementsTest < Test::Unit::TestCase
   test "Workbook.validate reports every problem of a sheet with the sheet's name and index" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
-    sheet = Xlsxrb::Elements::Worksheet.new(
+    sheet = loaded_object(
+      Xlsxrb::Elements::Worksheet,
       name: "a/b", state: :bogus,
       merged_cells: [5, nil, "bad", "B2:A1", "D1:E2", "E2:F3", Class.new(String).new("H1:I2")],
       images: [Xlsxrb::Elements::Image.new(filename: "a.png", data: "PNG", from_row: -1)],
@@ -10925,8 +10910,8 @@ class ElementsTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     kinds = {
-      "image" => ->(anchor) { { images: [Xlsxrb::Elements::Image.new(filename: "a.png", data: "PNG", **anchor)] } },
-      "shape" => ->(anchor) { { shapes: [Xlsxrb::Elements::Shape.new(**anchor)] } },
+      "image" => ->(anchor) { { images: [loaded_object(Xlsxrb::Elements::Image, filename: "a.png", data: "PNG", **anchor)] } },
+      "shape" => ->(anchor) { { shapes: [loaded_object(Xlsxrb::Elements::Shape, **anchor)] } },
       "chart" => ->(anchor) { { charts: [Xlsxrb::Elements::Chart.new(type: :bar, **anchor)] } }
     }
     none = { from_column: nil, from_row: nil, to_column: nil, to_row: nil }
@@ -11411,8 +11396,8 @@ class ElementsTest < Test::Unit::TestCase
 
   test "ConditionalFormat reads its standard deviations as standard_deviation" do
     assert_removed_attribute(Xlsxrb::Elements::ConditionalFormat, :standard_deviation, :std_dev, 2, 3)
-    # What a file has besides the attributes is held beside them.
-    assert_equal({ standard_deviation: 1, custom: true }, loaded_object(Xlsxrb::Elements::ConditionalFormat, standard_deviation: 1, custom: true).to_h)
+    # A keyword of the builder besides the attributes is held beside them.
+    assert_equal({ standard_deviation: 1, bold: true }, loaded_object(Xlsxrb::Elements::ConditionalFormat, standard_deviation: 1, bold: true).to_h)
   end
 
   test "document properties, headers, and ignored errors read whole words" do

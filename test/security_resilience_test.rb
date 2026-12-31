@@ -233,9 +233,11 @@ class SecurityResilienceTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     assert_raise(ArgumentError) { Xlsxrb.array_formula("1+1", ref: ATTRIBUTE_BREAKOUT) }
+    assert_raise(ArgumentError) { Xlsxrb.shared_formula("1+1", shared_index: ATTRIBUTE_BREAKOUT, ref: "A2:A3") }
+    shared = loaded_object(Xlsxrb::Elements::Formula, expression: "1+1", type: :shared, shared_index: ATTRIBUTE_BREAKOUT, ref: "A2:A3")
     files = write_both_modes do |sheet|
       sheet.row([Xlsxrb.array_formula("1+1", ref: "A1:C1")])
-      sheet.row([Xlsxrb.shared_formula("1+1", shared_index: ATTRIBUTE_BREAKOUT, ref: "A2:A3")])
+      sheet.row([shared])
       sheet.row([Xlsxrb::Elements::Formula.new(expression: "1+1", type: :array, ref: ATTRIBUTE_BREAKOUT)])
     end
     files.each do |bytes|
@@ -328,6 +330,7 @@ class SecurityResilienceTest < Test::Unit::TestCase
     font = { size: attack, underline: attack, vertical_align: attack, scheme: attack }
     # The signature of Elements::Font takes an Integer for family, which RBS runtime checks enforce.
     font[:family] = attack unless defined?(RBS::Test)
+    font = loaded_object(Xlsxrb::Elements::Font, **font)
     writers = {
       "streamed" => ->(io, &block) { Xlsxrb.write(io, &block) },
       "built" => ->(io, &block) { Xlsxrb.write(io, Xlsxrb.build(&block)) }
@@ -494,16 +497,17 @@ class SecurityResilienceTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     # The color of a font is an Elements::Color, which holds only checked values.
-    font = {
+    font = loaded_object(
+      Xlsxrb::Elements::Font,
       underline: ATTRIBUTE_BREAKOUT, vertical_align: ATTRIBUTE_BREAKOUT, size: ATTRIBUTE_BREAKOUT,
       name: ATTRIBUTE_BREAKOUT, family: ATTRIBUTE_BREAKOUT, scheme: ATTRIBUTE_BREAKOUT
-    }
+    )
     rt_run = Xlsxrb::Elements::RichTextRun.new(text: ATTRIBUTE_BREAKOUT, font: font)
     rt = Xlsxrb::Elements::RichText.new(runs: [rt_run])
     assert_raises(ArgumentError) do
       Xlsxrb.shared_formula("1", shared_index: 0, ref: ATTRIBUTE_BREAKOUT)
     end
-    shared_obj = Xlsxrb::Elements::Formula.new(expression: "1", type: :shared, shared_index: ATTRIBUTE_BREAKOUT, ref: ATTRIBUTE_BREAKOUT)
+    shared_obj = loaded_object(Xlsxrb::Elements::Formula, expression: "1", type: :shared, shared_index: ATTRIBUTE_BREAKOUT, ref: ATTRIBUTE_BREAKOUT)
     row_attrs = { height: ATTRIBUTE_BREAKOUT, outline_level: ATTRIBUTE_BREAKOUT }
 
     io = StringIO.new

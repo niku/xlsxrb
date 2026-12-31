@@ -356,9 +356,9 @@ class PublicApiTest < Test::Unit::TestCase
       end
     end
     sheet = built.sheets.first.with(selection: [
-                                      { pane: "topRight", active_cell: "C1", sqref: "C1" },
-                                      { pane: "bottomLeft", active_cell: "A2", sqref: "A2" },
-                                      { pane: "bottomRight", active_cell: "C2", sqref: "C2" }
+                                      { pane: :top_right, active_cell: "C1", sqref: "C1" },
+                                      { pane: :bottom_left, active_cell: "A2", sqref: "A2" },
+                                      { pane: :bottom_right, active_cell: "C2", sqref: "C2" }
                                     ])
     data = Xlsxrb.write(built.with(sheets: [sheet]))
 
@@ -4893,8 +4893,8 @@ class PublicApiTest < Test::Unit::TestCase
       [bytes, again].each { |file| assert_equal(%w[135 150 180 91 255], Xlsxrb::Ooxml::ZipReader.open(StringIO.new(file)) { |zip| zip.read_entry("xl/styles.xml") }.scan(/textRotation="(\d+)"/).flatten) }
       assert_equal([[-45, -60, -90, -1, 255]] * 2, [read.call(loaded), read.call(Xlsxrb.load(StringIO.new(again)))])
     end
-    # A value that a file must not have stays what it is.
-    assert_equal([200, -100, 90.5], [200, -100, 90.5].map { |value| Xlsxrb::Elements::Alignment.new(text_rotation: value).text_rotation })
+    # A value that a file must not have stays what it is when a file has it.
+    assert_equal([200, -100, 90.5], [200, -100, 90.5].map { |value| loaded_object(Xlsxrb::Elements::Alignment, text_rotation: value).text_rotation })
   end
 
   test "StyleBuilder#indent= method" do
@@ -5927,9 +5927,8 @@ class PublicApiTest < Test::Unit::TestCase
         # phonetic_properties
         assert_nil s.phonetic_properties
         props = { font_id: 2, type: :hiragana }
-        expected_props = { font_id: 2, type: "Hiragana" }
         assert_equal props, (s.phonetic_properties = props)
-        assert_equal Xlsxrb::Elements::PhoneticProperties.new(**expected_props), s.phonetic_properties
+        assert_equal Xlsxrb::Elements::PhoneticProperties.new(**props), s.phonetic_properties
         assert_nil(s.phonetic_properties = nil)
         assert_nil s.phonetic_properties
         assert_equal props, s.send(:phonetic_properties=, props)
@@ -6088,10 +6087,9 @@ class PublicApiTest < Test::Unit::TestCase
         assert_nil s.print_titles
 
         props = { font_id: 3, type: :hiragana }
-        expected_props = { font_id: 3, type: "Hiragana" }
         assert_nil s.phonetic_properties
         assert_equal props, (s.phonetic_properties = props)
-        assert_equal Xlsxrb::Elements::PhoneticProperties.new(**expected_props), s.phonetic_properties
+        assert_equal Xlsxrb::Elements::PhoneticProperties.new(**props), s.phonetic_properties
         assert_nil(s.phonetic_properties = nil)
         assert_nil s.phonetic_properties
         assert_equal props, s.send(:phonetic_properties=, props)

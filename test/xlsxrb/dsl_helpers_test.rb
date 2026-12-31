@@ -5473,9 +5473,10 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
       helpers.ooxml_shape({ text: "x", font: entry.font, paragraph: entry.paragraph, paragraphs: [entry], text_body: elements::DrawingTextBody.new(wrap: :none, insets: { left: 1 }) })
     )
     # What a file held and is not known is written back.
-    assert_raise(ArgumentError) { helpers.ooxml_shape({ line: elements::DrawingLine.new(dash: :sys_dash) }) }
+    unknown = loaded_object(elements::DrawingLine, dash: :sys_dash)
+    assert_raise(ArgumentError) { helpers.ooxml_shape({ line: unknown }) }
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
-    assert_equal({ line_dash: "futureDash", line_width: "wide" }, helpers.ooxml_shape({ line: elements::DrawingLine.new(dash: "futureDash", width: "wide") }))
+    assert_equal({ line_dash: "futureDash", line_width: "wide" }, helpers.ooxml_shape({ line: loaded_object(elements::DrawingLine, dash: "futureDash", width: "wide") }))
   end
 
   test "ooxml_shape gives back what nested_shape has read" do
@@ -6372,7 +6373,7 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_equal([own, own, font.new(color: { rgb: "FF0000" })], [given.call(themed), given.call(themed.transform_keys(&:to_s)), given.call({ color: :red })])
     assert_equal([nil, nil, nil], [false, {}, { color: nil, size: nil }].map(&given))
     [1, true, nil].each { |value| assert_equal("chart legend font: takes a Hash, got #{value.inspect}", rejection { given.call(value) }) }
-    [{ strike: :single }, font.new(strike: :single)].each { |value| assert_equal("keyword :strike for chart legend font is not written to the file", rejection { given.call(value) }) }
+    [{ strike: :single_strike }, font.new(strike: :single_strike)].each { |value| assert_equal("keyword :strike for chart legend font is not written to the file", rejection { given.call(value) }) }
     clear = { color: { rgb: "FF0000", alpha: 50 } }
     [clear, font.new(**clear)].each do |value|
       assert_equal("chart legend: { font: { color: } } takes alpha: and transforms: with scheme: only; with rgb: they are not available for chart yet", rejection { given.call(value) })
@@ -6636,7 +6637,7 @@ class DslHelpersFilterTest < Test::Unit::TestCase
       ["a", 1, true] => { type: :filters, values: %w[a 1 true] }, { type: :filters } => {}, ["a", nil] => "filter_column filters: takes an Array of texts and numbers, got [\"a\", nil]",
       { type: :filters, filters: ["a"] } => "keyword :filters for #{context} :filters is not written to the file; use :filters without type:", { type: :top10, values: ["a"] } => "keyword :values for #{context} :top10 is not written to the file",
       { type: :custom, value: 1, show_button: false, hidden_button: true } => { type: :custom, operator: nil, value: "1", hidden_button: true, show_button: false },
-      { type: :custom, value: 1, x: nil } => { type: :custom, operator: nil, value: "1" }, { type: :custom, value: 1, values: ["a"] } => "keyword :values for #{context} :custom is not written to the file",
+      { type: :custom, value: 1, x: nil } => "unknown keyword: :x for #{context} :custom", { type: :custom, value: 1, values: ["a"] } => "keyword :values for #{context} :custom is not written to the file",
       { dynamic_filter: { type: :today, value: "x" } } => "filter_column dynamic_filter value: takes a finite number, got \"x\"", { dynamic_filter: { type: :later } } => "filter_column dynamic_filter type: #{rejected_form(:dynamic_filter_type)}, got :later",
       { type: :top10, value: "x" } => "#{context} :top10 value: takes a finite number, got \"x\"", { type: :color_filter, cell_color: 1 } => "#{context} :color_filter cell_color: takes true or false, got 1",
       { type: :filters, calendar_type: "x" } => "#{context} :filters calendar_type: #{rejected_form(:calendar_type)}, got \"x\"", { type: :filters, date_group_items: [{ year: "x" }] } => "filter_column date_group_items year: takes an Integer in 0..65535, got \"x\"",
@@ -7841,12 +7842,12 @@ class DslHelpersHeldValuesTest < Test::Unit::TestCase
     legend = @elements::ChartLegend.holding(position: "zz")
     chart = @elements::Chart.holding(type: :bar, legend: legend)
     assert_results(:enum_problems, { [legend] => [position], [chart] => [position], [[legend, { a: legend }]] => [position] * 2, [{ a: [legend] }] => [position], [@elements::ChartLegend.holding(position: :left)] => [], [1] => [], [nil] => [], [[]] => [] })
-    known = [@elements::PageSetup.new(orientation: :landscape), @elements::PageSetup.new(draft: true, orientation: false), @elements::Font.new(underline: true), @elements::DrawingLine.new(dash: :dot)]
+    known = [@elements::PageSetup.new(orientation: :landscape), loaded_object(@elements::PageSetup, draft: true, orientation: false), @elements::Font.new(underline: true), @elements::DrawingLine.new(dash: :dot)]
     unknown = { orientation: @elements::PageSetup.new(orientation: "zz"), underline: @elements::Font.new(underline: "zz"), dash: @elements::DrawingLine.new(dash: "zz") }
     assert_equal([[]] * 4, known.map { |item| result(:enum_problems, item) })
     line = @elements::DrawingLine.new(dash: "zz", cap: :flat, join: "yy", head_end: { type: "xx" }, tail_end: { width: "ww" })
     assert_equal(["dash", "join", "head_end type", "tail_end width"], result(:enum_problems, line).map { |text| text[/\AInvalid (.*?):/, 1] })
-    assert_equal(["Invalid orientation: true (expected a canonical Symbol such as :default, :portrait, :landscape)"], result(:enum_problems, @elements::PageSetup.new(orientation: true)))
+    assert_equal(["Invalid orientation: true (expected a canonical Symbol such as :default, :portrait, :landscape)"], result(:enum_problems, loaded_object(@elements::PageSetup, orientation: true)))
     unknown.each { |name, item| assert_equal(["Invalid #{name}: \"zz\" (expected a canonical Symbol"], result(:enum_problems, item).map { |text| text[/\A.*Symbol/] }) }
     rich = @elements::RichText.new(runs: [{ text: "a" }])
     assert_results(:option_type_problems, {

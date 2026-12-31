@@ -212,9 +212,9 @@ module Xlsxrb
         @print_titles = case print_titles
                         when nil, PrintTitles then print_titles
                         else
-                          DslHelpers.warn_print_titles_keywords(print_titles)
+                          DslHelpers.reject_unknown_keywords(PrintTitles, print_titles, %i[rows columns])
                           PrintTitles.new(rows: DslHelpers.normalize_print_titles_rows(print_titles[:rows]),
-                                          columns: DslHelpers.normalize_print_titles_columns(print_titles[:columns] || print_titles[:cols]))
+                                          columns: DslHelpers.normalize_print_titles_columns(print_titles[:columns]))
                         end
         @sparkline_groups = self.class.list(:sparkline_groups, sparkline_groups).map do |sg|
           case sg
@@ -675,7 +675,7 @@ module Xlsxrb
           DslHelpers.check_idle_settings(sheet.merged_cells - merged_cells, (sheet.freeze_pane unless sheet.freeze_pane == freeze_pane))
         end
         DslHelpers.warn_bare_tables(sheet.tables, changes[:tables]) if changes.key?(:tables) && !Deprecation.called_from_library?
-        DslHelpers.warn_given_values(sheet, given, self) if DslHelpers.rejected_values(sheet, given).any? && !Deprecation.called_from_library?
+        DslHelpers.check_given_values(sheet, given, self) if DslHelpers.rejected_values(sheet, given).any? && !Deprecation.called_from_library?
         @kept ? @kept.carry(self, sheet) : sheet
       end
 

@@ -2014,7 +2014,7 @@ module Xlsxrb
       props = DslHelpers.setting_attributes(Elements::PhoneticProperties, props, "phonetic_properties=")
       return nil if props.empty?
 
-      DslHelpers.warn_value_types("phonetic_properties=", props, { font_id: :integer })
+      DslHelpers.check_value_types("phonetic_properties=", props, { font_id: :integer })
       {
         font_id: props[:font_id].to_i,
         type: Elements::Enums.normalize_input!(:phonetic_type, props[:type], name: :type),

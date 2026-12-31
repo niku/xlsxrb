@@ -3658,10 +3658,10 @@ class WriterTest < Test::Unit::TestCase
     )
 
     wb_border = Xlsxrb::Elements::Border.new(
-      start: { style: "thin", color: "FF112233" },
-      end: { style: "medium", color: "FF445566" },
-      vertical: { style: "dotted" },
-      horizontal: { style: "dashed" },
+      start: { style: :thin, color: "FF112233" },
+      end: { style: :medium, color: "FF445566" },
+      vertical: { style: :dotted },
+      horizontal: { style: :dashed },
       outline: false
     )
     wb_styles = {
@@ -10037,8 +10037,8 @@ class WriterTest < Test::Unit::TestCase
           unmapped_data: {
             header_footer: { odd_header: "&L&G", odd_footer: "&R&G" },
             header_footer_images: [
-              Xlsxrb::Elements::HeaderFooterImage.new(position: "LH", extension: "png", data: png_lh),
-              Xlsxrb::Elements::HeaderFooterImage.new(position: "RF", extension: "png", data: png_rf)
+              Xlsxrb::Elements::HeaderFooterImage.new(position: :left_header, extension: "png", data: png_lh),
+              Xlsxrb::Elements::HeaderFooterImage.new(position: :right_footer, extension: "png", data: png_rf)
             ],
             background_image: { extension: "png", data: bg_png }
           }

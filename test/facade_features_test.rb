@@ -3690,7 +3690,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "Xlsxrb.write serializes sparkline_groups from direct Elements::Worksheet" do
-    sgs = [{ type: "stacked", sparklines: [{ sqref: "E1", formula: "A1:D1" }] }]
+    sgs = [{ type: :stacked, sparklines: [{ sqref: "E1", formula: "A1:D1" }] }]
     c1 = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: 10)
     row = Xlsxrb::Elements::Row.new(index: 0, cells: [c1])
     ws = Xlsxrb::Elements::Worksheet.new(name: "DirectWS", rows: [row], sparkline_groups: sgs)
@@ -5744,7 +5744,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     custom = '<filterColumn colId="1"><customFilters><customFilter operator="greaterThan" val="5"/></customFilters></filterColumn>'
-    read = Xlsxrb::Elements::FilterColumn.new(column_id: 0, custom_filters: [{ operator: "greaterThan", value: "5" }])
+    read = loaded_object(Xlsxrb::Elements::FilterColumn, column_id: 0, custom_filters: [{ operator: "greaterThan", value: "5" }])
     [{ type: :custom, operator: :greater_than, value: 5 }, { "type" => "custom", "operator" => :greater_than, "value" => "5" },
      { custom_filters: [{ operator: :greater_than, value: 5 }] }, { "custom_filters" => [{ "operator" => :greater_than, value: 5 }] }, read, { custom_filters: read.custom_filters }].each do |filter|
       assert_equal([[], custom], filter_results { |s| s.filter_column("B", filter) }, filter.inspect)
@@ -5860,7 +5860,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     { cell_color: "cellColor", font_color: "fontColor", icon: "icon", value: "value" }.each do |by, xml|
       assert_equal([[], "<sortState ref=\"A2:C3\"><sortCondition ref=\"A2:A3\" sortBy=\"#{xml}\"/></sortState>"], sorted.call([{ ref: "A2:A3", sort_by: by }]))
     end
-    assert_equal(:cell_color, Xlsxrb::Elements::SortCondition.new(sort_by: "cellColor").sort_by)
+    assert_equal(:cell_color, loaded_object(Xlsxrb::Elements::SortCondition, sort_by: "cellColor").sort_by)
     { sort_by: ["one of :value, :cell_color, :font_color, :icon", "color"], descending: ["true or false", 1], custom_list: ["a String", 1], differential_format_id: ["an Integer in 0..4294967295", "1"],
       icon_id: ["an Integer in 0..4294967295", 1.5] }.each do |key, (form, value)|
       assert_rejected("sort_state conditions #{key}: takes #{form}, got #{value.inspect}") { |s, _w| s.sort_state("A2:C3", conditions: [{ ref: "A2:A3", key => value }]) }
@@ -7268,7 +7268,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
 
   test "a range among the attributes of a value object stays one in to_h" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
-    assert_equal({ manager: 1..2 }, Xlsxrb::Elements::AppProperties.new(manager: 1..2).to_h)
+    assert_equal({ manager: 1..2 }, loaded_object(Xlsxrb::Elements::AppProperties, manager: 1..2).to_h)
     assert_equal({ titles_of_parts: [1..2, { a: 1 }] }, Xlsxrb::Elements::AppProperties.new(titles_of_parts: [1..2, Struct.new(:a).new(1)]).to_h)
   end
 
@@ -8538,9 +8538,9 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     sheet = workbook[0]
     row = sheet.rows[0]
     {
-      sheet.with(freeze_pane: { row: 0, column: "B" }) => 'freeze_pane column must be a number of 0 or more (got "B")',
+      loaded_with(sheet, freeze_pane: { row: 0, column: "B" }) => 'freeze_pane column must be a number of 0 or more (got "B")',
       sheet.with(freeze_pane: { row: -1, column: 1 }) => "freeze_pane row must be a number of 0 or more (got -1)",
-      sheet.with(split_pane: { x_split: "1" }) => 'split_pane x_split must be a number of 0 or more (got "1")',
+      loaded_with(sheet, split_pane: { x_split: "1" }) => 'split_pane x_split must be a number of 0 or more (got "1")',
       sheet.with(name: "caf\xE9") => "worksheet name has bytes that are no characters in UTF-8",
       sheet.with(rows: [row.with(cells: [row.cells[0].with(value: "caf\xE9")])]) => "cell text has bytes that are no characters in UTF-8"
     }.each do |changed, message|
@@ -9008,7 +9008,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       [Xlsxrb.write(Xlsxrb.build(&define)), Xlsxrb.write(&define)].map { |bytes| zip_entry(bytes, "xl/styles.xml")[%r{<dxfs.*</dxfs>}m] }
     end
     border = { border: { top: { style: :thin } } }
-    [{ bold: true, fill_color: "FF0000", differential_format: border }, { font: { bold: true }, fill: { pattern_type: :solid, foreground_color: "FF0000" }, differential_format: Xlsxrb::Elements::DifferentialFormat.new(border: { top: { style: "thin" } }) }].each do |options|
+    [{ bold: true, fill_color: "FF0000", differential_format: border }, { font: { bold: true }, fill: { pattern_type: :solid, foreground_color: "FF0000" }, differential_format: Xlsxrb::Elements::DifferentialFormat.new(border: { top: { style: :thin } }) }].each do |options|
       styles.call(**options).each { |xml| assert_match(%r{<font><b/></font><fill>.*FFFF0000.*</fill><border><top style="thin"/></border>}m, xml) }
     end
     styles.call(font: { italic: true }, differential_format: { font: { bold: true }, **border }).each { |xml| assert_include(xml, "<font><b/><i/></font><border>") }
@@ -9998,7 +9998,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_equal(['Sheet "S" (index 0): Invalid image from_row_offset: -0.75 (expected a non-negative number of points)'], workbook.errors.map(&:to_s))
     assert_equal(*[file, Xlsxrb.write(workbook)].map { |bytes| read_part(bytes, "xl/drawings/drawing1.xml") })
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
-    turned = workbook.with(sheets: [sheet.with(images: [], charts: [], shapes: [sheet.shapes.first.with(rotation: "45")])])
+    turned = workbook.with(sheets: [sheet.with(images: [], charts: [], shapes: [loaded_with(sheet.shapes.first, rotation: "45")])])
     assert_equal(['Sheet "S" (index 0): shape rotation: takes a finite number, got "45"'], turned.errors.map(&:to_s))
   end
 

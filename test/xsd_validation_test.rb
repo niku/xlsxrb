@@ -605,8 +605,8 @@ class XsdValidationTest < Test::Unit::TestCase
           Xlsxrb::Elements::Row.new(index: 0, cells: [Xlsxrb::Elements::Cell.fast_create(0, 0, "A", 0, nil, nil, nil, false)])
         ],
         data_validations: [
-          { sqref: "A1", type: "list", formula1: '"Option1,Option2"' },
-          { sqref: nil, type: "list", formula1: "$B$1:$B$5" } # Should be omitted because sqref is required
+          { sqref: "A1", type: :list, formula1: '"Option1,Option2"' },
+          { sqref: nil, type: :list, formula1: "$B$1:$B$5" } # Should be omitted because sqref is required
         ],
         page_setup: {
           first_page_number: -1 # Should be omitted because firstPageNumber must be unsignedInt
@@ -967,7 +967,7 @@ class XsdValidationTest < Test::Unit::TestCase
             unmapped_data: {
               header_footer: { odd_header: "&L&G" },
               header_footer_images: [
-                Xlsxrb::Elements::HeaderFooterImage.new(position: "LH", extension: "png", data: png_data)
+                Xlsxrb::Elements::HeaderFooterImage.new(position: :left_header, extension: "png", data: png_data)
               ],
               background_image: { extension: "png", data: png_data }
             }
