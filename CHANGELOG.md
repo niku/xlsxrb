@@ -2,6 +2,7 @@
 
 ### Fixed
 - A stream that writes a shared formula goes on with it after the first 64 KB of the rows. A cell with only `shared_index:` raised `ArgumentError` there, for a formula that a cell before gives. A cell that repeats the text was written with a formula of its own.
+- The time that `Xlsxrb.load` takes for a sheet with a shared formula grows with the number of rows, not with its square. A sheet of 8,000 rows and 10 columns with a shared formula in its first rows took 6 s.
 
 ## [0.4.6] - 2026-12-31
 

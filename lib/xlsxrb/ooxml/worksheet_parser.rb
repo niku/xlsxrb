@@ -803,6 +803,7 @@ module Xlsxrb
         previous_end = 0
         last_row_index = -1
         shared_formulas = xml.include?('t="shared"') || xml.include?("t='shared'") ? {} : nil
+        shared_pos = shared_formulas ? sd_open_end : nil
 
         while pos < sd_end
           row_start = xml.index(row_start_pattern, pos)
@@ -883,8 +884,10 @@ module Xlsxrb
           row_end = xml.index(row_end_tag, tag_end + 1)
           raise ParseError, NOT_CLOSED unless row_end && row_end < sd_end
 
-          if shared_formulas
-            shared_pos = xml.byteindex("shared", tag_end + 1)
+          if shared_formulas && shared_pos
+            # The place that was found is kept until a row passes it. A search from each row would go to
+            # the end of the sheet for every row after the last shared formula.
+            shared_pos = xml.byteindex("shared", tag_end + 1) if shared_pos <= tag_end
             record_shared_masters(xml, tag_end + 1, row_end, shared_formulas, row_index) if shared_pos && shared_pos < row_end
           end
 

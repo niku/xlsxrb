@@ -2059,6 +2059,14 @@ class WorksheetParserCellScanTest < Test::Unit::TestCase
     end
   end
 
+  test "shared formulas are found in any row, also when the rows before are not read" do
+    cell = { 1 => '<f t="shared" ref="A1:A2" si="0">B1+1</f><v>1</v>', 2 => '<f t="shared" si="0"/>', 5 => "<f>shared</f>", 6 => '<f t="shared" ref="A6:A9" si="1">B6*2</f>', 9 => '<f t="shared" si="1"/>' }
+    rows = (1..12).map { |row| %(<row r="#{row}"><c r="A#{row}">#{cell[row]}</c></row>) }.join
+    texts = []
+    Xlsxrb::Ooxml::WorksheetParser.send(:fast_scan_rows_direct, "<worksheet><sheetData>#{rows}</sheetData></worksheet>", [], "sheet1.xml") { |row| texts << row.cells.first.formula&.expression unless row.index == 5 }
+    assert_equal(["B1+1", "B2+1", nil, nil, "shared", nil, nil, "B9*2", nil, nil, nil], texts)
+  end
+
   test "values that the byte scanner makes are frozen, and their text is UTF-8" do
     shared = [+"text", +"other", Xlsxrb::Elements::RichText.new(runs: [{ text: "rich" }])]
     row = ["0", " 1 ", "2", " 2 ", "9", "x"].map { |text| %(<c r="A1" t="s"><v>#{text}</v></c>) }.join

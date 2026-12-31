@@ -247,6 +247,28 @@ class DosProtectionTest < Test::Unit::TestCase
     end
   end
 
+  # A file with a formula like this one in its first rows and nothing more is small when it is compressed.
+  test "the rows after the last shared formula take a time in proportion to their number" do
+    scan = lambda do |count|
+      plain = Array.new(count) { |i| %(<row r="#{i + 3}"><c r="A#{i + 3}"><v>#{i}</v></c><c r="B#{i + 3}"><v>1</v></c></row>) }.join
+      xml = %(<worksheet><sheetData><row r="1"><c r="A1"><f t="shared" ref="A1:A2" si="0">B1+1</f></c></row><row r="2"><c r="A2"><f t="shared" si="0"/></c></row>#{plain}</sheetData></worksheet>)
+      Array.new(3) do
+        rows = 0
+        start = Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID)
+        Xlsxrb::Ooxml::WorksheetParser.send(:fast_scan_rows_direct, xml, [], "sheet1.xml") { rows += 1 }
+        assert_equal(count + 2, rows)
+        Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID) - start
+      end.min
+    end
+    omit "Measures a time, which RBS runtime checks change" if defined?(RBS::Test)
+
+    scan.call(100)
+    small = scan.call(4_000)
+    large = scan.call(32_000)
+    # The time was 60 times as long when each row was searched from to the end of the sheet.
+    assert_operator(large / small, :<, 25.0, "4,000 rows took #{small.round(4)} s and 32,000 rows #{large.round(4)} s")
+  end
+
   test "max_cells counts raw XML cells rather than synthetic pad_empty_cells placeholders" do
     bytes = Xlsxrb.write do |w|
       w.sheet("S") do |s|
