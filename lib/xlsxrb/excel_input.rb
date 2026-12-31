@@ -96,6 +96,25 @@ module Xlsxrb
     NOT_CLOSED = { '"' => "a text", "'" => "a sheet name", "[" => "a bracket" }.freeze
     PREFIX = %w[+ -].freeze
     BINARY = %w[* / ^ & = < > <= >= <> :].freeze
+    # Most formulas that Excel reads: values with operators between them, where a value is a number, a text, a row
+    # of constants, a cell, a range, a name, a part of a table, a call, or one of these in parentheses. {Scan} and
+    # {Neighbors} read the other ones. The groups are atomic, so that the time grows with the length only.
+    PLAIN = %r{
+      \A=?+(?<sum>(?>\s*+[-+@]*+
+        (?<value>(?>
+          (?:[0-9]++(?:\.[0-9]*+)?+|\.[0-9]++)(?:E[-+]?[0-9]++)?+(?![\p{L}\p{N}_.\\?(!:]) |
+          "[^"]*+"(?!["(]) |
+          \{(?<item>-?+[0-9]++(?:\.[0-9]++)?+|"[^"]*+")(?:,\g<item>)*+\} |
+          (?<place>(?>(?:'[^'\[]++'|[\p{L}_][\p{L}\p{N}_.]*+)!)?+
+            (?>\$?[A-Z]{1,3}\$?[1-9][0-9]*+(?![\p{L}\p{N}_.\\?(!$]) |
+              \$[A-Z]{1,3}:\$[A-Z]{1,3}(?![\p{L}\p{N}_.\\?(!$]) | [\p{L}_][\p{L}\p{N}_.]*+(?:\[(?:[^\[\]']*+|(?:\[[^\[\]']*+\]|[,:\ ])*+)\])?+(?![\\?!$\[]))
+          )(?::\g<place>)*+(?:\((?:\g<sum>|\s*+)(?:,(?:\g<sum>|\s*+))*+\))?+ |
+          \(\g<sum>\)
+        )%?+)
+        (?:\s*+(?:<>|<=|>=|[-+*/^&=<>])\s*+[-+@]*+\g<value>)*+\s*+
+      ))\z
+    }x
+    private_constant :PLAIN
     # What a number format code shows as it is, and its conditions, colors, and locales.
     LITERAL = /General|\\.|[_*].|"[^"]*"|\[[^\[\]]*\]/mi
     NOT_A_CODE = /n/i
@@ -211,8 +230,11 @@ module Xlsxrb
       # and column of the cell.
       #: (Elements::Formula formula, Hash[untyped, bool] shared, [Integer, Integer]? place) -> void
       def check_formula(formula, shared, place)
-        problem = formula_problem(formula.expression) || (range_problem(formula, shared, place) if formula.type)
-        refuse("The formula #{shown(formula.expression)}", problem) if problem
+        text = formula.expression
+        plain = plain_formula?(text)
+        problem = (plain ? long_problem(text) : formula_problem(text)) || (range_problem(formula, shared, place) if formula.type)
+        refuse("The formula #{shown(text)}", problem) if problem
+        warn_mistake("The formula #{shown(text)}", text) unless plain || problem
         result = formula.cached_value
         check_number(result) if result.is_a?(Integer) || result.is_a?(BigDecimal)
       end
@@ -223,6 +245,7 @@ module Xlsxrb
         Array(formulas).each do |formula|
           problem = formula_problem(formula, place)
           refuse("The formula #{shown(formula)} of #{what}", problem) if problem
+          warn_mistake("The formula #{shown(formula)} of #{what}", formula, place) unless problem
         end
       end
 
@@ -1027,6 +1050,28 @@ module Xlsxrb
         text.length > 60 ? "#{text[0, 60].inspect}..." : text.inspect
       end
 
+      # Tells whether a formula of a cell is one in which nothing but its length has to be looked at.
+      #: (untyped text) -> bool
+      def plain_formula?(text)
+        text.is_a?(String) && text.bytesize <= LIMITS.fetch(:formula) && Ooxml::Utils.utf8_text(text).match?(PLAIN)
+      end
+
+      # Returns what is wrong with the length that a formula has in the file, or nil.
+      #: (String text) -> String?
+      def long_problem(text)
+        length_problem(:formula, Ooxml::FormulaNames.to_file(Ooxml::Utils.utf8_text(text).delete_prefix("="))) if text.bytesize > SHORT_FORMULA
+      end
+
+      # Warns about a formula with a mistake that 0.5.0 refuses.
+      #: (String what, untyped text, ?Symbol place) -> void
+      def warn_mistake(what, text, place = :cell)
+        return if !text.is_a?(String) || collecting?
+
+        text = Ooxml::Utils.utf8_text(text).delete_prefix("=")
+        problem = Scan.new(text, place).problem || number_problem(text) || Neighbors.new(text, place).problem
+        Deprecation.warn("#{what} #{problem}. Excel does not open a file with it, and version 0.5.0 will raise ArgumentError.", uplevel: nil) if problem
+      end
+
       # Tells whether a formula has to be read to tell if it is one. This is called for each formula of a sheet.
       #: (String text) -> bool
       def doubtful?(text)
@@ -1147,6 +1192,143 @@ module Xlsxrb
         @last = :value
         @word = token.match?(WORD) ? token : nil
         nil
+      end
+    end
+
+    # Reads a formula in which {Scan} finds no mistake for what is missing between its values, or stands where no
+    # value can.
+    class Neighbors # :nodoc:
+      NUMBER = /(?:[0-9]++(?:\.[0-9]*+)?+|\.[0-9]++)(?:[Ee][-+]?[0-9]++)?+(?![\p{L}\p{N}_.\\?])/
+      TEXT = /"(?:[^"]|"")*+"/
+      ERROR = %r{#[A-Za-z][A-Za-z0-9_/]*+[!?]?+}
+      # An array and one of its constants. One that is not closed goes on to the end, so that it is read once.
+      ARRAY = /\{(?:#{TEXT}|[^"}])*+(?:\}|\z|(?="))/
+      ITEM = /\s*+(?:[-+]?#{NUMBER}|#{TEXT}|TRUE|FALSE|#{ERROR})\s*+/i
+      ROW = /#{ITEM}(?:,#{ITEM})*+/
+      ROWS = /\A\{#{ROW}(?:;#{ROW})*+\}\z/
+      PART = %r{[\p{L}_\\][\p{L}\p{N}_.\\?]*+|[-+*/^&=,()]|#{NUMBER}|\s++|#{TEXT}|'(?:[^']|'')*+'|\[(?:[^\[\]']|'.|\[(?:[^\[\]']|'.)*+\])*+\]|#{ARRAY}|#{ERROR}|<>|<=|>=|[\p{L}\p{N}_.\\?]++|.}m
+      LOGICAL = /\A(?:TRUE|FALSE)\z/i
+      WHOLE_NUMBER = /\A#{NUMBER}\z/
+      BROKEN_NUMBER = /\A[0-9.]++(?:E[0-9]*+)?\z/i
+      KINDS = { "(" => :open, ")" => :close, "%" => :percent, "," => :comma, "@" => :at, "!" => :bang, "~" => :stray, "`" => :stray,
+                **%w[+ - * / ^ & = < > <= >= <> :].to_h { |operator| [operator, :operator] } }.freeze
+      # What a number or a word next to it is a part of a reference with, as in 1:3, $1, and TRUE!A1.
+      REFERENCE = %w[: ! $].freeze
+      private_constant(*constants(false))
+
+      # A token, what it is, and whether white space is before it.
+      Part = Struct.new(:text, :kind, :spaced)
+      private_constant :Part
+
+      #: (String text, Symbol place) -> void
+      def initialize(text, place)
+        @place = place
+        @parts = [] #: Array[untyped]
+        spaced = false
+        text.scan(PART) do |token|
+          @parts << Part.new(token, nil, spaced) unless (space = token.strip.empty?)
+          spaced = space
+        end
+        @parts.each_with_index { |part, index| part.kind = kind(part.text, index.zero? ? nil : @parts[index - 1].text, @parts[index + 1]&.text) }
+        # Whether each open parenthesis is the one of a call.
+        @calls = [] #: Array[bool]
+      end
+
+      # Returns the first mistake, or nil.
+      #: () -> String?
+      def problem
+        found = nil #: String?
+        [nil, *@parts, nil].each_cons(2) { |left, right| break if (found = mistake(left, right)) }
+        found
+      end
+
+      private
+
+      #: (String token, String? before, String? after) -> Symbol
+      def kind(token, before, after)
+        KINDS[token] ||
+          case token
+          when /\A[\p{L}\p{N}_.\\]/ then word_kind(token, before, after)
+          when /\A["{]./m then :constant
+          when /\A'./m then :quoted
+          else :other
+          end
+      end
+
+      #: (String token, String? before, String? after) -> Symbol
+      def word_kind(token, before, after)
+        return :name if REFERENCE.include?(before) || REFERENCE.include?(after)
+        return :constant if token.match?(LOGICAL) && !["(", "["].include?(after)
+        return :name unless token.match?(/\A[0-9.]/)
+        return :constant if token.match?(WHOLE_NUMBER)
+
+        token.match?(BROKEN_NUMBER) ? :broken : :name
+      end
+
+      #: (untyped left, untyped right) -> String?
+      def mistake(left, right)
+        case right&.kind
+        when :broken then return "has #{right.text}, which is neither a number nor a name"
+        when :stray then return "has #{right.text.inspect}, which is no operator"
+        when :constant
+          found = array_mistake(right.text) if right.text.start_with?("{")
+          return "has the array #{right.text[0, 30]}, #{found}" if found
+        end
+        missing_value(left, right) || missing_operator(left, right) || union_mistake(left, right).tap { track(left, right) }
+      end
+
+      #: (String text) -> String?
+      def array_mistake(text)
+        return "whose items are not all constants" unless text.match?(ROWS)
+
+        "whose rows are not of one length" if text.gsub(TEXT, "").split(";").map { |row| row.count(",") }.uniq.size > 1
+      end
+
+      # Keeps which parentheses are open.
+      #: (untyped left, untyped right) -> void
+      def track(left, right)
+        case right&.kind
+        when :open then @calls << (!right.spaced && %i[name close other].include?(left&.kind))
+        when :close then @calls.pop
+        end
+      end
+
+      #: (untyped left, untyped right) -> String?
+      def missing_value(left, right)
+        ahead = [nil, :open, :comma, :operator, :at].include?(left&.kind)
+        behind = [nil, :close, :comma, :operator, :percent, :bang].include?(right&.kind)
+        case left&.kind
+        when :at then return "has \"@\" without a value after it" if behind && !%w[+ -].include?(right&.text)
+        when :bang then return "has \"!\" without a cell or a name after it" if behind
+        when :quoted then return "has the sheet name #{left.text[0, 30]} without a \"!\" after it" if right.nil? || !["!", ":", "["].include?(right.text[0])
+        when :open then return "has parentheses with nothing in them" if right&.kind == :close && !@calls.last
+        end
+        return "has \"%\" without a value before it" if ahead && right&.kind == :percent
+
+        "has \"!\" without the name of a sheet before it" if ahead && right&.kind == :bang && @place != :name
+      end
+
+      #: (untyped left, untyped right) -> String?
+      def missing_operator(left, right)
+        return unless left && right && %i[constant name close percent].include?(left.kind)
+
+        constant = %i[constant percent].include?(left.kind) || right.kind == :constant
+        missing =
+          case right.kind
+          when :constant, :name then !right.spaced || constant
+          when :open then constant
+          when :at then !right.spaced
+          end
+        "has no operator before #{right.text[0, 30].inspect}" if missing
+      end
+
+      # A comma that is not between the arguments of a call joins ranges.
+      #: (untyped left, untyped right) -> String?
+      def union_mistake(left, right)
+        return if @calls.last
+        return "has a comma outside of a call without a range before it" if right&.kind == :comma && [nil, :open, :comma, :constant].include?(left&.kind)
+
+        "has a comma outside of a call without a range after it" if left&.kind == :comma && [nil, :close, :constant].include?(right&.kind)
       end
     end
   end

@@ -1,3 +1,18 @@
+## [Unreleased]
+
+### Changed
+- Writing a formula with a part of a table, or one of more than 250 characters, takes less time. 20,000 formulas such as `SUM(T[[#This Row],[Price]])*2` took 0.43 s in a stream and take 0.13 s, and 20,000 of 25 sums took 2.55 s and take 1.03 s. 20,000 of three calls in one another took 0.14 s and take 0.16 s, as more is checked.
+
+### Deprecated
+- These formulas warn through `Xlsxrb::Deprecation` in `Xlsxrb.build` and in a stream, in cells, conditional formats, data validations, and defined names, because Excel does not open a file with one ([ADR 0051](docs/adr/0051-input-excel-cannot-open-is-rejected-where-it-is-given.md)). They raise `ArgumentError` in 0.5.0, as a formula with a bracket that is not closed does already. `strict_excel_mode: false` turns the check off:
+  - Brackets in the wrong order: `)SUM(`.
+  - A constant next to another value, or a value right after another one, with no operator between them: `1 2`, `"a"1`, `(A1)B1`. A space between two ranges or names stays, as it is an operator.
+  - A number with a part too many: `1..2`.
+  - A comma outside of a call without a range on each side: `A1,,B1`, `A1,1`.
+  - `%`, `@`, or `!` without what it belongs to, a sheet name in quotes without `!`, and parentheses with nothing in them: `1+%`, `@@`, `S!`, `'S'`, `()`.
+  - An array with something else than constants, or with rows of different lengths: `{A1}`, `{1,2;3}`.
+  - A `~` or a backtick outside of a text.
+
 ## [0.4.9] - 2026-12-31
 
 ### Changed

@@ -97,6 +97,11 @@ module Xlsxrb
 
     BINARY: untyped
 
+    # Most formulas that Excel reads: values with operators between them, where a value is a number, a text, a row
+    # of constants, a cell, a range, a name, a part of a table, a call, or one of these in parentheses. {Scan} and
+    # {Neighbors} read the other ones. The groups are atomic, so that the time grows with the length only.
+    PLAIN: ::Regexp
+
     # What a number format code shows as it is, and its conditions, colors, and locales.
     LITERAL: ::Regexp
 
@@ -457,6 +462,18 @@ module Xlsxrb
     # : (untyped text) -> String
     private def self.shown: (untyped text) -> String
 
+    # Tells whether a formula of a cell is one in which nothing but its length has to be looked at.
+    # : (untyped text) -> bool
+    private def self.plain_formula?: (untyped text) -> bool
+
+    # Returns what is wrong with the length that a formula has in the file, or nil.
+    # : (String text) -> String?
+    private def self.long_problem: (String text) -> String?
+
+    # Warns about a formula with a mistake that 0.5.0 refuses.
+    # : (String what, untyped text, ?Symbol place) -> void
+    private def self.warn_mistake: (String what, untyped text, ?Symbol place) -> void
+
     # Tells whether a formula has to be read to tell if it is one. This is called for each formula of a sheet.
     # : (String text) -> bool
     private def self.doubtful?: (String text) -> bool
@@ -500,6 +517,86 @@ module Xlsxrb
 
       # : (String token, Integer index) -> String?
       def value: (String token, Integer index) -> String?
+    end
+
+    # Reads a formula in which {Scan} finds no mistake for what is missing between its values, or stands where no
+    # value can.
+    class Neighbors
+      # :nodoc:
+      NUMBER: ::Regexp
+
+      TEXT: ::Regexp
+
+      ERROR: ::Regexp
+
+      # An array and one of its constants. One that is not closed goes on to the end, so that it is read once.
+      ARRAY: ::Regexp
+
+      ITEM: ::Regexp
+
+      ROW: ::Regexp
+
+      ROWS: ::Regexp
+
+      PART: ::Regexp
+
+      LOGICAL: ::Regexp
+
+      WHOLE_NUMBER: ::Regexp
+
+      BROKEN_NUMBER: ::Regexp
+
+      KINDS: untyped
+
+      # What a number or a word next to it is a part of a reference with, as in 1:3, $1, and TRUE!A1.
+      REFERENCE: untyped
+
+      # A token, what it is, and whether white space is before it.
+      class Part < Struct[untyped]
+        attr_accessor text(): untyped
+
+        attr_accessor kind(): untyped
+
+        attr_accessor spaced(): untyped
+
+        def self.new: (?untyped text, ?untyped kind, ?untyped spaced) -> instance
+                    | (?text: untyped, ?kind: untyped, ?spaced: untyped) -> instance
+      end
+
+      # : (String text, Symbol place) -> void
+      def initialize: (String text, Symbol place) -> void
+
+      # Returns the first mistake, or nil.
+      # : () -> String?
+      def problem: () -> String?
+
+      private
+
+      # : (String token, String? before, String? after) -> Symbol
+      def kind: (String token, String? before, String? after) -> Symbol
+
+      # : (String token, String? before, String? after) -> Symbol
+      def word_kind: (String token, String? before, String? after) -> Symbol
+
+      # : (untyped left, untyped right) -> String?
+      def mistake: (untyped left, untyped right) -> String?
+
+      # : (String text) -> String?
+      def array_mistake: (String text) -> String?
+
+      # Keeps which parentheses are open.
+      # : (untyped left, untyped right) -> void
+      def track: (untyped left, untyped right) -> void
+
+      # : (untyped left, untyped right) -> String?
+      def missing_value: (untyped left, untyped right) -> String?
+
+      # : (untyped left, untyped right) -> String?
+      def missing_operator: (untyped left, untyped right) -> String?
+
+      # A comma that is not between the arguments of a call joins ranges.
+      # : (untyped left, untyped right) -> String?
+      def union_mistake: (untyped left, untyped right) -> String?
     end
   end
 end

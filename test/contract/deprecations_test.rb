@@ -39,6 +39,27 @@ class DeprecationsTest < Test::Unit::TestCase
     end
   end
 
+  test "a formula that Excel does not read and that was written without a word" do
+    text = ->(what, problem) { "The formula #{what} #{problem}. Excel does not open a file with it, and version 0.5.0 will raise ArgumentError." }
+    { ")SUM(" => 'has a ")" that nothing opens', "=A1)+(B1" => 'has a ")" that nothing opens', "1 2 3" => 'has no operator before "2"', "A1,,B1" => "has a comma outside of a call without a range before it",
+      "@@" => 'has "@" without a value after it', "1\\" => "has 1\\, which is neither a number nor a name", "1..2".encode("UTF-16LE") => "has 1..2, which is neither a number nor a name" }.each do |formula, problem|
+      message = text[formula.encode("UTF-8").delete_prefix("=").inspect, problem]
+      assert_deprecated(message) { Xlsxrb.build { |book| book.sheet("S") { |sheet| sheet.row([Xlsxrb.formula(formula)]) } } }
+      assert_deprecated(message) { Xlsxrb.write { |book| book.sheet("S") { |sheet| sheet.row([Xlsxrb.formula(formula)]) } } }
+      assert_deprecated(message) { Xlsxrb.write { |book| book.sheet("S") { |sheet| sheet.row([Xlsxrb.formula(formula)], cell_styles: [{ bold: true }]) } } }
+    end
+    each_mode do |sheet|
+      assert_deprecated(text['"{A1}>0" of a conditional format', "has the array {A1}, whose items are not all constants"]) { sheet.conditional_format("A1", type: :expression, formulas: ["{A1}>0"], bold: true) }
+      assert_deprecated(text['"1(2)" of a data validation', 'has no operator before "("']) { sheet.data_validation("A1", type: :custom, formula1: "1(2)") }
+    end
+    quiet = ["SUM(A1)", 'IF(A1>1,")(",2)', "A1 B1", "A1,B1", "@A1", "SUM({1,2;3,4})", "1:3 A:A"]
+    [[quiet, {}], [[")SUM(", "1 2"], { strict_excel_mode: false }]].each do |formulas, options|
+      content = ->(book) { book.sheet("S") { |sheet| formulas.each { |formula| sheet.row([Xlsxrb.formula(formula)]) } } }
+      assert_quiet { [Xlsxrb.build(**options, &content), Xlsxrb.write(**options, &content)] }
+    end
+    assert_quiet { assert_equal([], Xlsxrb.build(strict_excel_mode: false) { |book| book.sheet("S") { |sheet| sheet.row([Xlsxrb.formula(")SUM(")]) } }.errors) }
+  end
+
   test "a table with an id and without a style or a filter" do
     message = lambda do |names, them|
       "Elements::Table with id: and without #{names.map { |name| "#{name}:" }.join(" and ")} is written without #{them}. Version 0.5.0 will give it the default, " \

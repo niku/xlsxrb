@@ -74,6 +74,78 @@ class ExcelInputTest < Test::Unit::TestCase
     assert_nil(Xlsxrb::ExcelInput.formula_problem('10"a"x&"9:00"'))
   end
 
+  NEIGHBORS = {
+    { "1 2" => "2", "A1 2" => "2", "2 A1" => "A1", '"a" "b"' => '"b"', "TRUE A1" => "A1", "A1 false" => "false", "{1} {2}" => "{2}", "5% A1" => "A1", "SUM(A1 2)" => "2", "1 (A1)" => "(",
+      '"a"1' => "1", '1"a"' => '"a"', "(1)2" => "2", "(A1)B1" => "B1", "1(2)" => "(", "5%5" => "5", "SUM(1)A1" => "A1", "A1@B1" => "@", "A1\n2" => "2", "5%(1)" => "(", "{1}(1)" => "(",
+      "SUM(1) 1" => "1" } => "has no operator before %p",
+    { "1..2" => "1..2", "1.2.3" => "1.2.3", "1.5." => "1.5.", ".." => "..", "1e" => "1e", "A1+..5" => "..5", "1.1.1" => "1.1.1" } => "has %s, which is neither a number nor a name",
+    { "%5" => nil, "SUM(%)" => nil, "1+%" => nil, "IF(1,%)" => nil } => 'has "%%" without a value before it',
+    { "@@" => nil, "1+@" => nil, "(@)" => nil, "@*A1" => nil, "SUM(@,1)" => nil } => 'has "@" without a value after it',
+    { "A1!" => nil, "S!!A1" => nil, "S!+1" => nil, "SUM(S!)" => nil, "S!,A1" => nil } => 'has "!" without a cell or a name after it',
+    { "!A1" => nil, "SUM(!A1)" => nil, "-!A1" => nil } => 'has "!" without the name of a sheet before it',
+    { "'S'" => "'S'", "'S'A1" => "'S'", "A1+'S'" => "'S'", "'S'+1" => "'S'" } => 'has the sheet name %s without a "!" after it',
+    { "()" => nil, "SUM(( ))" => nil, "A1+()" => nil, "A1 ()" => nil } => "has parentheses with nothing in them",
+    { "A1,,B1" => nil, ",A1" => nil, "(,A1)" => nil, "1,2" => nil, "(1,2)" => nil, '"a",A1' => nil } => "has a comma outside of a call without a range before it",
+    { "A1," => nil, "(A1,)" => nil, "SUM((A1,1))" => nil, "A1,TRUE" => nil } => "has a comma outside of a call without a range after it",
+    { "{}" => "{}", "{1,}" => "{1,}", "{A1}" => "{A1}", "{1+1}" => "{1+1}", "{--1}" => "{--1}", "{-TRUE}" => "{-TRUE}", "{1%}" => "{1%}", "{1..2}" => "{1..2}",
+      "SUM({\"a\"b})" => '{"a"b}' } => "has the array %s, whose items are not all constants",
+    { "{1,2;3}" => "{1,2;3}", '{"a;b";1,2}' => '{"a;b";1,2}' } => "has the array %s, whose rows are not of one length",
+    { "~A1" => "~", "A1`" => "`" } => "has %p, which is no operator"
+  }.freeze
+
+  READ = ["(A1) (B1)", "(A1) B1", "foo A1", "A1 foo", "A1 A1 A1", "1:3 A:A", "$1:$3 A1", "A1:A3 1:3", "A1 #REF!", "A1(1)", "(SUM)(1)", "TRUE()", "NOW()", "INDEX(A1:B2,1,1):B2", "A1:INDEX(A1:B2,1,1)",
+          "_xlfn.LAMBDA(_xlpm.x,_xlpm.x+1)(1)", "5%%", "(1)%", "5 %", '"5"%', "{1}%", "1.", ".5", "1.E5", "2e+1", "1E-5", "A1,B1", "(A1, B1)", "foo,bar", "1:1,3:3", "$1:$2,$4:$5", "A1,#REF!", "A1,B1+1",
+          "SUM((A1,B1),1)", "SUM((A1),)", "SUM(,)", "SUM(,,1)", "IF(A1,,)", "@1", "@@A1", '@"a"', "@(A1)", "@ A1", "A1 @B1", "-@A1", "@-A1", "@+A1", "{-1}", "{+1}", "{true}", '{""}', '{"a""b"}', "{ 1 , 2 }",
+          "{1,\n2}", "{#N/A}", "{#DIV/0!,1}", '{"a;b",1;2,3}', '{"}",1}', "{1;2;3}", "{-1.5E-3}", "\\a", "A1?", "A1:B1:C1", "A1 : B1", "S! A1", "'S'!A1", "'S:T'!A1", "'S':'T'!A1", "S:T!A1", "S!1:3",
+          "2020!A1", "1.1.1!A1", "S!#REF!", "S!foo", "A1:(B1)", "A1:foo", "§", "あ", "A1\u3002", "cmd|'x'!A0", "--1", "T[[#This Row],[a b]]*2", "T[a]", 'IF(A1>1,")(",2)', "'a)('!A1"].freeze
+
+  test "Neighbors finds what is missing or left over between the values of a formula" do
+    problem = ->(formula, place = :cell) { Xlsxrb::ExcelInput::Neighbors.new(formula, place).problem }
+    NEIGHBORS.each do |formulas, message|
+      formulas.each do |formula, part|
+        assert_equal([formula, format(message, part)], [formula, problem[formula]])
+        assert_false(Xlsxrb::ExcelInput.__send__(:plain_formula?, formula), formula)
+      end
+    end
+    READ.each { |formula| assert_equal([formula, nil], [formula, problem[formula]]) }
+    assert_equal("has the sheet name '#{"a" * 29} without a \"!\" after it", problem["'#{"a" * 40}'"])
+    # A name can stand for a cell of the sheet that it is used on.
+    ["!$A$1", "!$A$1:$B$2", "S!$A$1,S!$B$1", "S!$1:$1,S!$A:$A"].each { |formula| assert_nil(problem[formula, :name], formula) }
+    assert_equal('has "!" without a cell or a name after it', problem["S!", :name])
+  end
+
+  test "plain_formula? knows a formula in which nothing has to be looked for" do
+    ["A1", "=A1+B1", "SUM(A1:J1)", 'IF(AND($A1>1,B$2<>"a b"),SUM(C1:C9)*2,"x")', "'My Sheet'!$A$1*VLOOKUP(A1,Data!$A:$C,3,FALSE)", "-(1.5E-3+.5)^2%", "SUM(T[[#This Row],[Price]],T[a])", "IF(A1,,)", "NOW()",
+     'MATCH(A1,{1,-2.5,"a"},0)', "@A1+SUM(-@B1:B9)", "合計+1", "1#{"+1" * 4095}", "SUM(A1)".encode("UTF-16LE")].each { |formula| assert_equal([formula, true], [formula, Xlsxrb::ExcelInput.__send__(:plain_formula?, formula)]) }
+    ["", "A1 B1", "1..2", "9:00", "10kg", "{A1}", "{1,2;3}", "{1}(1)", "A1@B1", "@", "[1]S!A1", "A1#", "SUM(1;2)", "SUM(1", ")SUM(", "A$", "S!", "1+", "1#{"+1" * 4096}", nil, 1].each do |formula|
+      assert_equal([formula, false], [formula, Xlsxrb::ExcelInput.__send__(:plain_formula?, formula)])
+    end
+    # What it lets pass has no mistake that the other checks find.
+    random = Random.new(1)
+    parts = [" ", *%q(A1 $A$1 $A:$C 1 1.5 00 . E5 TRUE foo あ SUM\( \( \) \) , : ! S! 'S'! "x" " ' % @ & + - * < > = <> $ # { } {1,2} ; [ ] T[a] [1] ? 10kg 9:00).split]
+    plain = Array.new(20_000) { Array.new(random.rand(1..7)) { parts.sample(random:) }.join }.select { |formula| Xlsxrb::ExcelInput.__send__(:plain_formula?, formula) }
+    assert_operator(plain.size, :>, 500)
+    plain.each do |formula|
+      text = formula.delete_prefix("=")
+      assert_equal([formula, nil], [formula, Xlsxrb::ExcelInput.formula_problem(formula) || Xlsxrb::ExcelInput::Scan.new(text, :cell).problem || Xlsxrb::ExcelInput::Neighbors.new(text, :cell).problem])
+    end
+  end
+
+  test "the time to read a formula grows with its length only" do
+    # The time of the processor does not grow with what else the machine does. RBS runtime checks wrap every method,
+    # so there is no limit under them.
+    limit = defined?(RBS::Test) ? Float::INFINITY : 0.5
+    time = lambda do |text|
+      started = Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID)
+      Xlsxrb::ExcelInput.__send__(:plain_formula?, text)
+      Xlsxrb::ExcelInput::Neighbors.new(text, :cell).problem
+      Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID) - started
+    end
+    ["(", "F(", "F(A1,", "(A1+", "F(,", "A1:", "-", "a ", "1,", "{1,", "{", "{\"", "\"", "[[", "'", "@", "$A", "'a'!", "T[["].each do |part|
+      [250, 8000].each { |size| assert_operator(Array.new(3) { time[part * (size / part.size)] }.min, :<, limit, "#{part.inspect} #{size}") }
+    end
+  end
+
   test "formula_problem knows what a rule and a name do not take" do
     { "foo bar" => "has a space between two values, which Excel does not take here", "A1:B2,C1" => "has a union of ranges, which Excel does not take here",
       "SUM((A1,B1))>0" => "has a union of ranges, which Excel does not take here", "SUM(A1:B1 A1:A2)>0" => "has a space between two values, which Excel does not take here",
