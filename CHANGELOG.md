@@ -16,6 +16,8 @@ Upgrading from 0.4.x: see [docs/UPGRADING-0.5.md](docs/UPGRADING-0.5.md). This r
 - These raise `ArgumentError` too, and warned since 0.4.8:
   - `sparkline_group`, `formula`, `shared_formula`, `array_formula`, and `phonetic_properties=` with a value of another type for a number or a flag.
   - An unknown keyword with the value nil in `sheet_protection`, in `filter_column` with `type:`, and in `Elements::ConditionalFormat`, and any in a Hash of `conditional_formats:` or `print_titles:` of `Elements::Worksheet`.
+- `Elements::Table.new` with `id:` and without `style_info:` or `auto_filter:` has the default style and a filter on its range, as one without an id, and nil for one of them in `with` gives the default too ([ADR 0067](docs/adr/0067-a-table-and-a-chart-have-the-look-they-are-written-with.md)). Such a table had neither. Give `false` for a table without them. `style_info` and `auto_filter` return what the table is written with; they returned nil.
+- `Elements::Chart.new` without `legend:` has a legend at the right in `legend` and `to_h` ([ADR 0067](docs/adr/0067-a-table-and-a-chart-have-the-look-they-are-written-with.md)). `legend` returned nil, as for a chart without one. The file is the same.
 - The formulas that 0.4.10 warns about, such as `)SUM(`, `1 2`, `1..2`, `A1,,B1`, `@@`, and `{A1}`, raise `ArgumentError` in `Xlsxrb.build` and in a stream, as other formulas do with which Excel does not open a file ([ADR 0051](docs/adr/0051-input-excel-cannot-open-is-rejected-where-it-is-given.md)), and `Workbook#errors` reports them.
 - `category_ref_type:` of a chart series takes `:number` and nil only, and the words of the file, such as `sort_by: "cellColor"` and `operator: "greaterThan"`, raise `ArgumentError` in `filter_column`, in `sort_state`, and in `Elements::ConditionalFormatThreshold`, `Elements::IconSet`, `Elements::CustomFilter`, `Elements::DynamicFilter`, and `Elements::IconFilter` ([ADR 0024](docs/adr/0024-canonical-snake-case-symbols-for-ooxml-enums.md)). They warned since 0.4.1.
 - `filter_column` takes the attributes of `Elements::FilterColumn` by their names only: `values:`, `filters:`, `and:`, and `dynamic_type:` with a `type:` raise `ArgumentError` that names what takes their place, `filters:`, `custom_filters:`, `custom_filters_and:`, or `dynamic_filter: { type: }`. They warned since 0.4.1.
@@ -41,6 +43,7 @@ Upgrading from 0.4.x: see [docs/UPGRADING-0.5.md](docs/UPGRADING-0.5.md). This r
 
 ### Fixed
 - `conditional_format` takes `Elements::ColorScale.new`, `Elements::DataBar.new`, and `Elements::IconSet.new` without an attribute as it takes `{}`, for the defaults. It raised `NoMethodError`.
+- `with` of a table that takes the header row away takes a filter on the range of the table away too, as Excel has none there. The filter was written on the first row of the data.
 
 ## [0.4.10] - 2026-12-31
 

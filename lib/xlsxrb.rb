@@ -2581,7 +2581,8 @@ module Xlsxrb
         t_parser.parse
         table = t_listener.table or next
         {
-          **table.except(*DslHelpers::TABLE_UNHELD_KEYS),
+          # A table of a file has only the style and the filter that the file gives it.
+          style_info: false, auto_filter: false, **table.except(*DslHelpers::TABLE_UNHELD_KEYS),
           filter_columns: filter_listener.filter_columns, sort_state: sort_listener.sort_state
         }
       end

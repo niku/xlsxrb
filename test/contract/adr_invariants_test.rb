@@ -1996,6 +1996,42 @@ class AdrInvariantsTest < Test::Unit::TestCase
     end
   end
 
+  # ADR 0067: a table and a chart have the look that they are written with.
+  def test_adr_0067_a_table_and_a_chart_have_the_look_they_are_written_with
+    elements = Xlsxrb::Elements
+    options = { ref: "A1:B3", columns: %w[a b] }
+    medium = elements::TableStyleInfo.new(name: "TableStyleMedium2", show_row_stripes: true)
+    look = ->(table) { [table.style_info, table.auto_filter&.ref] }
+    # The style, and the range of the filter.
+    cases = {
+      {} => [medium, "A1:B3"], { id: 4 } => [medium, "A1:B3"], { style_info: nil, auto_filter: nil, id: 4 } => [medium, "A1:B3"],
+      { style_info: false } => [nil, "A1:B3"], { auto_filter: false, id: 4 } => [medium, nil], { header_row_count: 0 } => [medium, nil], { style_info: false, auto_filter: false } => [nil, nil]
+    }
+    rows = [%w[a b], [1, 2], [3, 4]]
+    cases.each do |given, expected|
+      table = elements::Table.new(**options, **given)
+      assert_equal(expected, look.call(table), given)
+      # A loaded table is equal to the one that the workbook holds, however it was given, and to one made from its Hash.
+      plain = Xlsxrb.build { |workbook| workbook.sheet("S") { |sheet| rows.each { |row| sheet.row(row) } } }
+      definition = ->(workbook) { workbook.sheet("S") { |sheet| rows.each { |row| sheet.row(row) }.then { sheet.table("A1:B3", columns: %w[a b], **given) } } }
+      built = Xlsxrb.build(&definition)
+      files = [Xlsxrb.write(plain.with(sheets: [plain.sheets.first.with(tables: [table])])), Xlsxrb.write(built), Xlsxrb.write(&definition)]
+      loaded = files.map { |file| Xlsxrb.load(StringIO.new(file)).sheets.first.tables.first }
+      assert_equal([expected], loaded.map(&look).uniq, given)
+      assert_equal([built.sheets.first.tables.first], [*loaded, elements::Table.new(**loaded.first.to_h)].uniq, given)
+    end
+    table = elements::Table.new(**options)
+    bare = table.with(style_info: false, auto_filter: false)
+    assert_equal([[nil, nil], table, [medium, nil]], [look.call(bare), bare.with(style_info: nil, auto_filter: nil), look.call(bare.with(style_info: nil))])
+    # The filter goes and comes with the header row.
+    headless = [table.with(header_row_count: 0), table.with(header_row_shown: false)]
+    assert_equal([[medium, nil], table.ref], [headless.map(&look).uniq.first, headless.last.with(header_row_count: 1).auto_filter.ref])
+
+    chart = elements::Chart.new(type: :line)
+    assert_equal([:right, chart, chart], [chart.legend.position, elements::Chart.new(type: :line, legend: { position: :right }), chart.with(legend: false).with(legend: nil)])
+    assert_equal([nil, { type: :line, legend: false }], [chart.with(legend: false).legend, elements::Chart.new(type: :line, legend: false).to_h])
+  end
+
   private
 
   # Checks that the elements which +method+ makes of each of +given+ are equal when they are built, streamed, and

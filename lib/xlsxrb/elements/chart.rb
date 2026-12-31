@@ -1899,7 +1899,7 @@ module Xlsxrb
       # @param title [Elements::ChartTitle, Hash, String, nil] Title.
       # @param auto_title_deleted [Boolean, nil] Whether a chart without a title has none, where Excel would show the name of the only series.
       # @param series [Array<Elements::ChartSeries, Hash>, nil] Series.
-      # @param legend [Elements::ChartLegend, Hash, false, nil]
+      # @param legend [Elements::ChartLegend, Hash, false, nil] Legend, false for a chart without one, or nil for one at the right.
       # @param data_labels [Elements::ChartDataLabels, Hash, nil] Data labels of the series that have none of their own.
       # @param category_axis [Elements::ChartAxis, Hash, nil] Category axis, or the horizontal axis of a scatter or bubble chart.
       # @param value_axis [Elements::ChartAxis, Hash, nil] Value axis.
@@ -1971,7 +1971,7 @@ module Xlsxrb
       def initialize(type: nil, name: nil, description: nil, title: nil, auto_title_deleted: nil, series: nil, legend: nil, data_labels: nil, category_axis: nil, value_axis: nil, secondary_value_axis: nil, series_axis: nil, plot_area: nil, chart_space: nil, data_table: nil, floor: nil, side_wall: nil, back_wall: nil, drop_lines: nil, high_low_lines: nil, series_lines: nil, up_down_bars: nil, pivot_formats: nil, band_formats: nil, view_3d: nil, protection: nil, print_settings: nil, grouping: nil, bar_direction: nil, gap_width: nil, gap_depth: nil, overlap: nil, vary_colors: nil, smooth: nil, marker: nil, scatter_style: nil, radar_style: nil, bar_shape: nil, bubble_3d: nil, bubble_scale: nil, show_negative_bubbles: nil, size_represents: nil, wireframe: nil, first_slice_angle: nil, hole_size: nil, of_pie_type: nil, split_type: nil, split_position: nil, custom_split: nil, second_pie_size: nil, style: nil, rounded_corners: nil, plot_visible_only: nil, display_blanks_as: nil, show_data_labels_over_max: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, width_emu: nil, height_emu: nil, edit_as: nil, frame_title: nil, frame_macro: nil, frame_hidden: nil, frame_no_group: nil, published: nil, locks_with_sheet: nil, prints_with_sheet: nil)
         hold_given(
           type: type, name: name, description: description, title: title, auto_title_deleted: auto_title_deleted,
-          series: series, legend: legend, data_labels: data_labels, category_axis: category_axis,
+          series: series, legend: legend.nil? ? DslHelpers::CHART_LEGEND : legend, data_labels: data_labels, category_axis: category_axis,
           value_axis: value_axis, secondary_value_axis: secondary_value_axis, series_axis: series_axis,
           plot_area: plot_area, chart_space: chart_space, data_table: data_table, floor: floor, side_wall: side_wall,
           back_wall: back_wall, drop_lines: drop_lines, high_low_lines: high_low_lines, series_lines: series_lines,
@@ -2022,9 +2022,8 @@ module Xlsxrb
         @auto_title_deleted ? true : false
       end
 
-      # Returns the legend, or nil for a chart without one. A chart that was made without +legend:+
-      # returns nil too, and is written with a legend at the right; {#to_h} has <tt>legend: false</tt> for a
-      # chart without a legend.
+      # Returns the legend, or nil for a chart without one. A chart that was made without +legend:+ has a
+      # legend at the right; {#to_h} has <tt>legend: false</tt> for a chart without a legend.
       #
       # @return [Elements::ChartLegend, nil]
       # @api public

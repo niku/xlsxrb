@@ -24,9 +24,6 @@ module Xlsxrb
 
       def self.write: (untyped target, sheets: untyped, ?shared_strings: untyped, ?shared_strings_index: untyped, ?styles: untyped, ?defined_names: untyped, ?core_properties: untyped, ?app_properties: untyped, ?custom_properties: untyped, ?workbook_protection: untyped, ?workbook_properties: untyped, ?workbook_view: untyped, ?calculation_properties: untyped, ?external_links: untyped, ?theme: untyped, ?workbook_attributes: untyped, ?compression_level: untyped) -> untyped
 
-      # The table style a table is written with when it names none.
-      DEFAULT_TABLE_STYLE_NAME: ::String
-
       # Returns the part name the background image of the sheet at +sheet_number+ (1-based) is written to.
       #
       # @api private

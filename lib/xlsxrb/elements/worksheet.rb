@@ -294,10 +294,7 @@ module Xlsxrb
         # the caller gave an object that is not frozen (ADR 0015).
         (instance_variables - ROW_ATTRIBUTES).each { |name| instance_variable_set(name, Elements.frozen_value(instance_variable_get(name))) }
         freeze
-        return if Deprecation.called_from_library?(through: "new")
-
-        DslHelpers.check_idle_settings(@merged_cells, @freeze_pane)
-        DslHelpers.warn_bare_tables(@tables, tables)
+        DslHelpers.check_idle_settings(@merged_cells, @freeze_pane) unless Deprecation.called_from_library?(through: "new")
       end
 
       # Returns whether the worksheet uses the 1904 date system.
@@ -674,7 +671,6 @@ module Xlsxrb
           # What the sheet had is not given by the caller.
           DslHelpers.check_idle_settings(sheet.merged_cells - merged_cells, (sheet.freeze_pane unless sheet.freeze_pane == freeze_pane))
         end
-        DslHelpers.warn_bare_tables(sheet.tables, changes[:tables]) if changes.key?(:tables) && !Deprecation.called_from_library?
         DslHelpers.check_given_values(sheet, given, self) if DslHelpers.rejected_values(sheet, given).any? && !Deprecation.called_from_library?
         @kept ? @kept.carry(self, sheet) : sheet
       end

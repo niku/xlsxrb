@@ -836,8 +836,7 @@ module Xlsxrb
           # The name that the writer gives a table without one.
           updates[:name] = tbl.name || DslHelpers.free_table_name(table_id, taken_names)
           updates[:display_name] = tbl.display_name || updates[:name]
-          filter_ref = DslHelpers.table_filter_ref(tbl.ref, tbl.totals_row_count) if tbl.ref
-          updates[:auto_filter] = ({ ref: filter_ref } if filter_ref && tbl.header_row_shown? && tbl.deconstruct_keys(%i[auto_filter])[:auto_filter] != false) unless tbl.auto_filter
+          updates[:auto_filter] = false unless tbl.auto_filter
           updates[:columns] = tbl.columns.zip(DslHelpers.own_numbers(tbl.columns.map(&:id))).map { |column, number| column.with(id: number) }
           updates[:header_row_count] = nil if tbl.header_row_count == 1
           updates[:totals_row_count] = nil if tbl.totals_row_count.eql?(0)
@@ -918,14 +917,14 @@ module Xlsxrb
 
     # The style of a table as the writer writes it and a loaded table reports it: the default style
     # name when none is given, and row stripes unless they are turned off. false is a table without a style.
-    # A table with an id has only what it is given, so a style without a name stays without one.
-    #: (Elements::Table table) -> Elements::TableStyleInfo?
+    # A style without a name stays without one for a table with an id, as such a style of a file shows nothing.
+    #: (Elements::Table table) -> (Elements::TableStyleInfo | false)
     def written_table_style_info(table)
-      return nil if table.deconstruct_keys(%i[style_info])[:style_info] == false
+      style = table.style_info
+      return false unless style
 
-      given = table.style_info ? table.style_info.to_h.compact : {} #: Hash[Symbol, untyped]
-      name = Ooxml::WorkbookWriter::DEFAULT_TABLE_STYLE_NAME unless table.id && table.style_info
-      Elements::TableStyleInfo.new(name: name, show_row_stripes: true, **given)
+      name = DslHelpers::TABLE_STYLE[:name] unless table.id
+      Elements::TableStyleInfo.new(name: name, show_row_stripes: true, **style.to_h.compact)
     end
 
     # The extension the image is written with.

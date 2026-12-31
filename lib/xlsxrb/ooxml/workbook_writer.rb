@@ -44,9 +44,6 @@ module Xlsxrb
         writer.write_to(target)
       end
 
-      # The table style a table is written with when it names none.
-      DEFAULT_TABLE_STYLE_NAME = "TableStyleMedium2"
-
       # Returns the part name the background image of the sheet at +sheet_number+ (1-based) is written to.
       #
       # @api private
@@ -2064,7 +2061,7 @@ module Xlsxrb
         af = tbl[:auto_filter]
         filter_ref = if af.is_a?(Hash) && af[:ref]
                        af[:ref]
-                     elsif af != false && !(tbl[:id] && af.nil?) && hrc != 0
+                     elsif af != false && hrc != 0
                        DslHelpers.table_filter_ref(tbl[:ref], tbl[:totals_row_count])
                      end
         criteria = tbl[:filter_columns].to_h
@@ -2118,16 +2115,16 @@ module Xlsxrb
         end
         b.close_tag("tableColumns")
 
-        # A table of a workbook has its id, and is written with the style it has, which can be none.
+        # A table is written with the style it has, which can be none, and one that says nothing with the default style.
         given_style = tbl[:style_info]
-        unstyled = given_style == false || (tbl[:id] && given_style.nil?)
+        unstyled = given_style == false
         style = case given_style
                 when nil, false then {}
                 when String, Symbol then { name: given_style.to_s }
                 else given_style.to_h
                 end
 
-        style_attrs = { name: style[:name] || (DEFAULT_TABLE_STYLE_NAME unless tbl[:id]) }.compact #: Hash[Symbol, String]
+        style_attrs = { name: style[:name] || (DslHelpers::TABLE_STYLE[:name] unless tbl[:id] && given_style) }.compact #: Hash[Symbol, String]
 
         style_attrs[:showFirstColumn] = style[:show_first_column] ? "1" : "0" unless style[:show_first_column].nil?
         style_attrs[:showLastColumn] = style[:show_last_column] ? "1" : "0" unless style[:show_last_column].nil?

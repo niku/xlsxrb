@@ -6545,7 +6545,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     end)
     chart = Xlsxrb::Elements::Chart.new(type: :bar, legend: false)
     assert_equal([{ type: :bar, legend: false }, nil], [chart.to_h, chart.legend])
-    assert_equal({ type: :bar }, chart.with(legend: nil).to_h)
+    assert_equal({ type: :bar, legend: { position: :right } }, chart.with(legend: nil).to_h)
     assert_equal(:top, chart.with(legend: { position: :top }).legend.position)
     message = "legend must be an Elements::ChartLegend, a Hash, false, or nil (got true)"
     assert_raise(ArgumentError.new(message)) { Xlsxrb.build(&one_sheet_with_chart { |s| s.chart(:line, legend: true) }) }

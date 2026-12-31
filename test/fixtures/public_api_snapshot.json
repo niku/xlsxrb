@@ -21952,7 +21952,11 @@
     "Xlsxrb::Elements::CellFormat": {},
     "Xlsxrb::Elements::CellProtection": {},
     "Xlsxrb::Elements::CellStyle": {},
-    "Xlsxrb::Elements::Chart": {},
+    "Xlsxrb::Elements::Chart": {
+      "legend": {
+        "position": ":right"
+      }
+    },
     "Xlsxrb::Elements::ChartAxis": {},
     "Xlsxrb::Elements::ChartBandFormat": {},
     "Xlsxrb::Elements::ChartDataLabel": {},
@@ -22110,7 +22114,11 @@
     "Xlsxrb::Elements::SplitPane": {},
     "Xlsxrb::Elements::Styles": {},
     "Xlsxrb::Elements::Table": {
-      "columns": []
+      "columns": [],
+      "style_info": {
+        "name": "TableStyleMedium2",
+        "show_row_stripes": true
+      }
     },
     "Xlsxrb::Elements::TableColumn": {},
     "Xlsxrb::Elements::TableStyle": {},

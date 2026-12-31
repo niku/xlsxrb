@@ -1179,9 +1179,12 @@ module Xlsxrb
     # : (String ref, untyped totals_row_count) -> String
     def self.table_filter_ref: (String ref, untyped totals_row_count) -> String
 
+    # The style of a table that is made without one.
+    TABLE_STYLE: untyped
+
     # Returns the keywords given to {Elements::Table#with} with those that follow from them. A
     # display name that is the name of the table, and a filter on the rows of the table, are the
-    # ones a new name and a new range have too.
+    # ones a new name and a new range have too. Such a filter goes with the header row.
     #
     # @param changes [Hash{Symbol => Object}]
     # @param table [Elements::Table]
@@ -1189,27 +1192,6 @@ module Xlsxrb
     # @api private
     # : (Hash[Symbol, untyped] changes, Elements::Table table) -> Hash[Symbol, untyped]
     def self.held_table_changes: (Hash[Symbol, untyped] changes, Elements::Table table) -> Hash[Symbol, untyped]
-
-    # What a table that is made without an id gets by default.
-    TABLE_LOOKS: untyped
-
-    # Warns about a table with an id that has no style or no filter because +given+ has none. A table without an
-    # id gets the default ones.
-    #
-    # @param table [Elements::Table]
-    # @param given [Hash{Symbol => Object}] What the caller gave for the table.
-    # @param asked [Array<Symbol>] What to look for in +given+.
-    # @api private
-    # : (Elements::Table table, Hash[Symbol, untyped] given, ?Array[Symbol] asked) -> void
-    def self.warn_bare_table: (Elements::Table table, Hash[Symbol, untyped] given, ?Array[Symbol] asked) -> void
-
-    # Warns, as {warn_bare_table} does, about the tables that a caller gives to a worksheet as Hashes.
-    #
-    # @param tables [Array<Elements::Table>] The tables of the worksheet.
-    # @param given [Array, nil] The same as the caller gave them.
-    # @api private
-    # : (Array[Elements::Table] tables, untyped given) -> void
-    def self.warn_bare_tables: (Array[Elements::Table] tables, untyped given) -> void
 
     # Returns the columns of a table with Symbol keys. A table takes its columns through this where the
     # caller gives them. A column that is a name is returned as it is.
@@ -3089,8 +3071,12 @@ module Xlsxrb
     # : (Elements::ChartErrorBars bars, String? name) -> Elements::ChartErrorBars
     def self.error_bars_of_sheet: (Elements::ChartErrorBars bars, String? name) -> Elements::ChartErrorBars
 
+    # The legend of a chart that is made without one.
+    CHART_LEGEND: untyped
+
     # Returns the attributes that change with +changes+, which with of a chart is given: a size takes the place of the end,
-    # a new grouping sets the overlap, and the data labels of the chart stay apart from those of its series.
+    # a new grouping sets the overlap, the data labels of the chart stay apart from those of its series, and nil for the
+    # legend is the one of a new chart.
     #
     # @api private
     # : (Hash[Symbol, untyped] changes, Elements::Chart chart) -> Hash[Symbol, untyped]

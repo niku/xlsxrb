@@ -2056,8 +2056,6 @@ module Xlsxrb
       TABLE_UNHELD_KEYS.each { |key| reject_unwritten_keyword(key, nil, "table") if opts.key?(key) }
       hold_table_filter!(opts)
       table_filter_options!(opts, ref)
-      # A table with an id has only the filter and the style that it is given, so the ones it gets by default are given.
-      opts[:auto_filter] = opts.fetch(:header_row_count, 1).positive? if opts[:id] && !opts.key?(:auto_filter)
       # false is a table without a style.
       case (style = opts[:style_info])
       when nil, false, Elements::TableStyleInfo then nil
@@ -2068,8 +2066,6 @@ module Xlsxrb
       else
         reject_value("table style_info", "the name of a table style, or a Hash of name: and the flags of the style", style)
       end
-      # A style without a name is one that shows nothing, as Excel's "None", for a table with an id.
-      opts[:style_info] = { name: Ooxml::WorkbookWriter::DEFAULT_TABLE_STYLE_NAME } if opts[:id] && !opts.key?(:style_info)
 
       columns = case columns when Array then columns else [columns] end
       {
@@ -2165,9 +2161,12 @@ module Xlsxrb
       totals.positive? ? ref.sub(/\d+\z/) { |last| (last.to_i - totals).to_s } : ref
     end
 
+    # The style of a table that is made without one.
+    TABLE_STYLE = { name: "TableStyleMedium2", show_row_stripes: true }.freeze
+
     # Returns the keywords given to {Elements::Table#with} with those that follow from them. A
     # display name that is the name of the table, and a filter on the rows of the table, are the
-    # ones a new name and a new range have too.
+    # ones a new name and a new range have too. Such a filter goes with the header row.
     #
     # @param changes [Hash{Symbol => Object}]
     # @param table [Elements::Table]
@@ -2182,44 +2181,9 @@ module Xlsxrb
       ref = changes.fetch(:ref, table.ref)
       follows = !changes.key?(:auto_filter) && table.auto_filter&.ref == table_filter_ref(table.ref.to_s, table.totals_row_count)
       totals = changes.fetch(:totals_row_count) { changes[:totals_row_shown] && table.totals_row_count.to_i.zero? ? 1 : table.totals_row_count }
-      made[:auto_filter] = { ref: table_filter_ref(ref, totals) } if follows && ref.is_a?(String)
+      headless = changes.fetch(:header_row_count) { changes[:header_row_shown] == false ? 0 : table.header_row_count }.eql?(0)
+      made[:auto_filter] = ({ ref: table_filter_ref(ref, totals) } unless headless) if follows && ref.is_a?(String)
       { **Elements::AutoFilter.changes_apart(changes, table.auto_filter), **made }
-    end
-
-    # What a table that is made without an id gets by default.
-    TABLE_LOOKS = %i[style_info auto_filter].freeze
-
-    # Warns about a table with an id that has no style or no filter because +given+ has none. A table without an
-    # id gets the default ones.
-    #
-    # @param table [Elements::Table]
-    # @param given [Hash{Symbol => Object}] What the caller gave for the table.
-    # @param asked [Array<Symbol>] What to look for in +given+.
-    # @api private
-    #: (Elements::Table table, Hash[Symbol, untyped] given, ?Array[Symbol] asked) -> void
-    def self.warn_bare_table(table, given, asked = TABLE_LOOKS)
-      return unless table.id
-
-      bare = asked.select { |name| given[name].nil? }
-      # A table without a range or a header row has no filter by default either.
-      bare.delete(:auto_filter) unless table.ref && table.header_row_shown?
-      return if bare.empty?
-
-      Deprecation.warn(
-        "Elements::Table with id: and without #{bare.map { |name| "#{name}:" }.join(" and ")} is written without #{bare.size == 1 ? "it" : "them"}. " \
-        "Version 0.5.0 will give it the default, as a table without id: has it; give #{bare.map { |name| "#{name}: false" }.join(" and ")} for none.",
-        uplevel: nil
-      )
-    end
-
-    # Warns, as {warn_bare_table} does, about the tables that a caller gives to a worksheet as Hashes.
-    #
-    # @param tables [Array<Elements::Table>] The tables of the worksheet.
-    # @param given [Array, nil] The same as the caller gave them.
-    # @api private
-    #: (Array[Elements::Table] tables, untyped given) -> void
-    def self.warn_bare_tables(tables, given)
-      tables.zip(given || []) { |table, options| warn_bare_table(table, options) if options.is_a?(Hash) }
     end
 
     # Returns the columns of a table with Symbol keys. A table takes its columns through this where the
@@ -5708,8 +5672,12 @@ module Xlsxrb
     end
     private_class_method :error_bars_of_sheet
 
+    # The legend of a chart that is made without one.
+    CHART_LEGEND = { position: :right }.freeze
+
     # Returns the attributes that change with +changes+, which with of a chart is given: a size takes the place of the end,
-    # a new grouping sets the overlap, and the data labels of the chart stay apart from those of its series.
+    # a new grouping sets the overlap, the data labels of the chart stay apart from those of its series, and nil for the
+    # legend is the one of a new chart.
     #
     # @api private
     #: (Hash[Symbol, untyped] changes, Elements::Chart chart) -> Hash[Symbol, untyped]
@@ -5717,6 +5685,7 @@ module Xlsxrb
       held = chart.to_h
       given = changes[:series] ? { **changes, series: chart_series_list(changes[:series]).map(&:to_h) } : changes
       changes = { **resized_drawing(changes, held), **retyped_chart(changes, held), **regrouped_chart(given, held), **changes }
+      changes[:legend] = CHART_LEGEND if changes.fetch(:legend, false).nil?
       labels = held[:data_labels]
       return changes unless labels
 

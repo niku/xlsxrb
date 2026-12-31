@@ -2852,11 +2852,10 @@ class ElementsTest < Test::Unit::TestCase
     range = elements::AutoFilter.new(ref: "A1:A4")
     {
       { ref: "A1:A5", totals_row_count: 1, auto_filter: true } => range, { ref: "A1:A4", auto_filter: true } => range, { auto_filter: true } => nil,
-      { ref: "A1:A4", auto_filter: false } => nil, { ref: "A1:A4" } => nil, { id: 1, ref: "A1:A4" } => nil, { ref: "A1:A9", auto_filter: { ref: "A1:A4" } } => range
+      { ref: "A1:A4", auto_filter: false } => nil, { ref: "A1:A4" } => range, { id: 1, ref: "A1:A4" } => range, { ref: "A1:A4", header_row_count: 0 } => nil, { ref: "A1:A9", auto_filter: { ref: "A1:A4" } } => range
     }.each { |attributes, filter| assert_equal([filter], [table.call(**attributes).auto_filter], attributes) }
-    # Without a number a table is a new one, which gets a filter and a style unless they are turned off.
-    assert_equal([nil, false, false], [{}, { id: 1 }, { auto_filter: false }].map { |one| table.call(ref: "A1:A4", **one).instance_variable_get(:@auto_filter) })
-    assert_equal([nil, false], [{}, { id: 1 }].map { |one| table.call(ref: "A1:A4", **one).instance_variable_get(:@style_info) })
+    # false is held apart from a table that cannot have a filter.
+    assert_equal([false, nil], [{ auto_filter: false }, { header_row_count: 0 }].map { |one| table.call(ref: "A1:A4", **one).instance_variable_get(:@auto_filter) })
     style = elements::TableStyleInfo.new(name: "TableStyleLight1")
     assert_equal([style] * 2, [nil, 1].map { |id| table.call(id: id, ref: "A1:A4", style_info: style).style_info })
     filtered = table.call(ref: "A1:A4", filter_columns: { 0 => ["x"] })
@@ -5216,6 +5215,8 @@ class ElementsTest < Test::Unit::TestCase
       [Xlsxrb::Elements::DefinedName, :value] => "",
       [Xlsxrb::Elements::Comment, :visible] => false,
       [Xlsxrb::Elements::Table, :columns] => [],
+      [Xlsxrb::Elements::Table, :style_info] => Xlsxrb::Elements::TableStyleInfo.new(name: "TableStyleMedium2", show_row_stripes: true),
+      [Xlsxrb::Elements::Chart, :legend] => Xlsxrb::Elements::ChartLegend.new(position: :right),
       [Xlsxrb::Elements::SparklineGroup, :sparklines] => [],
       **%i[fields row_fields column_fields page_fields data_fields].to_h { |attr| [[Xlsxrb::Elements::PivotTable, attr], []] },
       [Xlsxrb::Elements::PivotField, :show_all] => false,
@@ -5244,7 +5245,7 @@ class ElementsTest < Test::Unit::TestCase
         if empty_defaults.key?([klass, attr])
           expected_default = empty_defaults.fetch([klass, attr])
           assert_equal(expected_default, empty_deconstructed[attr], "#{klass}##{attr} default mismatch")
-          expected_empty_h[attr] = expected_default
+          expected_empty_h[attr] = expected_default.is_a?(Xlsxrb::Elements::ValueObject) ? expected_default.to_h : expected_default
         else
           assert_equal([(klass.const_get(:VALUE_LISTS).include?(attr) ? [] : nil)], [empty_deconstructed[attr]], "#{klass}##{attr} default mismatch")
         end
@@ -6376,7 +6377,8 @@ class ElementsTest < Test::Unit::TestCase
       assert_equal(["A1:B9", {}, "A2:B9"], read.call(owner.with(filter_columns: nil)))
       assert_equal(["A1:B9", { 0 => ["a"] }, nil], read.call(owner.with(sort_state: nil)))
       assert_equal(["A1:B9", { 0 => ["a"] }, "A3:B9"], read.call(owner.with(sort_state: { ref: "A3:B9" })))
-      assert_nil(owner.with(auto_filter: nil).auto_filter)
+      # A table has a filter unless it is told not to.
+      assert_nil(owner.with(auto_filter: owner.is_a?(elements::Table) ? false : nil).auto_filter)
     end
   end
 
@@ -9380,7 +9382,8 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(Xlsxrb::Elements::TableColumn.new(id: 2, name: "B"), table.columns.last)
     assert_equal(style, table.style_info)
     assert_same(style, Xlsxrb::Elements::Table.new(style_info: style).style_info)
-    assert_nil(Xlsxrb::Elements::Table.new.style_info)
+    assert_equal(Xlsxrb::Elements::TableStyleInfo.new(name: "TableStyleMedium2", show_row_stripes: true), Xlsxrb::Elements::Table.new.style_info)
+    assert_nil(Xlsxrb::Elements::Table.new(style_info: false).style_info)
     assert_equal([], Xlsxrb::Elements::Table.new.columns)
   end
 
@@ -9499,7 +9502,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(layout, legend.layout)
     assert_same(layout, Xlsxrb::Elements::ChartLegend.new(layout: layout).layout)
     assert_same(legend, Xlsxrb::Elements::Chart.new(type: :bar, legend: legend).legend)
-    assert_nil(Xlsxrb::Elements::Chart.new(type: :bar).legend)
+    assert_equal(Xlsxrb::Elements::ChartLegend.new(position: :right), Xlsxrb::Elements::Chart.new(type: :bar).legend)
     # to_h gives the legend, its entries, and its layout as the Hashes the constructors take.
     as_hash = { position: :top_right, overlay: false, entries: [{ index: 0, delete: true }, { index: 1, font: { bold: true } }], layout: { target: :inner, x: 0.5 }, line: { width: 2.0 } }
     assert_equal(as_hash, legend.to_h)

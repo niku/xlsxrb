@@ -144,11 +144,7 @@ module Xlsxrb
       # @rbs %a{rbs:test:skip}
       #: (**untyped changes) -> self
       def with(**changes)
-        changed = super(**DslHelpers.held_table_changes(changes, self))
-        # What a table with an id had already is not given by the caller.
-        given = id ? changes.slice(*DslHelpers::TABLE_LOOKS) : { style_info: @style_info, auto_filter: @auto_filter, **changes }
-        DslHelpers.warn_bare_table(changed, given, id ? given.keys : DslHelpers::TABLE_LOOKS) unless Deprecation.called_from_library?
-        changed
+        super(**DslHelpers.held_table_changes(changes, self))
       end
 
       # Number of the table, which no other table of the workbook has.
@@ -190,8 +186,9 @@ module Xlsxrb
       # Named cell style of the totals row.
       attr_reader :totals_row_cell_style #: String?
 
-      # Returns the filter with its criteria and the sort state of the table, or nil for a table without one. {#to_h} has
-      # `auto_filter: false` for a table that was made without a filter, and for one of a workbook that has none.
+      # Returns the filter with its criteria and the sort state of the table, or nil for a table without one. A table
+      # that was made without `auto_filter:` has a filter on its range, unless it has no header row. {#to_h} has
+      # `auto_filter: false` for a table without a filter.
       # @return [Elements::AutoFilter, nil]
       # @api public
       #: () -> Elements::AutoFilter?
@@ -199,9 +196,9 @@ module Xlsxrb
         @auto_filter || nil
       end
 
-      # Returns the style, or nil for a table without one. A table that was made without `style_info:`
-      # returns nil too, and is written with the default style; {#to_h} has `style_info: false` for a
-      # table that was made without a style, and for one of a workbook that has none.
+      # Returns the style, or nil for a table without one. A table that was made without `style_info:` has the
+      # style that Excel gives a new table, `TableStyleMedium2` with row stripes. {#to_h} has `style_info: false`
+      # for a table without a style.
       #
       # @return [Elements::TableStyleInfo, nil]
       # @api public
@@ -210,7 +207,6 @@ module Xlsxrb
         @style_info || nil
       end
 
-      # @rbs %a{rbs:test:skip}
       #: (?id: Integer?, ?name: String?, ?display_name: String?, ?ref: String?, ?totals_row_count: Integer?, ?header_row_count: Integer?, ?columns: Array[Elements::TableColumn | Hash[Symbol, untyped] | String | Symbol]?, ?style_info: (Elements::TableStyleInfo | Hash[Symbol, untyped] | bool)?, ?auto_filter: (Elements::AutoFilter | Hash[Symbol, untyped] | String | bool)?, ?totals_row_shown: bool?, ?header_row_shown: bool?, ?filter_columns: Hash[Integer, Elements::FilterColumn | Hash[Symbol, untyped] | Array[untyped]]?, ?sort_state: (Elements::SortState | Hash[Symbol, untyped])?, ?comment: String?, ?header_row_differential_format_id: Integer?, ?data_differential_format_id: Integer?, ?totals_row_differential_format_id: Integer?, ?header_row_border_differential_format_id: Integer?, ?table_border_differential_format_id: Integer?, ?totals_row_border_differential_format_id: Integer?, ?header_row_cell_style: String?, ?data_cell_style: String?, ?totals_row_cell_style: String?) -> void
       def initialize(id: nil, name: nil, display_name: nil, ref: nil, totals_row_count: nil, header_row_count: nil, columns: nil, style_info: nil, auto_filter: nil, totals_row_shown: nil, header_row_shown: nil,
                      filter_columns: nil, sort_state: nil, comment: nil, header_row_differential_format_id: nil, data_differential_format_id: nil, totals_row_differential_format_id: nil,
@@ -233,12 +229,12 @@ module Xlsxrb
         numbers = DslHelpers.own_numbers(held.map(&:id))
         @columns = held.zip(numbers).map { |column, number| column.id ? column : column.with(id: number) }
         @style_info = case style_info
+                      when nil then TableStyleInfo.new(**DslHelpers::TABLE_STYLE)
                       when Hash then TableStyleInfo.new(**style_info)
                       else style_info
                       end
-        # A table with an id is one of a workbook, and has only the filter and the style that it holds.
-        bare = id ? false : nil
-        @style_info ||= bare if @style_info.nil?
+        # Excel has no filter for a table without a header row.
+        auto_filter = true if auto_filter.nil? && header_row_shown?
         filter = case auto_filter
                  when nil, false then nil
                  when true then (AutoFilter.new(ref: DslHelpers.table_filter_ref(ref, @totals_row_count)) if ref)
@@ -251,7 +247,7 @@ module Xlsxrb
         @auto_filter = if filter
                          AutoFilter.new(ref: filter.ref, filter_columns: @filter_columns, sort_state: @sort_state)
                        else
-                         (auto_filter == false ? false : bare)
+                         (false if auto_filter == false)
                        end
         @comment = comment
         @header_row_differential_format_id = header_row_differential_format_id
@@ -264,7 +260,6 @@ module Xlsxrb
         @data_cell_style = data_cell_style
         @totals_row_cell_style = totals_row_cell_style
         freeze
-        DslHelpers.warn_bare_table(self, { style_info: style_info, auto_filter: auto_filter }) unless Deprecation.called_from_library?(through: "new")
       end
 
       # The number of header or totals rows: +count+, or 1 or 0 from the flag that shows the row.

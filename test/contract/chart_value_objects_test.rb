@@ -174,6 +174,8 @@ class ChartValueObjectsTest < Test::Unit::TestCase
       flags = kinds.flat_map { |_kind, spec| spec.fetch(:values).select { |_key, type| type == :boolean }.keys }.uniq
       flags.each { |flag| assert_equal([[false, true], ON.include?(flag)], [[false, true].map { |given| klass.new(flag => given).public_send(:"#{flag}?") }, klass.new.public_send(:"#{flag}?")], "#{name} #{flag}") }
       lists = klass.const_get(:VALUE_LISTS)
+      # A chart without legend: has one (ADR 0067).
+      taken -= [:legend] if name == :Chart
       (taken - flags).each { |key| assert_equal([(lists.include?(key) ? [] : nil)], [klass.new.public_send(key)], "#{name} #{key}") }
     end
   end

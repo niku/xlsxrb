@@ -1790,7 +1790,7 @@ module Xlsxrb
       # @param title [Elements::ChartTitle, Hash, String, nil] Title.
       # @param auto_title_deleted [Boolean, nil] Whether a chart without a title has none, where Excel would show the name of the only series.
       # @param series [Array<Elements::ChartSeries, Hash>, nil] Series.
-      # @param legend [Elements::ChartLegend, Hash, false, nil]
+      # @param legend [Elements::ChartLegend, Hash, false, nil] Legend, false for a chart without one, or nil for one at the right.
       # @param data_labels [Elements::ChartDataLabels, Hash, nil] Data labels of the series that have none of their own.
       # @param category_axis [Elements::ChartAxis, Hash, nil] Category axis, or the horizontal axis of a scatter or bubble chart.
       # @param value_axis [Elements::ChartAxis, Hash, nil] Value axis.
@@ -1884,9 +1884,8 @@ module Xlsxrb
       # : () -> bool
       def auto_title_deleted?: () -> bool
 
-      # Returns the legend, or nil for a chart without one. A chart that was made without +legend:+
-      # returns nil too, and is written with a legend at the right; {#to_h} has <tt>legend: false</tt> for a
-      # chart without a legend.
+      # Returns the legend, or nil for a chart without one. A chart that was made without +legend:+ has a
+      # legend at the right; {#to_h} has <tt>legend: false</tt> for a chart without a legend.
       #
       # @return [Elements::ChartLegend, nil]
       # @api public
