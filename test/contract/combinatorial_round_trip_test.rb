@@ -162,6 +162,23 @@ class CombinatorialRoundTripTest < Test::Unit::TestCase
     assert_operator(count, :>, 500)
   end
 
+  test "bars and columns that a chart becomes with a new type are those of a new chart" do
+    series = [{ categories: "S!$A$1:$A$2", values: "S!$B$1:$B$2" }]
+    build = ->(type) { Xlsxrb.build { |w| w.sheet("S") { |s| s.chart(type: type, series: series) } } }
+    chart_of = ->(workbook) { workbook.sheets.first.charts.first }
+    look = ->(chart) { chart.to_h.slice(:type, :bar_direction, :grouping) }
+    { bar: :column, line: :column, area: :bar, bar3d: :column3d, line3d: :bar3d }.each do |before, after|
+      workbook = build[before]
+      changed = workbook.with(sheets: [workbook.sheets.first.with(charts: [chart_of[workbook].with(type: after)])])
+      assert_equal(look[chart_of[build[after]]], look[chart_of[Xlsxrb.load(StringIO.new(Xlsxrb.write(changed)))]], "#{before} to #{after}")
+    end
+    chart = chart_of[build[:bar]]
+    assert_equal(:bar, chart.with(type: :column, bar_direction: :bar).bar_direction)
+    assert_equal(:standard, chart_of[build[:line]].with(type: :column3d, grouping: :standard).grouping)
+    column = chart_of[build[:column]]
+    assert_equal(column, column.with(**column.to_h))
+  end
+
   test "the horizontal axis of a scatter chart has the keywords of an axis with numbers" do
     axis = { cross_between: :mid_category, display_units: { built_in_unit: :thousands } }
     write = ->(type) { ->(w) { w.sheet("S") { |s| s.chart(type: type, series: [{ categories: "S!$A$1:$A$2", values: "S!$B$1:$B$2" }], category_axis: axis) } } }

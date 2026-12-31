@@ -6041,6 +6041,17 @@ class DslHelpersChartKeywordsTest < Test::Unit::TestCase
     assert_raise(KeyError) { part.call(:bogus, {}) }
   end
 
+  test "retyped_chart returns what bars and columns have as a new type" do
+    retyped = Xlsxrb::DslHelpers.method(:retyped_chart)
+    bars = { type: :bar, bar_direction: :bar, grouping: :stacked }
+    %i[column column3d].each { |type| assert_equal({ bar_direction: :column }, retyped.call({ type: type }, bars)) }
+    line = { type: :line, grouping: :standard }
+    %i[bar column bar3d column3d].each { |type| assert_equal({ grouping: nil }, retyped.call({ type: type }, line)) }
+    assert_equal({ bar_direction: :column, grouping: nil }, retyped.call({ type: :column }, { **line, bar_direction: :bar }))
+    [[{ type: :bar }, bars], [{ type: :line }, line], [{}, bars], [{ type: :column }, { type: :bar }], [{ type: :column }, { type: :line, grouping: :stacked }],
+     [{ type: :column3d }, { type: :bar3d, grouping: :standard }]].each { |changes, held| assert_equal({}, retyped.call(changes, held)) }
+  end
+
   test "a value object is rejected where the part of a chart does not take what it holds" do
     axis = Xlsxrb::Elements::ChartAxis
     {

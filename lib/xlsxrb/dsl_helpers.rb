@@ -5664,7 +5664,7 @@ module Xlsxrb
     def self.chart_changes(changes, chart)
       held = chart.to_h
       given = changes[:series] ? { **changes, series: chart_series_list(changes[:series]).map(&:to_h) } : changes
-      changes = { **resized_drawing(changes, held), **regrouped_chart(given, held), **changes }
+      changes = { **resized_drawing(changes, held), **retyped_chart(changes, held), **regrouped_chart(given, held), **changes }
       labels = held[:data_labels]
       return changes unless labels
 
@@ -5942,6 +5942,22 @@ module Xlsxrb
         %i[bar column].include?(type) && %i[stacked percent_stacked].include?(item[:grouping] || chart[:grouping])
       end
       stacked ? chart.merge(overlap: 100) : chart
+    end
+
+    # Returns the direction and the grouping that bars and columns have as a new type of a chart. A chart that
+    # was built or read holds those of the type that it had.
+    #
+    # @param changes [Hash{Symbol => Object}] The keywords given to with.
+    # @param held [Hash{Symbol => Object}] What the chart holds.
+    # @return [Hash{Symbol => Object}]
+    # @api private
+    #: (Hash[Symbol, untyped] changes, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+    def self.retyped_chart(changes, held)
+      type = changes[:type]
+      follows = {} #: Hash[Symbol, untyped]
+      follows[:bar_direction] = :column if COLUMN_TYPES.value?(type) && held[:bar_direction]
+      follows[:grouping] = nil if CLUSTERED_TYPES.include?(type) && !CLUSTERED_TYPES.include?(held[:type]) && held[:grouping] == :standard
+      follows
     end
 
     # Returns the overlap that a new grouping gives a chart: the one of {stacked_chart} for bars that

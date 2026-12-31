@@ -3214,6 +3214,16 @@ module Xlsxrb
     # : (Hash[Symbol, untyped] chart) -> Hash[Symbol, untyped]
     def self.stacked_chart: (Hash[Symbol, untyped] chart) -> Hash[Symbol, untyped]
 
+    # Returns the direction and the grouping that bars and columns have as a new type of a chart. A chart that
+    # was built or read holds those of the type that it had.
+    #
+    # @param changes [Hash{Symbol => Object}] The keywords given to with.
+    # @param held [Hash{Symbol => Object}] What the chart holds.
+    # @return [Hash{Symbol => Object}]
+    # @api private
+    # : (Hash[Symbol, untyped] changes, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+    def self.retyped_chart: (Hash[Symbol, untyped] changes, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+
     # Returns the overlap that a new grouping gives a chart: the one of {stacked_chart} for bars that
     # are stacked, and none in the place of that one for bars that no longer are.
     #

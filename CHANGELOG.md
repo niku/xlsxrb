@@ -10,6 +10,7 @@
   - `Xlsxrb::NumberFormatter::DATE_PATTERNS` and `MAX_FORMAT_CODE_LENGTH`.
 
 ### Fixed
+- `with(type: :column)` of a chart with bars that was built or loaded gives columns, and `with(type: :column3d)` too. The chart kept its bars. A line or an area chart that becomes one with bars or columns has the grouping of a new one.
 - `with` of a chart, of its parts, and of a pivot table takes what the object holds already, as itself or as its Hash. `chart.with(series: chart.series.map(&:to_h), title: "T")` raised `ArgumentError` for a scatter chart that Excel wrote, whose lines have a width and no color, and `pivot_table.with(**pivot_table.to_h)` could change the caption of the data.
 - `category_axis:` of a scatter and of a bubble chart takes `cross_between:` and `display_units:`, as the horizontal axis of such a chart is an axis with numbers. They were read and written, and raised `ArgumentError` when they were given.
 
