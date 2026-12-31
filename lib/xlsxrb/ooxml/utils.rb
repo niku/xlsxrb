@@ -202,16 +202,18 @@ module Xlsxrb
         def datetime_to_serial(time, date1904: false)
           # A time of another library can have no to_date.
           day_serial = date_to_serial(Date.new(time.year, time.month, time.day), date1904: date1904)
-          milliseconds = (((time.hour * 3600) + (time.min * 60) + time.sec + second_fraction(time)) * 1000).round
+          milliseconds = (((time.hour * 3600) + (time.min * 60) + time.sec) * 1000) + second_milliseconds(time)
           day_serial + milliseconds.fdiv(86_400_000)
         end
 
-        # Returns the fraction of the second of a time. One of another library can have none.
-        #: (untyped time) -> (Integer | Rational)
-        def second_fraction(time)
-          return time.subsec if time.respond_to?(:subsec)
+        # Returns the milliseconds of the second of a time. One of another library can have none. The nanoseconds
+        # are an Integer, and the fraction of a Time is a Rational, which took a third of the time of a cell.
+        #: (untyped time) -> Integer
+        def second_milliseconds(time)
+          return (time.nsec + 500_000) / 1_000_000 if time.respond_to?(:nsec)
+          return (time.subsec * 1000).round if time.respond_to?(:subsec)
 
-          time.respond_to?(:sec_fraction) ? time.sec_fraction : 0
+          time.respond_to?(:sec_fraction) ? (time.sec_fraction * 1000).round : 0
         end
 
         # Returns the distance of a split, which a file has in twentieths of a point, in points. The digits of

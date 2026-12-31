@@ -105,9 +105,10 @@ module Xlsxrb
       # : (Time | _DateTime time, ?date1904: bool) -> Float
       def self.datetime_to_serial: (Time | _DateTime time, ?date1904: bool) -> Float
 
-      # Returns the fraction of the second of a time. One of another library can have none.
-      # : (untyped time) -> (Integer | Rational)
-      def self.second_fraction: (untyped time) -> (Integer | Rational)
+      # Returns the milliseconds of the second of a time. One of another library can have none. The nanoseconds
+      # are an Integer, and the fraction of a Time is a Rational, which took a third of the time of a cell.
+      # : (untyped time) -> Integer
+      def self.second_milliseconds: (untyped time) -> Integer
 
       # Returns the distance of a split, which a file has in twentieths of a point, in points. The digits of
       # the numbers are taken here and in {split_twips}, so that 33.3 points are read as 33.3.

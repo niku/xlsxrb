@@ -109,7 +109,11 @@ class UtilsTest < Test::Unit::TestCase
         [false, true].each { |date1904| assert_equal(expected, utils.serial_to_datetime(utils.datetime_to_serial(time, date1904: date1904), date1904: date1904), [time.class, seconds].inspect) }
       end
     end
-    assert_equal([0.5r, 0.25r, 0], [Time.utc(2026, 1, 2, 3, 4, 5.5r), DateTime.new(2026, 1, 2, 3, 4, 5.25r), Struct.new(:sec).new(5)].map { |time| utils.second_fraction(time) })
+    assert_equal([500, 250, 750, 0], [Time.utc(2026, 1, 2, 3, 4, 5.5r), DateTime.new(2026, 1, 2, 3, 4, 5.25r), Struct.new(:subsec).new(0.75r), Struct.new(:sec).new(5)].map { |time| utils.second_milliseconds(time) })
+    # A part of a nanosecond does not change the millisecond.
+    { 499_999.9r => 0, 500_000 => 1, 1_499_999.9r => 1, 1_500_000 => 2, 999_499_999.9r => 999, 999_500_000 => 1000 }.each do |nanoseconds, milliseconds|
+      assert_equal(milliseconds, utils.second_milliseconds(Time.at(0, nanoseconds, :nsec)))
+    end
     # The number of a whole second is the one that it was without a fraction.
     [Time.utc(2026, 5, 20, 14, 35, 42), DateTime.new(2026, 5, 20, 14, 35, 42)].each { |time| assert_equal(46_162 + (52_542 / 86_400.0), utils.datetime_to_serial(time)) }
     assert_equal([5, 0], utils.serial_to_datetime(46_162 + (5 / 86_400.0)).then { |time| [time.sec, time.subsec] })

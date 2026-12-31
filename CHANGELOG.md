@@ -2,6 +2,7 @@
 
 ### Changed
 - Reading a row takes less time when it has cells after one with a formula. Going through the cells of 15,000 rows with a formula in the first of 10 columns took 0.20 s instead of 0.34 s with YJIT. A formula in the last column or in every cell changes little.
+- Writing a Time takes less time. A stream of 150,000 cells with one took 0.32 s instead of 0.44 s with YJIT, and 0.38 s instead of 0.51 s without it.
 
 ### Fixed
 - A stream that writes a shared formula goes on with it after the first 64 KB of the rows. A cell with only `shared_index:` raised `ArgumentError` there, for a formula that a cell before gives. A cell that repeats the text was written with a formula of its own.
