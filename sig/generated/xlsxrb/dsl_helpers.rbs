@@ -327,8 +327,12 @@ module Xlsxrb
     FILTER_KINDS: untyped
 
     # Warns about the criteria of a second kind, which are not written.
-    # : (untyped filter) -> void
-    def self.warn_filter_kinds: (untyped filter) -> void
+    #
+    # @param filter [Object] What a caller gives for a column. Only a Hash of attributes and a value object have kinds.
+    # @param context [String] What takes them, for the message.
+    # @api private
+    # : (untyped filter, ?String context) -> void
+    def self.warn_filter_kinds: (untyped filter, ?String context) -> void
 
     # Returns the criteria of a filter column of one type, or the attributes of a {Elements::FilterColumn}
     # as a Hash without a type.
@@ -972,6 +976,15 @@ module Xlsxrb
     # @return [String]
     # : (String | Symbol range, ?strict_excel_mode: bool) -> String
     def self.normalize_merge_range: (String | Symbol range, ?strict_excel_mode: bool) -> String
+
+    # Warns about the merged ranges and the frozen pane that a caller gives to a value object of a worksheet and that
+    # do nothing, as +merge+ and +freeze_pane+ do. Those of a file are held as they are.
+    #
+    # @param merged_cells [Array<String>]
+    # @param freeze_pane [Elements::FreezePane, nil]
+    # @api private
+    # : (Array[untyped] merged_cells, untyped freeze_pane) -> void
+    def self.warn_idle_settings: (Array[untyped] merged_cells, untyped freeze_pane) -> void
 
     LEGACY_PASSWORD_HASH_PATTERN: ::Regexp
 

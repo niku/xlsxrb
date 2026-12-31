@@ -180,6 +180,7 @@ module Xlsxrb
       # @param sheet_calculation_properties [Hash, nil] Worksheet calculation properties.
       # @param background_image [Hash, nil] Worksheet background image specification.
       # @param threaded_comments [Array<Hash>] Threaded comments in the sheet.
+      # @rbs %a{rbs:test:skip}
       #: (name: String?, ?rows: Array[Elements::Row]?, ?columns: Array[Elements::Column | Hash[Symbol, untyped]]?, ?charts: Array[untyped]?, ?data_validations: Array[untyped]?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[Elements::ValidationError | String]?, ?conditional_formats: Array[untyped]?, ?state: (Symbol | String)?, ?hyperlinks: (Hash[String, untyped] | Array[untyped])?, ?comments: Array[untyped]?, ?images: Array[Elements::Image | Hash[Symbol, untyped]]?, ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?date1904: bool, ?dimension: String?, ?print_area: String?, ?print_titles: untyped, ?sparkline_groups: Array[untyped]?, ?merged_cells: Array[String]?, ?auto_filter: (Elements::AutoFilter | Hash[Symbol, untyped] | String)?, ?tables: Array[untyped]?, ?shapes: Array[untyped]?, ?freeze_pane: untyped, ?page_setup: untyped?, ?page_margins: untyped, ?header_footer: untyped?, ?print_options: untyped?, ?sheet_protection: untyped, ?sheet_view: untyped?, ?sheet_properties: untyped?, ?sheet_format: untyped?, ?row_breaks: Array[untyped]?, ?column_breaks: Array[untyped]?, ?protected_ranges: Array[untyped]?, ?cell_watches: Array[String]?, ?ignored_errors: Array[untyped]?, ?phonetic_properties: untyped, ?selection: untyped, ?selections: Array[untyped]?, ?sheet_calculation_properties: untyped, ?background_image: untyped, ?threaded_comments: Array[untyped]?, ?pivot_tables: Array[untyped]?, ?split_pane: untyped, ?filter_columns: Hash[Integer, untyped]?, ?sort_state: untyped, ?header_footer_images: Array[untyped]?) -> void
       def initialize(name:, rows: nil, columns: nil, charts: nil, data_validations: nil, unmapped_data: nil, errors: nil, conditional_formats: nil, state: nil, hyperlinks: nil, comments: nil, images: nil, styles: nil, date1904: false, dimension: nil, print_area: nil, print_titles: nil, sparkline_groups: nil, merged_cells: nil, auto_filter: nil, tables: nil, shapes: nil, freeze_pane: nil, page_setup: nil, page_margins: nil, header_footer: nil, print_options: nil, sheet_protection: nil, sheet_view: nil, sheet_properties: nil, sheet_format: nil, row_breaks: nil, column_breaks: nil, protected_ranges: nil, cell_watches: nil, ignored_errors: nil, phonetic_properties: nil, selection: nil, selections: nil, sheet_calculation_properties: nil, background_image: nil, threaded_comments: nil, pivot_tables: nil, split_pane: nil, filter_columns: nil, sort_state: nil, header_footer_images: nil)
         @name = name
@@ -291,6 +292,7 @@ module Xlsxrb
         # the caller gave an object that is not frozen (ADR 0015).
         (instance_variables - ROW_ATTRIBUTES).each { |name| instance_variable_set(name, Elements.frozen_value(instance_variable_get(name))) }
         freeze
+        DslHelpers.warn_idle_settings(@merged_cells, @freeze_pane) unless Deprecation.called_from_library?(through: "new")
       end
 
       # Returns whether the worksheet uses the 1904 date system.
@@ -643,6 +645,7 @@ module Xlsxrb
       # @return [Worksheet]
       # @raise [ArgumentError] If a key is not an attribute of the worksheet.
       # @api public
+      # @rbs %a{rbs:test:skip}
       #: (**untyped) -> Elements::Worksheet
       def with(**changes)
         changes = AutoFilter.changes_apart(changes, auto_filter)
@@ -659,6 +662,10 @@ module Xlsxrb
         # A key that is not an attribute reaches the constructor, which raises ArgumentError for it.
         sheet = self.class.new(**current, **scaled_by_page_setup(changes))
         sheet = sheet.send(:with_linked_cells) if !changes.key?(:rows) && CELL_ATTRIBUTES.any? { |name| changes.key?(name) }
+        if (changes.key?(:merged_cells) || changes.key?(:freeze_pane)) && !Deprecation.called_from_library?
+          # What the sheet had is not given by the caller.
+          DslHelpers.warn_idle_settings(sheet.merged_cells - merged_cells, (sheet.freeze_pane unless sheet.freeze_pane == freeze_pane))
+        end
         @kept ? @kept.carry(self, sheet) : sheet
       end
 

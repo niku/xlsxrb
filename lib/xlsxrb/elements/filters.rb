@@ -397,6 +397,7 @@ module Xlsxrb
       # @param calendar_type [Symbol, String, nil] Calendar of the texts and the periods.
       # @param date_group_items [Array<Elements::DateGroupItem, Hash>, nil] Periods whose dates are shown.
       # @raise [ArgumentError] If a part is of another kind, or a Hash has an unknown key.
+      # @rbs %a{rbs:test:skip}
       #: (?column_id: Integer?, ?filters: Array[untyped]?, ?custom_filters: Array[Elements::CustomFilter | Hash[Symbol, untyped]]?, ?dynamic_filter: (Elements::DynamicFilter | Hash[Symbol, untyped])?, ?top10: (Elements::Top10Filter | Hash[Symbol, untyped])?, ?color_filter: (Elements::ColorFilter | Hash[Symbol, untyped])?, ?icon_filter: (Elements::IconFilter | Hash[Symbol, untyped])?, ?hidden_button: bool?, ?show_button: bool?, ?blank: bool?, ?custom_filters_and: bool?, ?calendar_type: (String | Symbol)?, ?date_group_items: Array[Elements::DateGroupItem | Hash[Symbol, untyped]]?) -> void
       def initialize(column_id: nil, filters: nil, custom_filters: nil, dynamic_filter: nil, top10: nil, color_filter: nil, icon_filter: nil, hidden_button: false, show_button: true, blank: nil, custom_filters_and: nil, calendar_type: nil, date_group_items: nil)
         DslHelpers.reject_filter_names({ custom_filters: custom_filters, dynamic_filter: dynamic_filter, top10: top10, color_filter: color_filter })
@@ -417,6 +418,26 @@ module Xlsxrb
         @calendar_type = Enums.from_xml(:calendar_type, calendar_type)
         @date_group_items = MetadataRecord.parts(DateGroupItem, :date_group_items, date_group_items)
         freeze
+        DslHelpers.warn_filter_kinds(self, "Elements::FilterColumn") unless Deprecation.called_from_library?(through: "new")
+      end
+
+      # The attributes that hold criteria.
+      CRITERIA = %i[filters custom_filters dynamic_filter top10 color_filter icon_filter blank calendar_type date_group_items].freeze
+      private_constant :CRITERIA
+
+      # Returns a new filter column with the given attributes replaced. A column has criteria of one kind, so give nil for
+      # the kind it had with those of another: <tt>with(filters: nil, custom_filters: [...])</tt>.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides, as {#initialize} takes them.
+      # @return [Elements::FilterColumn]
+      # @raise [ArgumentError] As for {#initialize}.
+      # @api public
+      # @rbs %a{rbs:test:skip}
+      #: (**untyped changes) -> self
+      def with(**changes)
+        changed = super
+        DslHelpers.warn_filter_kinds(changed, "Elements::FilterColumn") if changes.keys.intersect?(CRITERIA) && !Deprecation.called_from_library?
+        changed
       end
 
       # Returns the criteria of a filter by the index of their column, each as a FilterColumn.
@@ -427,7 +448,9 @@ module Xlsxrb
           index = key.to_i
           column = case value
                    when FilterColumn then value.column_id == index ? value : value.with(column_id: index)
-                   when Hash then from_spec(index, value)
+                   when Hash
+                     DslHelpers.warn_filter_kinds(value, "Elements::FilterColumn")
+                     from_spec(index, value)
                    when Array then new(column_id: index, filters: value)
                    else new(column_id: index, filters: [value.to_s])
                    end

@@ -3,6 +3,12 @@
 ### Changed
 - Writing whole numbers from 65,536 up, and negative ones, in a stream takes less time. Writing the numbers from 0 to 999,999 took 0.22 s instead of 0.32 s with YJIT, and 0.36 s instead of 0.41 s without it. It had taken longer since 0.3.7.
 
+### Deprecated
+- Value objects warn through `Xlsxrb::Deprecation` about what `filter_column`, `merge`, and `freeze_pane` warn about since 0.4.1 ([ADR 0053](docs/adr/0053-a-value-that-is-given-is-written-or-rejected.md)). These raise `ArgumentError` in 0.5.0:
+  - `Elements::FilterColumn.new`, and its `with`, with criteria of two kinds, such as `filters:` and `custom_filters:`. Only the first is written. To change the kind, give nil for the other: `with(filters: nil, custom_filters: [...])`. A Hash of such criteria in `filter_columns:` of a worksheet, a table, or an `Elements::AutoFilter` warns too.
+  - `merged_cells: ["A1"]` of `Elements::Worksheet.new` and `with`, which merges a cell with no other. What a loaded worksheet has already does not warn.
+  - `freeze_pane:` of the same without a row or a column above 0, which freezes nothing.
+
 ## [0.4.5] - 2026-12-30
 
 ### Changed

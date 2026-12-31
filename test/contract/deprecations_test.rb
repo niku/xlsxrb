@@ -13,6 +13,11 @@ class DeprecationsTest < Test::Unit::TestCase
     Xlsxrb.write(StringIO.new) { |workbook| workbook.sheet("Data", &) }
   end
 
+  # Returns the workbook with one sheet that a file gives.
+  def loaded(&)
+    Xlsxrb.load(StringIO.new(Xlsxrb.write(Xlsxrb.build { |workbook| workbook.sheet("Data", &) })))
+  end
+
   def assert_quiet(&)
     assert_equal("", capture_warnings(&))
   end
@@ -23,11 +28,37 @@ class DeprecationsTest < Test::Unit::TestCase
     each_mode do |sheet|
       sheet.auto_filter = "A1:C3"
       assert_deprecated(message) { sheet.filter_column(0, both) }
-      assert_deprecated(message) { sheet.filter_column(1, E::FilterColumn.new(column_id: 1, **both)) }
+      column = nil
+      assert_deprecated(message.sub("filter_column", "Elements::FilterColumn")) { column = E::FilterColumn.new(column_id: 1, **both) }
+      assert_deprecated(message) { sheet.filter_column(1, column) }
       assert_quiet do
         sheet.filter_column(2, { filters: ["a"], blank: true, custom_filters: [], top10: nil })
         sheet.filter_column(2, { type: :custom, operator: :equal, value: "b" })
       end
+    end
+  end
+
+  test "criteria of a second kind in a value object" do
+    message = "Elements::FilterColumn has filters: and custom_filters:, a column has criteria of one kind, and only filters: is written. #{REJECTED}"
+    conditions = [{ operator: :equal, value: "b" }]
+    both = { filters: ["a"], custom_filters: conditions }
+    book = loaded { |sheet| (sheet.auto_filter = "A1:C3") && sheet.filter_column(0, ["a"]) }
+    sheet = book.sheets.first
+    column = sheet.filter_columns.fetch(0)
+    changed = nil
+    assert_deprecated(message) { changed = column.with(custom_filters: conditions) }
+    assert_deprecated(message) { sheet.with(filter_columns: { 0 => both }) }
+    assert_deprecated(message) { sheet.with(auto_filter: { ref: "A1:C3", filter_columns: { 0 => both } }) }
+    assert_deprecated(message) { E::AutoFilter.new(ref: "A1:C3", filter_columns: { 0 => both }) }
+    assert_deprecated(message) { E::Table.new(name: "T", ref: "A1:C3", filter_columns: { 0 => both }) }
+    assert_quiet do
+      E::FilterColumn.new(filters: ["a"], blank: true, calendar_type: :gregorian, custom_filters: [])
+      column.with(filters: nil, custom_filters: conditions)
+      column.with(blank: true)
+      changed.with(hidden_button: true)
+      sheet.with(filter_columns: { 1 => changed })
+      sheet.with(name: "Other")
+      Xlsxrb.load(StringIO.new(Xlsxrb.write(book)))
     end
   end
 
@@ -205,6 +236,28 @@ class DeprecationsTest < Test::Unit::TestCase
       assert_deprecated("merge(\"A1\") merges a cell with no other. #{REJECTED}") { sheet.merge("A1") }
       assert_deprecated("merge(\"$B$2:B2\") merges a cell with no other. #{REJECTED}") { sheet.merge("$B$2:B2") }
       assert_quiet { ["A3:B3", "A4:A5"].each { |range| sheet.merge(range) } }
+    end
+  end
+
+  test "a merge of one cell and a pane that freezes nothing in a value object" do
+    merge = "Elements::Worksheet merged_cells: %s merges a cell with no other. #{REJECTED}"
+    pane = "Elements::Worksheet freeze_pane: without a row: or a column: above 0 freezes nothing. #{REJECTED}"
+    sheet = loaded { |s| s.merge("C1:D1") }.sheets.first
+    changed = nil
+    assert_deprecated(format(merge, '"A1"')) { changed = sheet.with(merged_cells: ["C1:D1", "A1"]) }
+    assert_deprecated(format(merge, '"B2:B2"')) { E::Worksheet.new(name: "S", merged_cells: ["B2:B2", "A1:B1"]) }
+    idle = nil
+    assert_deprecated(pane) { idle = sheet.with(freeze_pane: { row: 0, column: 0 }) }
+    [{}, { row: 0 }, { column: "a" }].each { |given| assert_deprecated(pane) { sheet.with(freeze_pane: E::FreezePane.new(**given)) } }
+    assert_deprecated(pane) { E::Worksheet.new(name: "S", freeze_pane: { column: 0 }) }
+    assert_quiet do
+      # What a sheet has already, as from a file, is not what the caller gives.
+      changed.with(merged_cells: ["A1", "E1:F1"])
+      changed.with(name: "Other", freeze_pane: { row: 1 })
+      idle.with(freeze_pane: idle.freeze_pane)
+      idle.with(merged_cells: nil, freeze_pane: nil)
+      Xlsxrb.load(StringIO.new(Xlsxrb.write(Xlsxrb.build { |w| w.sheet("S") }.with(sheets: [changed.with(freeze_pane: { column: 1 })])))).sheets.first.with(name: "T")
+      [{ row: 1 }, { column: 1 }, { row: 0, column: "B" }, { row: 2, column: 0 }].each { |given| sheet.with(freeze_pane: given) }
     end
   end
 

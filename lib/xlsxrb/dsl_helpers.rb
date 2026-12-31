@@ -591,8 +591,12 @@ module Xlsxrb
     private_constant :FILTER_KINDS
 
     # Warns about the criteria of a second kind, which are not written.
-    #: (untyped filter) -> void
-    def self.warn_filter_kinds(filter)
+    #
+    # @param filter [Object] What a caller gives for a column. Only a Hash of attributes and a value object have kinds.
+    # @param context [String] What takes them, for the message.
+    # @api private
+    #: (untyped filter, ?String context) -> void
+    def self.warn_filter_kinds(filter, context = "filter_column")
       return unless filter.is_a?(Hash) || filter.is_a?(Elements::FilterColumn)
 
       given = symbol_keys(filter.to_h)
@@ -601,9 +605,8 @@ module Xlsxrb
       first, *others = FILTER_KINDS.filter_map { |keys| keys.find { |key| ![nil, false, []].include?(given[key]) } }
       return if others.empty?
 
-      warn_rejected_value("filter_column has #{[first, *others].map { |key| "#{key}:" }.join(" and ")}, a column has criteria of one kind, and only #{first}: is written")
+      warn_rejected_value("#{context} has #{[first, *others].map { |key| "#{key}:" }.join(" and ")}, a column has criteria of one kind, and only #{first}: is written")
     end
-    private_class_method :warn_filter_kinds
 
     # Returns the criteria of a filter column of one type, or the attributes of a {Elements::FilterColumn}
     # as a Hash without a type.
@@ -1756,6 +1759,23 @@ module Xlsxrb
 
       warn_rejected_value("merge(#{range.inspect}) merges a cell with no other") if bounds && bounds.first(2) == bounds.last(2)
       str
+    end
+
+    # Warns about the merged ranges and the frozen pane that a caller gives to a value object of a worksheet and that
+    # do nothing, as +merge+ and +freeze_pane+ do. Those of a file are held as they are.
+    #
+    # @param merged_cells [Array<String>]
+    # @param freeze_pane [Elements::FreezePane, nil]
+    # @api private
+    #: (Array[untyped] merged_cells, untyped freeze_pane) -> void
+    def self.warn_idle_settings(merged_cells, freeze_pane)
+      merged_cells.each do |range|
+        bounds = parse_merge_bounds(range)
+        warn_rejected_value("Elements::Worksheet merged_cells: #{range.inspect} merges a cell with no other") if bounds && bounds.first(2) == bounds.last(2)
+      end
+      return unless freeze_pane && [nil, 0].include?(freeze_pane.row) && ["", "0", "A"].include?(freeze_pane.column.to_s.upcase)
+
+      warn_rejected_value("Elements::Worksheet freeze_pane: without a row: or a column: above 0 freezes nothing")
     end
 
     LEGACY_PASSWORD_HASH_PATTERN = /\A[0-9A-Fa-f]{4}\z/

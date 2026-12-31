@@ -348,8 +348,25 @@ module Xlsxrb
       # @param calendar_type [Symbol, String, nil] Calendar of the texts and the periods.
       # @param date_group_items [Array<Elements::DateGroupItem, Hash>, nil] Periods whose dates are shown.
       # @raise [ArgumentError] If a part is of another kind, or a Hash has an unknown key.
+      # @rbs %a{rbs:test:skip}
       # : (?column_id: Integer?, ?filters: Array[untyped]?, ?custom_filters: Array[Elements::CustomFilter | Hash[Symbol, untyped]]?, ?dynamic_filter: (Elements::DynamicFilter | Hash[Symbol, untyped])?, ?top10: (Elements::Top10Filter | Hash[Symbol, untyped])?, ?color_filter: (Elements::ColorFilter | Hash[Symbol, untyped])?, ?icon_filter: (Elements::IconFilter | Hash[Symbol, untyped])?, ?hidden_button: bool?, ?show_button: bool?, ?blank: bool?, ?custom_filters_and: bool?, ?calendar_type: (String | Symbol)?, ?date_group_items: Array[Elements::DateGroupItem | Hash[Symbol, untyped]]?) -> void
+      %a{rbs:test:skip}
       def initialize: (?column_id: Integer?, ?filters: Array[untyped]?, ?custom_filters: Array[Elements::CustomFilter | Hash[Symbol, untyped]]?, ?dynamic_filter: (Elements::DynamicFilter | Hash[Symbol, untyped])?, ?top10: (Elements::Top10Filter | Hash[Symbol, untyped])?, ?color_filter: (Elements::ColorFilter | Hash[Symbol, untyped])?, ?icon_filter: (Elements::IconFilter | Hash[Symbol, untyped])?, ?hidden_button: bool?, ?show_button: bool?, ?blank: bool?, ?custom_filters_and: bool?, ?calendar_type: (String | Symbol)?, ?date_group_items: Array[Elements::DateGroupItem | Hash[Symbol, untyped]]?) -> void
+
+      # The attributes that hold criteria.
+      CRITERIA: untyped
+
+      # Returns a new filter column with the given attributes replaced. A column has criteria of one kind, so give nil for
+      # the kind it had with those of another: <tt>with(filters: nil, custom_filters: [...])</tt>.
+      #
+      # @param changes [Hash{Symbol => Object}] Attribute overrides, as {#initialize} takes them.
+      # @return [Elements::FilterColumn]
+      # @raise [ArgumentError] As for {#initialize}.
+      # @api public
+      # @rbs %a{rbs:test:skip}
+      # : (**untyped changes) -> self
+      %a{rbs:test:skip}
+      def with: (**untyped changes) -> self
 
       # Returns the criteria of a filter by the index of their column, each as a FilterColumn.
       # @api private

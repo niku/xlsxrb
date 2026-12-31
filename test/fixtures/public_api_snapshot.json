@@ -7236,6 +7236,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::FilterColumn#with": {
+      "kind": "method",
+      "signatures": [
+        "(**untyped changes) -> self"
+      ],
+      "deprecated": false
+    },
     "Xlsxrb::Elements::Font#bold?": {
       "kind": "method",
       "signatures": [
