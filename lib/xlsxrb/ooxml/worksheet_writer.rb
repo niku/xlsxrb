@@ -2046,7 +2046,10 @@ module Xlsxrb
       INVALID_XML_CHARS_RE = /[^\x09\x0A\x0D\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/
       ESCAPE_RE = /[&<>"']/
       ESCAPE_MAP = { "&" => "&amp;", "<" => "&lt;", ">" => "&gt;", '"' => "&quot;", "'" => "&apos;" }.freeze
-      private_constant :INVALID_XML_CHARS_RE, :ESCAPE_RE, :ESCAPE_MAP
+      # What escape_text changes in valid text. This holds the characters that INVALID_XML_CHARS_RE does not
+      # allow, as a list and not as the rest of some ranges, which takes less time for text that is not ASCII.
+      TEXT_TO_ENCODE_RE = /[&<>"'\x00-\x08\x0B\x0C\x0E-\x1F]|_x|\uFFFE|\uFFFF/
+      private_constant :INVALID_XML_CHARS_RE, :ESCAPE_RE, :ESCAPE_MAP, :TEXT_TO_ENCODE_RE
 
       # Returns a formula as a file holds it. A value of another kind, which a formula of a
       # conditional format may be, is returned as it is.
@@ -2077,8 +2080,9 @@ module Xlsxrb
 
         str = Utils.utf8_text(str) unless str.encoding.equal?(Encoding::UTF_8)
         XmlBuilder.valid_text!(str)
-        # Most text has neither; the checks cost less than encode_xstring's own.
-        str = XmlBuilder.encode_xstring(str) if str.include?("_x") || str.match?(INVALID_XML_CHARS_RE)
+        return str unless str.match?(TEXT_TO_ENCODE_RE)
+
+        str = XmlBuilder.encode_xstring(str)
         str.match?(ESCAPE_RE) ? str.gsub(ESCAPE_RE, ESCAPE_MAP) : str
       end
     end

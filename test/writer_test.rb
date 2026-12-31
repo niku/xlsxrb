@@ -78,7 +78,8 @@ class CellWritingTest < Test::Unit::TestCase
       "plain text\t1\n2\r3\x7F" => "plain text\t1\n2\r3\x7F", "a&b" => "a&amp;b", "<" => "&lt;", ">" => "&gt;", '"' => "&quot;", "'" => "&apos;",
       "\0" => "_x0000_", "\b" => "_x0008_", "\v" => "_x000B_", "\f" => "_x000C_", "\x0E" => "_x000E_", "\x1F" => "_x001F_",
       "_x0041_" => "_x005F_x0041_", "_x" => "_x", "é&" => "é&amp;", "é".b => "é", "a".b => "a", "a\uFFFE" => "a_xFFFE_", 12 => "12",
-      "<<&&" => "&lt;&lt;&amp;&amp;", "é<<" => "é&lt;&lt;"
+      "<<&&" => "&lt;&lt;&amp;&amp;", "é<<" => "é&lt;&lt;",
+      "é_x0041_" => "é_x005F_x0041_", "é_x" => "é_x", "é\0" => "é_x0000_", "é\x1F" => "é_x001F_", "é\uFFFF" => "é_xFFFF_", "é\t\n\r\x7F\uE000\uFFFD\u{10FFFF}" => "é\t\n\r\x7F\uE000\uFFFD\u{10FFFF}"
     }
     [Xlsxrb::Ooxml::WorksheetWriter, Xlsxrb::Ooxml::WorkbookWriter].each do |writer|
       expected.each { |text, xml| assert_equal(xml, writer.allocate.send(:escape_text, text), "#{writer}: #{text.inspect}") }

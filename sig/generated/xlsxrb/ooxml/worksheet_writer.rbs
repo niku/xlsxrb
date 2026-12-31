@@ -278,6 +278,10 @@ module Xlsxrb
 
       ESCAPE_MAP: untyped
 
+      # What escape_text changes in valid text. This holds the characters that INVALID_XML_CHARS_RE does not
+      # allow, as a list and not as the rest of some ranges, which takes less time for text that is not ASCII.
+      TEXT_TO_ENCODE_RE: ::Regexp
+
       # Returns a formula as a file holds it. A value of another kind, which a formula of a
       # conditional format may be, is returned as it is.
       def formula_in_file: (untyped formula) -> untyped
