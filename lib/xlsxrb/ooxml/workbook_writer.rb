@@ -34,13 +34,13 @@ module Xlsxrb
                      defined_names: nil, core_properties: nil, app_properties: nil,
                      custom_properties: nil, workbook_protection: nil, workbook_properties: nil,
                      workbook_view: nil, calculation_properties: nil, external_links: nil, theme: nil, workbook_attributes: nil,
-                     compression_level: DEFAULT_COMPRESSION_LEVEL)
+                     loaded: nil, compression_level: DEFAULT_COMPRESSION_LEVEL)
         writer = new(sheets: sheets, shared_strings: shared_strings, shared_strings_index: shared_strings_index, styles: styles,
                      defined_names: defined_names, core_properties: core_properties,
                      app_properties: app_properties, custom_properties: custom_properties,
                      workbook_protection: workbook_protection, workbook_properties: workbook_properties,
                      workbook_view: workbook_view, calculation_properties: calculation_properties, external_links: external_links, theme: theme, workbook_attributes: workbook_attributes,
-                     compression_level: compression_level)
+                     loaded: loaded, compression_level: compression_level)
         writer.write_to(target)
       end
 
@@ -73,8 +73,11 @@ module Xlsxrb
                      defined_names: nil, core_properties: nil, app_properties: nil,
                      custom_properties: nil, workbook_protection: nil, workbook_properties: nil,
                      workbook_view: nil, calculation_properties: nil, external_links: nil, theme: nil, workbook_attributes: nil, dynamic_formulas: false,
-                     compression_level: DEFAULT_COMPRESSION_LEVEL)
+                     loaded: nil, compression_level: DEFAULT_COMPRESSION_LEVEL)
         @sheets = sheets
+        # What Xlsxrb.load kept of the workbook, or nil. What a file leaves out is not filled in, but for changed styles.
+        @loaded = loaded
+        @loaded_styles = loaded ? loaded.styles?(styles) : false
         @shared_strings = shared_strings || []
         @shared_strings_index = shared_strings_index
         @styles = styles || {}
@@ -116,6 +119,9 @@ module Xlsxrb
 
         active_tab_idx = resolve_active_tab_index
         effective_active_idx = active_tab_idx || 0
+        selected = @sheets.map { |sheet| sheet[:sheet_view].to_h[:tab_selected] } if @loaded
+        # The tabs of a file stay as they are, unless a caller made another sheet the active one.
+        keep_tabs = selected && (selected.none? || selected[effective_active_idx])
 
         archive = ZipWriter.open(target, compression_level: @compression_level) do |zip|
           @sheets.each_with_index do |sheet, idx|
@@ -124,7 +130,9 @@ module Xlsxrb
 
             sv = sheet[:sheet_view]
             sv = sv.to_h if sv && !sv.is_a?(Hash)
-            if idx == effective_active_idx
+            if keep_tabs
+              sv = sv&.except(:tab_selected) if sheet[:state] && sheet[:state] != :visible
+            elsif idx == effective_active_idx
               sv = (sv || {}).merge(tab_selected: true)
             elsif sv&.key?(:tab_selected)
               sv = sv.dup
@@ -682,7 +690,7 @@ module Xlsxrb
         zip.add_entry("_rels/.rels", build_root_rels)
         zip.add_entry("xl/workbook.xml", build_workbook_xml)
         zip.add_entry("xl/_rels/workbook.xml.rels", build_workbook_rels)
-        zip.add_entry("xl/styles.xml", build_styles_xml)
+        zip.add_entry("xl/styles.xml", build_styles_xml) unless unstyled?
         write_shared_strings_xml(zip) unless @shared_strings.empty?
         @external_links.each_with_index do |link, idx|
           zip.add_binary_entry("xl/externalLinks/externalLink#{idx + 1}.xml", link[:xml])
@@ -773,7 +781,7 @@ module Xlsxrb
         b.empty_tag("Default", { Extension: "xml", ContentType: "application/xml" })
         b.empty_tag("Default", { Extension: "vml", ContentType: "application/vnd.openxmlformats-officedocument.vmlDrawing" })
         b.empty_tag("Override", { PartName: "/xl/workbook.xml", ContentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml" })
-        b.empty_tag("Override", { PartName: "/xl/styles.xml", ContentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml" })
+        b.empty_tag("Override", { PartName: "/xl/styles.xml", ContentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml" }) unless unstyled?
         b.empty_tag("Override", { PartName: "/xl/sharedStrings.xml", ContentType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml" }) unless @shared_strings.empty?
 
         # Document properties
@@ -1048,12 +1056,9 @@ module Xlsxrb
                         Target: "worksheets/sheet#{idx + 1}.xml"
                       })
         end
+        # The number stays free without a stylesheet: the references to other workbooks count on it.
         rid = @sheets.size + 1
-        b.empty_tag("Relationship", {
-                      Id: "rId#{rid}",
-                      Type: "#{DOC_REL}/styles",
-                      Target: "styles.xml"
-                    })
+        b.empty_tag("Relationship", { Id: "rId#{rid}", Type: "#{DOC_REL}/styles", Target: "styles.xml" }) unless unstyled?
         unless @shared_strings.empty?
           rid += 1
           b.empty_tag("Relationship", {
@@ -1091,6 +1096,12 @@ module Xlsxrb
 
         b.close_tag("Relationships")
         io.string
+      end
+
+      # Whether the workbook comes from a file without a stylesheet, and has got no style since.
+      #: () -> bool
+      def unstyled?
+        @loaded_styles && @added_dxfs.empty? && @styles == Elements::Styles.new
       end
 
       def build_styles_xml
@@ -1266,9 +1277,11 @@ module Xlsxrb
                       @styles&.dig(:cell_style_formats) || []
                     end
         style_xf_count = [style_xfs.size, 1].max
-        b.tag("cellStyleXfs", { count: style_xf_count.to_s }) do |_|
-          style_xfs.each { |xf| write_xf(b, xf, style_xf_count: nil) }
-          b.empty_tag("xf", { numFmtId: "0", fontId: "0", fillId: "0", borderId: "0" }) if style_xfs.empty?
+        unless @loaded_styles && style_xfs.empty?
+          b.tag("cellStyleXfs", { count: style_xf_count.to_s }) do |_|
+            style_xfs.each { |xf| write_xf(b, xf, style_xf_count: nil) }
+            b.empty_tag("xf", { numFmtId: "0", fontId: "0", fillId: "0", borderId: "0" }) if style_xfs.empty?
+          end
         end
 
         # Cell XFs (formatting)
@@ -1423,11 +1436,8 @@ module Xlsxrb
       def write_xf(builder, format, style_xf_count:)
         format = format.to_h if format.is_a?(Elements::MetadataRecord)
         attrs = {
-          numFmtId: (format[:number_format_id] || 0).to_s,
-          fontId: (format[:font_id] || 0).to_s,
-          fillId: (format[:fill_id] || 0).to_s,
-          borderId: (format[:border_id] || 0).to_s
-        }
+          numFmtId: format[:number_format_id], fontId: format[:font_id], fillId: format[:fill_id], borderId: format[:border_id]
+        }.transform_values { |id| (id || (0 unless @loaded_styles))&.to_s }
         attrs[:xfId] = format[:cell_style_format_id].to_s if style_xf_count && format[:cell_style_format_id] && format[:cell_style_format_id].to_i < style_xf_count
         {
           applyNumberFormat: [format[:apply_number_format], format[:number_format_id].to_i.positive?],
@@ -2068,7 +2078,7 @@ module Xlsxrb
           ref: tbl[:ref]
         }
         hrc = tbl[:header_row_count]
-        t_attrs[:headerRowCount] = hrc.to_s if hrc && hrc != 1
+        t_attrs[:headerRowCount] = hrc.to_s if hrc && (hrc != 1 || @loaded)
         t_attrs[:totalsRowCount] = tbl[:totals_row_count].to_s if tbl[:totals_row_count]&.positive?
         t_attrs[:totalsRowShown] = tbl[:totals_row_shown] ? "1" : "0" unless tbl[:totals_row_shown].nil?
         TABLE_FORMAT_ATTRIBUTES.each { |key, attribute| t_attrs[attribute] = tbl[key].to_s unless tbl[key].nil? }

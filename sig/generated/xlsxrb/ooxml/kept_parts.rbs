@@ -321,6 +321,10 @@ module Xlsxrb
         # : (untyped sheet) -> bool
         def rows?: (untyped sheet) -> bool
 
+        # Returns whether +styles+ are those of the file.
+        # : (untyped styles) -> bool
+        def styles?: (untyped styles) -> bool
+
         # Returns whether the numbers of the differential formats and of the number formats, which the
         # parts of a pivot table use, stand for what they did.
         # : (Elements::Styles styles) -> bool

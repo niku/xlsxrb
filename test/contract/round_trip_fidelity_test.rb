@@ -1249,6 +1249,76 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     end
   end
 
+  # Files that the Open XML SDK made, most of them without a part or an attribute that other applications write.
+  def test_a_file_of_the_open_xml_sdk_that_is_loaded_and_written_is_loaded_as_the_same_workbook
+    paths = Dir[File.expand_path("../fixtures/reader_generated/*.xlsx", __dir__)]
+    omit "The fixtures are not generated" if paths.empty?
+
+    unequal = paths.reject do |path|
+      workbook = Xlsxrb.load(path)
+      again = Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook)))
+      next true if workbook == again
+
+      # The pictures get the names of this library, which Image#filename returns.
+      images = ->(book) { book.with(sheets: book.sheets.map { |sheet| sheet.with(images: sheet.images.map { |image| image.with(filename: "a.png") }) }) }
+      images.call(workbook) == images.call(again)
+    end
+    # Its pivot table has no dataCaption, which the specification requires.
+    assert_equal(%w[reader_pivot_table_generated_by_sdk.xlsx], unequal.map { |path| File.basename(path) })
+  end
+
+  # A loaded workbook is written without what its file leaves out, as long as nothing that a caller changed needs it.
+  def test_what_a_file_leaves_out_is_not_filled_in
+    base = Xlsxrb.write(Xlsxrb.build do |workbook|
+      workbook.sheet("S") { |sheet| [%w[a b], [1, 2]].each { |row| sheet.row(row) } && sheet.table("A1:B2", columns: %w[a b]) }
+      workbook.sheet("T") { |sheet| [sheet.row([1]), sheet.sheet_view(show_zeros: false)] }
+    end)
+    bare = rewrite_entry(base, "xl/styles.xml") { nil }
+    { "[Content_Types].xml" => %r{<Override PartName="/xl/styles.xml"[^>]*>}, "xl/_rels/workbook.xml.rels" => /<Relationship [^>]*Target="styles.xml"[^>]*>/, "xl/worksheets/sheet1.xml" => / tabSelected="1"/ }.each do |part, left_out|
+      bare = rewrite_entry(bare, part) { |xml| xml.sub(left_out, "").tap { |changed| assert_not_equal(xml, changed, part) } }
+    end
+    bare = rewrite_entry(bare, "xl/tables/table1.xml") { |xml| xml.sub("<table ", '<table headerRowCount="1" ') }
+    entries = ->(bytes) { Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes), &:read_all) }
+    selected = ->(bytes) { entries.call(bytes).values_at("xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml").map { |xml| xml.include?('tabSelected="1"') } }
+
+    workbook = Xlsxrb.load(StringIO.new(bare))
+    written = Xlsxrb.write(workbook)
+    assert_equal(workbook, Xlsxrb.load(StringIO.new(written)))
+    parts = entries.call(written)
+    assert_false(parts.key?("xl/styles.xml"))
+    assert_not_include(parts.values_at("[Content_Types].xml", "xl/_rels/workbook.xml.rels").join, "styles")
+    assert_equal([false, false], selected.call(written))
+    assert_include(parts["xl/tables/table1.xml"], 'headerRowCount="1"')
+
+    # A caller's change has the styles and the tab that it needs.
+    sheet = workbook.sheets[0]
+    cell = Xlsxrb::Elements::Cell.new(row_index: 1, column_index: 0, value: Date.new(2027, 1, 2))
+    dated = Xlsxrb.write(workbook.with(sheets: [sheet.with(rows: [sheet.rows[0], sheet.rows[1].with(cells: [cell])]), workbook.sheets[1]]))
+    assert_include(entries.call(dated)["xl/styles.xml"], "<cellStyleXfs ")
+    assert_equal(Date.new(2027, 1, 2), Xlsxrb.load(StringIO.new(dated)).sheets[0].rows[1].cells[0].typed_value)
+    marked = Xlsxrb.write(workbook.with(sheets: [sheet.with(conditional_formats: [{ sqref: "A1", type: :expression, formulas: ["TRUE"], differential_format: { font: { bold: true } } }]), workbook.sheets[1]]))
+    assert_equal(true, Xlsxrb.load(StringIO.new(marked)).styles.differential_formats[0].font.bold?)
+
+    # Two sheets that are selected together stay so, and a sheet that a caller makes the active one is the only one.
+    both = Xlsxrb.load(StringIO.new(rewrite_entry(base, "xl/worksheets/sheet2.xml") { |xml| xml.sub("<sheetView ", '<sheetView tabSelected="1" ') }))
+    assert_equal([true, true], selected.call(Xlsxrb.write(both)))
+    assert_equal(both, Xlsxrb.load(StringIO.new(Xlsxrb.write(both))))
+    assert_equal([false, true], selected.call(Xlsxrb.write(Xlsxrb.load(StringIO.new(base)).with(workbook_view: { active_sheet_index: 1 }))))
+
+    # A workbook that a caller made has all of them, as before.
+    made = Xlsxrb.write(Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "S"), Xlsxrb::Elements::Worksheet.new(name: "T")]))
+    assert_true(entries.call(made).key?("xl/styles.xml"))
+    assert_equal([true, false], selected.call(made))
+  end
+
+  def test_the_formats_of_a_file_without_the_formats_of_named_styles
+    base = Xlsxrb.write { |workbook| workbook.sheet("S") { |sheet| sheet.row([1], cell_styles: [{ bold: true }]) } }
+    bare = rewrite_entry(base, "xl/styles.xml") { |xml| xml.sub(%r{<cellStyleXfs.*</cellStyleXfs>}m, "").sub('<xf numFmtId="0" fontId="1"', "<xf ") }
+    workbook = Xlsxrb.load(StringIO.new(bare))
+    assert_equal([[], nil, nil], [workbook.styles.cell_style_formats, *workbook.styles.cell_formats[1].to_h.values_at(:number_format_id, :font_id)])
+    assert_equal(workbook, Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook))))
+  end
+
   private
 
   # Compares two workbooks of each example, which the block picks, by == and by every attribute, and checks that

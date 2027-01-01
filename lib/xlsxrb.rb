@@ -1418,6 +1418,7 @@ module Xlsxrb
     external_links = workbook.unmapped_data[:external_links]
     theme = workbook.unmapped_data[:theme]
     workbook_attributes = workbook.unmapped_data[:workbook_attributes]
+    loaded = Ooxml::KeptParts.of(workbook)
 
     if password
       buf = StringIO.new
@@ -1439,6 +1440,7 @@ module Xlsxrb
         external_links: external_links,
         theme: theme,
         workbook_attributes: workbook_attributes,
+        loaded: loaded,
         compression_level: compression_level
       )
       encrypted_bytes = Ooxml::Crypto.encrypt(buf.string.b, password, mode: write_encryption_mode(encryption_mode))
@@ -1467,6 +1469,7 @@ module Xlsxrb
           external_links: external_links,
           theme: theme,
           workbook_attributes: workbook_attributes,
+          loaded: loaded,
           compression_level: compression_level
         )
       end
@@ -1488,6 +1491,7 @@ module Xlsxrb
         external_links: external_links,
         theme: theme,
         workbook_attributes: workbook_attributes,
+        loaded: loaded,
         compression_level: compression_level
       )
     end

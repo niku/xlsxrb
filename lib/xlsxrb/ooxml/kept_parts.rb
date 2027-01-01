@@ -614,11 +614,17 @@ module Xlsxrb
           @rows[sheet.name] == sheet.rows.object_id
         end
 
+        # Returns whether +styles+ are those of the file.
+        #: (untyped styles) -> bool
+        def styles?(styles)
+          styles.equal?(@styles)
+        end
+
         # Returns whether the numbers of the differential formats and of the number formats, which the
         # parts of a pivot table use, stand for what they did.
         #: (Elements::Styles styles) -> bool
         def formats?(styles)
-          return true if styles.equal?(@styles)
+          return true if styles?(styles)
 
           formats = @styles.differential_formats
           styles.differential_formats.first(formats.size) == formats && @styles.number_formats.all? { |id, code| styles.number_formats[id] == code }
