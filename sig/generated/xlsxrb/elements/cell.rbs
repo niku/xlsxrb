@@ -168,6 +168,8 @@ module Xlsxrb
       def deconstruct_keys: (Array[Symbol]? _keys) -> Hash[Symbol, untyped]
 
       # Returns a Hash mapping cell attributes to their values (excluding internal `:errors` and `:unmapped_data`).
+      # 0.6.0 leaves out the hyperlink, the comment, the threaded comments, and the number format, which the worksheet
+      # and the style hold.
       #
       # @return [Hash{Symbol => Object}]
       # @api public
@@ -223,7 +225,8 @@ module Xlsxrb
       # The attributes of a cell that its worksheet holds, by the attribute of the worksheet.
       SHEET_ATTRIBUTES: untyped
 
-      # Returns the messages about what +cell+ was given and is not written, as {#with} rejects it.
+      # Returns the messages about what +cell+ was given and is not written, as {#with} rejects it. What {#to_h} of a cell
+      # returned is not reported, since 0.6.0 leaves it out there.
       #
       # @param cell [Elements::Cell]
       # @param given [Hash{Symbol => Object}] The keywords that it was made with.

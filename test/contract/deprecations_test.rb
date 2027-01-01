@@ -222,6 +222,9 @@ class DeprecationsTest < Test::Unit::TestCase
         s.data_validation("A9", type: :list, formula1: "\"a,b\"")
         s.conditional_format("C1:C2", type: :cell_is, operator: :greater_than, formulas: [1], fill: { foreground_color: "FF0000" })
         s.sparkline_group(sparklines: [{ sqref: "D1", formula: "S!A1:C1" }])
+        s.hyperlink("A1", "https://example.com")
+        s.comment("B1", "note")
+        s.threaded_comment("C1", "thread", author: "a")
       end
     end
     workbook = assert_quiet { Xlsxrb.load(StringIO.new(source)) }
@@ -229,6 +232,11 @@ class DeprecationsTest < Test::Unit::TestCase
     sheet = workbook.sheets[0]
     parts = [sheet, sheet.rows, sheet.rows.flat_map(&:cells), sheet.tables, sheet.tables[0].columns, sheet.charts, sheet.pivot_tables, sheet.data_validations, sheet.conditional_formats]
     parts.flatten.each { |part| assert_equal(part, assert_quiet { part.class.new(**part.to_h) }) }
+    cells = sheet.rows.flat_map(&:cells)
+    %i[hyperlink comment number_format].each { |name| assert_true(cells.any?(&name), name.name) }
+    threaded = cells.find { |cell| cell.threaded_comments.any? }
+    # The same value that a caller takes from a reader is given by the caller.
+    assert_match(/The threaded_comments given to Elements::Cell.new is not written/, capture_warnings { E::Cell.new(row_index: 0, column_index: 0, threaded_comments: threaded.threaded_comments) })
   end
 
   # Expects +message+, or no warning for nil, where a sheet of a built workbook and one of a stream are given to the block.

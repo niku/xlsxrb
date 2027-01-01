@@ -326,6 +326,8 @@ module Xlsxrb
       end
 
       # Returns a Hash mapping cell attributes to their values (excluding internal `:errors` and `:unmapped_data`).
+      # 0.6.0 leaves out the hyperlink, the comment, the threaded comments, and the number format, which the worksheet
+      # and the style hold.
       #
       # @return [Hash{Symbol => Object}]
       # @api public
@@ -337,12 +339,12 @@ module Xlsxrb
           value: @value,
           formula: @formula,
           style_index: @style_index,
-          hyperlink: @hyperlink,
-          comment: @comment,
+          hyperlink: @hyperlink && Elements.handed_out(@hyperlink),
+          comment: @comment && Elements.handed_out(@comment),
           raw_value: @raw_value,
-          number_format: @format_code,
+          number_format: @format_code && Elements.handed_out(@format_code),
           date1904: @date1904,
-          threaded_comments: @threaded_comments
+          threaded_comments: @threaded_comments&.any? ? Elements.handed_out(@threaded_comments) : @threaded_comments
         }.freeze
       end
 
@@ -457,7 +459,8 @@ module Xlsxrb
       SHEET_ATTRIBUTES = { hyperlink: :hyperlinks, comment: :comments, threaded_comments: :threaded_comments }.freeze
       private_constant :SHEET_ATTRIBUTES
 
-      # Returns the messages about what +cell+ was given and is not written, as {#with} rejects it.
+      # Returns the messages about what +cell+ was given and is not written, as {#with} rejects it. What {#to_h} of a cell
+      # returned is not reported, since 0.6.0 leaves it out there.
       #
       # @param cell [Elements::Cell]
       # @param given [Hash{Symbol => Object}] The keywords that it was made with.
@@ -467,6 +470,7 @@ module Xlsxrb
       def self._unwritten(cell, given)
         return EMPTY_ARRAY unless given[:hyperlink] || given[:comment] || given[:threaded_comments] || given[:number_format]
 
+        given = given.reject { |_name, value| Elements.handed_out?(value) }
         problems = SHEET_ATTRIBUTES.filter_map do |name, held|
           next if given[name].nil? || [nil, EMPTY_ARRAY].include?(cell.public_send(name))
 
