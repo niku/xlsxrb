@@ -237,6 +237,47 @@ class DeprecationsTest < Test::Unit::TestCase
     assert_equal({ "a" => :a }, assert_deprecated(message) { E::Workbook.new(custom_properties: [:a]) }.custom_properties)
   end
 
+  test "an extension of an image that is none of an image" do
+    listed = "png, jpg, jpeg, gif, svg, tif, tiff, bmp, webp, emf, wmf"
+    unlisted = ->(name, klass, &block) { assert_deprecated("The image extension #{name.inspect} given to #{klass.name.delete_prefix("Xlsxrb::")} is not one of #{listed}. #{REJECTED}", &block) }
+    image = E::Image.new(data: PNG, filename: "a.png")
+    assert_equal("application/octet-stream", unlisted.call("xml", E::Image) { E::Image.new(data: PNG, filename: "a.xml") }.content_type)
+    assert_equal("a.FOO", unlisted.call("FOO", E::Image) { image.with(filename: "a.FOO") }.filename)
+    unlisted.call("xml", E::Image) { E::Worksheet.new(name: "S", images: [{ data: PNG, filename: "a.xml" }]) }
+    assert_quiet { [*listed.split(", ").map { |extension| "a.#{extension}" }, "a.PNG", "a", "a.", ".xml", :"a.gif"].each { |name| [E::Image.new(data: PNG, filename: name), image.with(filename: name)] } }
+
+    [E::BackgroundImage, E::HeaderFooterImage].each do |klass|
+      held = klass.new(data: PNG, filename: "a.png", extension: "png")
+      unlisted.call("xml", klass) { klass.new(data: PNG, filename: "a.xml") }
+      unlisted.call("xml", klass) { klass.new(data: PNG, filename: "a.png", extension: ".xml") }
+      unlisted.call("", klass) { klass.new(data: PNG, extension: "") }
+      assert_equal("foo", unlisted.call("foo", klass) { held.with(filename: "a.foo") }.extension)
+      assert_equal("foo", unlisted.call("foo", klass) { held.with(extension: "foo") }.extension)
+      # The extension that is given is the one that is written.
+      assert_quiet do
+        [{ filename: "a.xml", extension: "png" }, { filename: "a" }, { extension: ".PNG" }, { filename: nil }].each { |given| [klass.new(data: PNG, **given), held.with(**given)] }
+      end
+    end
+  end
+
+  test "the name that an image of a loaded file has" do
+    book = Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.image(PNG)
+        s.background_image = PNG
+      end
+    end
+    # A file with pictures of another extension, as an application may write them.
+    sheet = book[0].with(images: [loaded_with(book[0].images[0], filename: "a.foo")], background_image: loaded_with(book[0].background_image, extension: "foo"))
+    loaded = assert_quiet { Xlsxrb.load(StringIO.new(Xlsxrb.write(book.with(sheets: [sheet])))) }
+    image, background = loaded[0].images[0], loaded[0].background_image # rubocop:disable Style/ParallelAssignment
+    assert_equal(%w[.foo .foo], [image, background].map { |object| File.extname(object.filename) })
+    assert_quiet do
+      [image.with(filename: image.filename, name: "x"), image.with(data: "#{PNG}1"), background.with(filename: background.filename), background.with(extension: "foo", data: "#{PNG}1")]
+      assert_equal(loaded, Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded))))
+    end
+  end
+
   test "the library gives no warning about what it reads, and none about to_h of what it read" do
     source = Xlsxrb.write do |w|
       w.app_properties(company: "a")

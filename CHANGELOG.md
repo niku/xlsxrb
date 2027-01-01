@@ -1,3 +1,8 @@
+## [Unreleased]
+
+### Deprecated
+- `new` and `with` of `Elements::Image`, `BackgroundImage`, and `HeaderFooterImage` warn through `Xlsxrb::Deprecation` about a `filename:` or an `extension:` whose extension is not that of an image, such as `"logo.xml"`. It raises `ArgumentError` in 0.6.0. The extensions are the ones that `image` takes: `png`, `jpg`, `jpeg`, `gif`, `svg`, `tif`, `tiff`, `bmp`, `webp`, `emf`, and `wmf`. The workbook was written with any other one, and Excel does not open a file with a picture named `.xml`, `.rels`, or `.vml`. A name without an extension is taken as before, and the name that an image of a loaded file has is left alone.
+
 ## [0.5.1] - 2027-01-01
 
 ### Added

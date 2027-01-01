@@ -77,6 +77,11 @@ module Xlsxrb
     # : (untyped object, Hash[Symbol, untyped] given) -> Array[String]
     def self.later_problems: (untyped object, Hash[Symbol, untyped] given) -> Array[String]
 
+    # Returns the message about the extension that a file would get for an image, when it is none of an image, or nil. A
+    # name without an extension has none to judge, as in {normalize_image_format}.
+    # : (untyped object, Hash[Symbol, untyped] given) -> String?
+    def self.extension_problem: (untyped object, Hash[Symbol, untyped] given) -> String?
+
     # Returns the message about +value+, given for the attribute +name+ of +object+, or nil.
     # : (untyped object, Symbol name, untyped value) -> String?
     def self.later_problem: (untyped object, Symbol name, untyped value) -> String?

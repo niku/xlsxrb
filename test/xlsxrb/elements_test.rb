@@ -3087,7 +3087,7 @@ class ElementsTest < Test::Unit::TestCase
     image = Xlsxrb::Elements::Image.new(filename: "a.png", data: "x", from_column: 1, from_row: 1, width_emu: 5, height_emu: 6, unmapped_data: { link: "z", other: "o" })
     assert_same(image, image.with)
     {
-      { filename: "b.jpg" } => "image/jpeg", { filename: "b.xyz" } => "application/octet-stream", { filename: "b.jpg", content_type: "image/jpeg" } => "image/jpeg",
+      { filename: "b.jpg" } => "image/jpeg", { filename: "b" } => "application/octet-stream", { filename: "b.jpg", content_type: "image/jpeg" } => "image/jpeg",
       { content_type: "image/png" } => "image/png", { content_type: nil } => "image/png", { title: "t" } => "image/png"
     }.each { |changes, type| assert_equal([changes.fetch(:filename, "a.png"), type], image.with(**changes).then { |changed| [changed.filename, changed.content_type] }, changes.inspect) }
     assert_equal('The content_type given to Elements::Image#with is not written; the extension of filename: gives it, "image/png"', rejection { image.with(content_type: "image/gif") })
@@ -6605,7 +6605,6 @@ class ElementsTest < Test::Unit::TestCase
     image = Xlsxrb::Elements::Image.new(filename: "a.PNG", line: { color: color })
     assert_equal(["image/png", 0], [image.content_type, image.from_column])
     assert_equal([color, false], [image.line.color.to_h.except(:transforms), color.frozen?])
-    assert_equal("application/octet-stream", Xlsxrb::Elements::Image.new(filename: "a.xyz").content_type)
     assert_equal("application/octet-stream", Xlsxrb::Elements::Image.new(filename: "noext").content_type)
     assert_equal("x/y", Xlsxrb::Elements::Image.new(filename: "a.png", content_type: "x/y").content_type)
     assert_equal(4, Xlsxrb::Elements::Image.new(filename: "a.png", from_column: 4).from_column)

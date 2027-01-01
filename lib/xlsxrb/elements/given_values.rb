@@ -354,6 +354,8 @@ module Xlsxrb
     def self.later_problems(object, given)
       found = Elements::EMPTY_ARRAY #: Array[String]
       found += Elements::Cell._unwritten(object, given).map { |problem| later_rejected(problem) } if object.is_a?(Elements::Cell)
+      unlisted = extension_problem(object, given)
+      found += [later_rejected(unlisted)] if unlisted
       checked = GIVEN_CHECKED[object.class] || Elements::EMPTY_HASH
       given.each do |name, value|
         problem = (later_problem(object, name, value) if checked.key?(name))
@@ -365,6 +367,24 @@ module Xlsxrb
         end
       end
       found
+    end
+
+    # Returns the message about the extension that a file would get for an image, when it is none of an image, or nil. A
+    # name without an extension has none to judge, as in {normalize_image_format}.
+    #: (untyped object, Hash[Symbol, untyped] given) -> String?
+    def self.extension_problem(object, given)
+      placed = object.is_a?(Elements::BackgroundImage) || object.is_a?(Elements::HeaderFooterImage)
+      return unless placed || object.is_a?(Elements::Image)
+
+      extension = given[:extension]&.to_s if placed
+      if extension.nil? && text?(given[:filename]) && !(placed && object.extension)
+        extension = File.extname(given[:filename].to_s)
+        return if extension.delete_prefix(".").empty?
+      end
+      known = Elements::Image::MIME_TYPES
+      return if extension.nil? || known.key?(extension.delete_prefix(".").downcase)
+
+      "The image extension #{extension.delete_prefix(".").inspect} given to #{object.class.name.delete_prefix("Xlsxrb::")} is not one of #{known.keys.join(", ")}"
     end
 
     # Returns the message about +value+, given for the attribute +name+ of +object+, or nil.

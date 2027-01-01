@@ -116,7 +116,8 @@ module Xlsxrb
         "wmf" => "image/x-wmf"
       }.freeze
 
-      # @param filename [String] Target filename (e.g. "image1.png").
+      # @param filename [String] Target filename (e.g. "image1.png"). Its extension is a key of {MIME_TYPES}; any other
+      #   one warns and will raise ArgumentError in version 0.6.0.
       # @param name [String, nil] Image or shape name.
       # @param content_type [String, nil] MIME content type (e.g. "image/png").
       # @param data [String, nil] Raw binary image data.
