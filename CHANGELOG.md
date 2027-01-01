@@ -11,6 +11,7 @@
 - `BackgroundImage#with` and `HeaderFooterImage#with` keep the `content_type` when they are given the `extension` and the `content_type` that the image already has, so that `image.with(**image.to_h)` equals `image` for an image whose content type is not the one of its extension.
 - A workbook made with `Workbook.new(date1904: true)` equals the one made again from its `to_h`. The date system was also kept in `unmapped_data`, which `to_h` leaves out.
 - `Worksheet.new(**sheet.to_h)` takes a sheet of a file whose frozen pane has neither a row nor a column, such as `<pane state="frozen"/>`. It raised `ArgumentError`, although `Xlsxrb.load` held the pane.
+- The data labels of a chart are written next to its series where the series have others, and where they show nothing, as in the charts that Excel makes. A chart that was written again had the labels of its series as `Chart#data_labels`, and a series without labels had those of the chart.
 
 ## [0.5.0] - 2027-01-01
 

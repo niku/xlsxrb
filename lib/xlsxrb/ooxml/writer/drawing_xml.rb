@@ -1425,6 +1425,7 @@ module Xlsxrb
             write_flag_xml(xml, "c:wireframe", chart[:wireframe])
 
             group[:series].each { |series, index| write_chart_series_xml(xml, series, index, type, chart) }
+            write_data_labels_xml(xml, chart[:data_labels]) if group_labels?(group[:series], chart[:data_labels])
 
             write_band_fmts_xml(xml, chart[:band_formats]) if chart[:band_formats]
             write_val_xml(xml, "c:gapWidth", chart[:gap_width])
@@ -1500,7 +1501,8 @@ module Xlsxrb
             write_val_xml(xml, "c:explosion", series[:explosion])
             write_marker_xml(xml, series[:marker])
             series[:data_points]&.each { |point| write_data_point_xml(xml, point) }
-            labels = series[:data_labels].nil? ? chart[:data_labels] : series[:data_labels]
+            labels = series[:data_labels]
+            labels = chart[:data_labels] if labels.nil? && chart[:data_labels] && !idle_labels?(chart[:data_labels])
             write_data_labels_xml(xml, labels) if labels
             series[:trendlines]&.each { |trendline| write_trendline_xml(xml, trendline) }
             series[:error_bars]&.each { |bars| write_error_bars_xml(xml, bars) }
@@ -1553,6 +1555,29 @@ module Xlsxrb
             write_val_xml(xml, "c:explosion", point[:explosion])
             write_box_xml(xml, point)
           end
+        end
+
+        # The parts of a data label that are shown or not.
+        LABEL_FLAGS = %i[show_legend_key show_value show_category_name show_series_name show_percent show_bubble_size].freeze
+        private_constant :LABEL_FLAGS
+
+        # Whether the data labels of a chart show nothing, as in the charts that Excel makes.
+        # : (untyped labels) -> bool
+        def idle_labels?(labels)
+          attributes_of(labels).values_at(*LABEL_FLAGS).all?(false)
+        end
+
+        # Whether the data labels of a chart are written next to its series, where a reader takes them for the ones of the
+        # chart: if they show nothing, or if a series has others. Each series has labels of its own then, and they are left
+        # out for a series without any, which would show them.
+        # : (::Array[[::Hash[::Symbol, untyped], ::Integer]] series, untyped labels) -> bool
+        def group_labels?(series, labels)
+          return false unless labels
+          return true if idle_labels?(labels)
+
+          held = attributes_of(labels)
+          own = series.map { |attributes, _| attributes[:data_labels] }
+          held[:labels].to_a.empty? && own.none?(false) && own.compact.any? { |other| attributes_of(other) != held }
         end
 
         # : (untyped xml, untyped labels) -> void

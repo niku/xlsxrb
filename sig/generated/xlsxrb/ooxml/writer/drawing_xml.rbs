@@ -323,6 +323,19 @@ module Xlsxrb
         # : (untyped xml, untyped point) -> void
         def write_data_point_xml: (untyped xml, untyped point) -> untyped
 
+        # The parts of a data label that are shown or not.
+        LABEL_FLAGS: untyped
+
+        # Whether the data labels of a chart show nothing, as in the charts that Excel makes.
+        # : (untyped labels) -> bool
+        def idle_labels?: (untyped labels) -> untyped
+
+        # Whether the data labels of a chart are written next to its series, where a reader takes them for the ones of the
+        # chart: if they show nothing, or if a series has others. Each series has labels of its own then, and they are left
+        # out for a series without any, which would show them.
+        # : (::Array[[::Hash[::Symbol, untyped], ::Integer]] series, untyped labels) -> bool
+        def group_labels?: (untyped series, untyped labels) -> untyped
+
         # : (untyped xml, untyped labels) -> void
         def write_data_labels_xml: (untyped xml, untyped labels) -> untyped
 

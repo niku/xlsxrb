@@ -1136,6 +1136,30 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     assert_equal({ code_name: "Book", date1904: true }, Xlsxrb.load(StringIO.new(Xlsxrb.write(kept))).workbook_properties.to_h.slice(:code_name, :date1904))
   end
 
+  def test_the_data_labels_of_a_chart_of_excel_stay_apart_from_those_of_its_series
+    idle = { show_legend_key: false, show_value: false, show_category_name: false, show_series_name: false, show_percent: false, show_bubble_size: false }
+    charts = Xlsxrb.load("test/fixtures/excel/chart_types.xlsx").sheets.flat_map(&:charts).select(&:data_labels)
+    assert_include(charts.map { |chart| chart.data_labels.to_h }, idle)
+    charts.each do |chart|
+      built = Xlsxrb.build { |workbook| workbook.sheet("S") { |sheet| sheet.chart(**chart.to_h) } }
+      read = Xlsxrb.load(StringIO.new(Xlsxrb.write(built))).sheet(0).charts.first
+      [built.sheet(0).charts.first, read].each do |made|
+        assert_equal(chart.data_labels, made.data_labels, chart.type)
+        assert_equal(chart.series.map(&:data_labels), made.series.map(&:data_labels), chart.type)
+      end
+    end
+  end
+
+  def test_the_data_labels_of_a_chart_next_to_other_ones_of_a_series
+    series = [{ values: "S!$A$1:$A$2", data_labels: { show_percent: true } }, { values: "S!$B$1:$B$2" }]
+    file = Xlsxrb.build { |workbook| workbook.sheet("S") { |sheet| sheet.chart(type: :column, data_labels: { show_value: true }, series: series) } }
+    chart = Xlsxrb.load(StringIO.new(Xlsxrb.write(file))).sheet(0).charts.first
+    assert_equal({ show_value: true }, chart.data_labels.to_h)
+    assert_equal([{ show_percent: true }, { show_value: true }], chart.series.map { |held| held.data_labels.to_h })
+    hidden = Xlsxrb.build { |workbook| workbook.sheet("S") { |sheet| sheet.chart(type: :column, data_labels: { show_value: true }, series: [series.first, { **series.last, data_labels: false }]) } }
+    assert_equal([{ show_percent: true }, nil], Xlsxrb.load(StringIO.new(Xlsxrb.write(hidden))).sheet(0).charts.first.series.map { |held| held.data_labels&.to_h })
+  end
+
   private
 
   # Compares two workbooks of each example, which the block picks, by == and by every attribute, and checks that
