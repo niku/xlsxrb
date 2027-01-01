@@ -1160,6 +1160,49 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     assert_equal([{ show_percent: true }, nil], Xlsxrb.load(StringIO.new(Xlsxrb.write(hidden))).sheet(0).charts.first.series.map { |held| held.data_labels&.to_h })
   end
 
+  # The files of Excel in the fixtures, and the parts of other files that a writer once changed.
+  def test_a_file_that_is_loaded_and_written_is_loaded_as_the_same_workbook
+    Dir["test/fixtures/excel/*.xlsx"].each do |path|
+      workbook = Xlsxrb.load(path)
+      assert_equal(workbook, Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook))), path)
+    end
+
+    base = Xlsxrb.write(Xlsxrb.build do |workbook|
+      workbook.core_properties(title: "T", created: Time.utc(2026, 1, 2, 3, 4, 5), modified: Time.utc(2026, 1, 2, 3, 4, 5))
+      workbook.style("bold", bold: true, fill_color: "FF0000", number_format: "0.00", align_horizontal: :center)
+      workbook.sheet("S") { |sheet| sheet.row([1], cell_styles: ["bold"]) }
+    end)
+    changes = {
+      "xl/styles.xml" => {
+        ->(xml) { xml.sub(%r{<cellStyleXfs.*?</cellStyleXfs>}m, '<cellStyleXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/><xf numFmtId="2" fontId="1" fillId="2" borderId="0" applyAlignment="0"><alignment horizontal="center"/></xf></cellStyleXfs>') } =>
+          ->(workbook) { workbook.styles.cell_style_formats.last.to_h.select { |name, _| name.start_with?("apply") } },
+        ->(xml) { xml.sub("<b/>", '<b val="0"/><i val="0"/>') } => ->(workbook) { workbook.styles.fonts.last.to_h.slice(:bold, :italic) },
+        ->(xml) { xml.sub("</styleSheet>", '<tableStyles count="0"/></styleSheet>') } => ->(workbook) { workbook.styles.to_h[:table_styles] }
+      },
+      "docProps/core.xml" => {
+        ->(xml) { xml.gsub("03:04:05Z", "03:04:05.1234567Z") } => ->(workbook) { workbook.core_properties.created.subsec }
+      },
+      "xl/worksheets/sheet1.xml" => {
+        ->(xml) { xml.sub("</worksheet>", "<headerFooter scaleWithDoc=\"1\" alignWithMargins=\"1\"><oddHeader/><oddFooter/></headerFooter></worksheet>") } => ->(workbook) { workbook.sheet(0).header_footer.to_h },
+        ->(xml) { xml.sub("</worksheet>", '<printOptions gridLinesSet="1"/></worksheet>') } => ->(workbook) { workbook.sheet(0).print_options.to_h },
+        ->(xml) { xml.sub("</worksheet>", '<pageSetup usePrinterDefaults="1"/></worksheet>') } => ->(workbook) { workbook.sheet(0).page_setup.to_h }
+      }
+    }
+    seen = changes.flat_map do |part, edits|
+      edits.map do |edit, held|
+        workbook = Xlsxrb.load(StringIO.new(rewrite_entry(base, part, &edit)))
+        again = Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook)))
+        assert_equal(held.call(workbook), held.call(again), part)
+        assert_equal(workbook, again, part)
+        held.call(workbook)
+      end
+    end
+    assert_equal([
+                   { apply_alignment: false }, { bold: false, italic: false }, {}, Rational(1_234_567, 10_000_000),
+                   { odd_header: "", odd_footer: "", scale_with_document: true, align_with_margins: true }, { grid_lines_set: true }, { use_printer_defaults: true }
+                 ], seen)
+  end
+
   private
 
   # Compares two workbooks of each example, which the block picks, by == and by every attribute, and checks that

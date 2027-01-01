@@ -3701,6 +3701,16 @@ module Xlsxrb
       @current_sheet ? DslHelpers.excel_name_key(@current_sheet) == key : false
     end
 
+    # Returns a setting of the sheet without the values that a file means without them, as a built workbook has it, or
+    # nil if nothing is left.
+    #: (untyped klass, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]?
+    def written_setting(klass, held)
+      return if held.empty?
+
+      kept = DslHelpers.without_defaults(klass.new(**held)).to_h
+      kept unless kept.empty?
+    end
+
     # Keeps the header of a pivot table when its row comes later on this sheet.
     #: (Hash[Symbol, untyped] pivot) -> void
     def hold_pivot_header(pivot)
@@ -3818,10 +3828,10 @@ module Xlsxrb
         conditional_formats: @current_conditional_formats.empty? ? nil : @current_conditional_formats,
         data_validations: @current_data_validations.empty? ? nil : @current_data_validations,
         hyperlinks: info[:enriched_hyperlinks].empty? ? nil : info[:enriched_hyperlinks],
-        print_options: @current_print_options.empty? ? nil : @current_print_options,
+        print_options: written_setting(Elements::PrintOptions, @current_print_options),
         page_margins: @current_page_margins,
-        page_setup: @current_page_setup.empty? ? nil : @current_page_setup,
-        header_footer: @current_header_footer.empty? ? nil : @current_header_footer,
+        page_setup: written_setting(Elements::PageSetup, @current_page_setup),
+        header_footer: written_setting(Elements::HeaderFooter, @current_header_footer),
         row_breaks: @current_row_breaks.empty? ? nil : @current_row_breaks,
         column_breaks: @current_col_breaks.empty? ? nil : @current_col_breaks,
         cell_watches: @current_cell_watches.empty? ? nil : @current_cell_watches,

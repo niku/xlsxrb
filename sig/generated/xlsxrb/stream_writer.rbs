@@ -1752,6 +1752,11 @@ module Xlsxrb
     # : (String key) -> bool
     def current_sheet?: (String key) -> bool
 
+    # Returns a setting of the sheet without the values that a file means without them, as a built workbook has it, or
+    # nil if nothing is left.
+    # : (untyped klass, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]?
+    def written_setting: (untyped klass, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]?
+
     # Keeps the header of a pivot table when its row comes later on this sheet.
     # : (Hash[Symbol, untyped] pivot) -> void
     def hold_pivot_header: (Hash[Symbol, untyped] pivot) -> void

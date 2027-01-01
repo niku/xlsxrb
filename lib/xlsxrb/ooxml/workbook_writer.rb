@@ -1146,13 +1146,9 @@ module Xlsxrb
             font_props = font_props.to_h if font_props.is_a?(Elements::MetadataRecord)
             font_props = default_typeface.merge(font_props) unless font_props[:name]
             b.tag("font") do |_|
-              b.empty_tag("b") if font_props[:bold]
-              b.empty_tag("i") if font_props[:italic]
-              b.empty_tag("strike") if font_props[:strike]
-              b.empty_tag("outline") if font_props[:outline]
-              b.empty_tag("shadow") if font_props[:shadow]
-              b.empty_tag("condense") if font_props[:condense]
-              b.empty_tag("extend") if font_props[:extend]
+              { bold: "b", italic: "i", strike: "strike", outline: "outline", shadow: "shadow", condense: "condense", extend: "extend" }.each do |key, name|
+                b.empty_tag(name, font_props[key] ? {} : { val: "0" }) unless font_props[key].nil?
+              end
               if font_props[:underline]
                 u_val = font_props[:underline]
                 if [true, :single, "single"].include?(u_val)
@@ -1340,18 +1336,20 @@ module Xlsxrb
           end
         end
 
-        write_table_styles(b, @styles.respond_to?(:table_styles) ? @styles.table_styles.to_h : {})
+        write_table_styles(b, @styles.respond_to?(:table_styles) ? @styles.to_h[:table_styles] : nil)
         write_palette(b, *(@styles.respond_to?(:colors) ? [@styles.indexed_colors, @styles.recent_colors] : [[], []]))
         b.close_tag("styleSheet")
         io.string
       end
 
-      # Writes the default styles of tables, and the styles that a loaded workbook defines.
-      #: (XmlBuilder builder, Hash[Symbol, untyped] table_styles) -> void
+      # Writes the default styles of tables, and the styles that a loaded workbook defines. The element of a file can
+      # say nothing, and is written as such.
+      #: (XmlBuilder builder, Hash[Symbol, untyped]? table_styles) -> void
       def write_table_styles(builder, table_styles)
+        return unless table_styles
+
         styles = table_styles[:styles] || []
         names = { defaultTableStyle: table_styles[:default_table_style], defaultPivotStyle: table_styles[:default_pivot_style] }.compact
-        return if styles.empty? && names.empty?
 
         builder.tag("tableStyles", { count: styles.size.to_s, **names }) do |_|
           styles.each do |style|
@@ -1439,7 +1437,10 @@ module Xlsxrb
           applyAlignment: [format[:apply_alignment], format[:alignment]],
           applyProtection: [format[:apply_protection], format[:protection]]
         }.each do |name, (given, used)|
-          attrs[name] = given == false ? "0" : "1" if used || given || (given == false && style_xf_count.nil?)
+          # A style applies a part that it says nothing about, so that what is not given is left out.
+          next attrs[name] = given ? "1" : "0" if style_xf_count.nil? && !given.nil?
+
+          attrs[name] = given == false ? "0" : "1" if style_xf_count && (used || given)
         end
         attrs[:quotePrefix] = "1" if format[:quote_prefix]
         attrs[:pivotButton] = "1" if format[:pivot_button]
@@ -2156,20 +2157,12 @@ module Xlsxrb
         b.tag("cp:revision") { |_| b.text(@core_properties[:revision]) } if @core_properties[:revision]
         if @core_properties[:created]
           created_val = @core_properties[:created]
-          created_str = if created_val.respond_to?(:iso8601)
-                          created_val.respond_to?(:getutc) ? created_val.getutc.iso8601 : created_val.iso8601
-                        else
-                          created_val
-                        end
+          created_str = Utils.property_time(created_val)
           b.tag("dcterms:created", { "xsi:type": "dcterms:W3CDTF" }) { |_| b.text(created_str) }
         end
         if @core_properties[:modified]
           modified_val = @core_properties[:modified]
-          modified_str = if modified_val.respond_to?(:iso8601)
-                           modified_val.respond_to?(:getutc) ? modified_val.getutc.iso8601 : modified_val.iso8601
-                         else
-                           modified_val
-                         end
+          modified_str = Utils.property_time(modified_val)
           b.tag("dcterms:modified", { "xsi:type": "dcterms:W3CDTF" }) { |_| b.text(modified_str) }
         end
         b.tag("cp:category") { |_| b.text(@core_properties[:category]) } if @core_properties[:category]

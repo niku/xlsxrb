@@ -229,6 +229,16 @@ module Xlsxrb
           (points.to_s.to_r * 20).to_f.to_s.delete_suffix(".0")
         end
 
+        # Returns the text that the properties of a workbook have for a time, in UTC. It has the fraction of a second to
+        # seven digits, as the applications that write one do, and none for a whole second.
+        #: (untyped time) -> untyped
+        def property_time(time)
+          return time unless time.respond_to?(:iso8601)
+          return time.iso8601 unless time.respond_to?(:getutc)
+
+          time.getutc.iso8601(7).sub(/\.?0+Z\z/, "Z")
+        end
+
         # Converts a fractional Excel serial number to a Time (1900 or 1904 system, UTC), to the millisecond.
         # Excel serial numbers carry no timezone metadata; returned Time objects are in UTC.
         #: (Numeric serial, ?date1904: bool) -> Time

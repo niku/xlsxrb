@@ -12,6 +12,7 @@
 - A workbook made with `Workbook.new(date1904: true)` equals the one made again from its `to_h`. The date system was also kept in `unmapped_data`, which `to_h` leaves out.
 - `Worksheet.new(**sheet.to_h)` takes a sheet of a file whose frozen pane has neither a row nor a column, such as `<pane state="frozen"/>`. It raised `ArgumentError`, although `Xlsxrb.load` held the pane.
 - The data labels of a chart are written next to its series where the series have others, and where they show nothing, as in the charts that Excel makes. A chart that was written again had the labels of its series as `Chart#data_labels`, and a series without labels had those of the chart.
+- Parts of a loaded workbook that changed when it was written are kept, so that the workbook loaded again equals it: the flags `apply_*` that a cell style of the file leaves out (they became `true`), the fraction of a second of `created` and `modified`, an empty text of `header_footer`, `false` for `bold` and the other flags of a font, the flags that a file gives with their default value (`grid_lines_set`, `scale_with_document`, `align_with_margins`, `use_printer_defaults`), and an empty `table_styles`.
 
 ## [0.5.0] - 2027-01-01
 

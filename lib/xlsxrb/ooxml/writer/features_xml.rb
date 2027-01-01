@@ -675,20 +675,12 @@ module Xlsxrb
               xml.text_tag("cp:revision", @core_properties[:revision]) if @core_properties[:revision]
               if @core_properties[:created]
                 created_val = @core_properties[:created]
-                created_str = if created_val.respond_to?(:iso8601)
-                                created_val.respond_to?(:getutc) ? created_val.getutc.iso8601 : created_val.iso8601
-                              else
-                                created_val
-                              end
+                created_str = Utils.property_time(created_val)
                 xml.text_tag("dcterms:created", created_str, { "xsi:type": "dcterms:W3CDTF" })
               end
               if @core_properties[:modified]
                 modified_val = @core_properties[:modified]
-                modified_str = if modified_val.respond_to?(:iso8601)
-                                 modified_val.respond_to?(:getutc) ? modified_val.getutc.iso8601 : modified_val.iso8601
-                               else
-                                 modified_val
-                               end
+                modified_str = Utils.property_time(modified_val)
                 xml.text_tag("dcterms:modified", modified_str, { "xsi:type": "dcterms:W3CDTF" })
               end
               xml.text_tag("cp:category", @core_properties[:category]) if @core_properties[:category]

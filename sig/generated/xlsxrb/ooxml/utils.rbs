@@ -119,6 +119,11 @@ module Xlsxrb
       # : (Numeric points) -> String
       def self.split_twips: (Numeric points) -> String
 
+      # Returns the text that the properties of a workbook have for a time, in UTC. It has the fraction of a second to
+      # seven digits, as the applications that write one do, and none for a whole second.
+      # : (untyped time) -> untyped
+      def self.property_time: (untyped time) -> untyped
+
       # Converts a fractional Excel serial number to a Time (1900 or 1904 system, UTC), to the millisecond.
       # Excel serial numbers carry no timezone metadata; returned Time objects are in UTC.
       # : (Numeric serial, ?date1904: bool) -> Time

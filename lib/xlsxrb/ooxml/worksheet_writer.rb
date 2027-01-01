@@ -1628,7 +1628,7 @@ module Xlsxrb
         opts = opts.to_h if opts.is_a?(Elements::MetadataRecord)
         attrs = {}
         attrs[:gridLines] = "1" if opts[:grid_lines]
-        attrs[:gridLinesSet] = "0" if opts[:grid_lines_set] == false
+        attrs[:gridLinesSet] = opts[:grid_lines_set] ? "1" : "0" unless opts[:grid_lines_set].nil?
         attrs[:headings] = "1" if opts[:headings]
         attrs[:horizontalCentered] = "1" if opts[:horizontal_centered]
         attrs[:verticalCentered] = "1" if opts[:vertical_centered]
@@ -1668,7 +1668,7 @@ module Xlsxrb
         attrs[:errors] = Elements::Enums.to_xml(:cell_errors, opts[:cell_errors]) if opts[:cell_errors]
         attrs[:paperWidth] = opts[:paper_width].to_s if opts[:paper_width]
         attrs[:paperHeight] = opts[:paper_height].to_s if opts[:paper_height]
-        attrs[:usePrinterDefaults] = "0" if opts[:use_printer_defaults] == false
+        attrs[:usePrinterDefaults] = opts[:use_printer_defaults] ? "1" : "0" unless opts[:use_printer_defaults].nil?
         @builder.empty_tag("pageSetup", attrs) unless attrs.empty?
       end
 
@@ -1677,16 +1677,16 @@ module Xlsxrb
         attrs = {}
         attrs[:differentOddEven] = "1" if opts[:different_odd_even]
         attrs[:differentFirst] = "1" if opts[:different_first]
-        attrs[:scaleWithDoc] = "0" if opts[:scale_with_document] == false
-        attrs[:alignWithMargins] = "0" if opts[:align_with_margins] == false
+        attrs[:scaleWithDoc] = opts[:scale_with_document] ? "1" : "0" unless opts[:scale_with_document].nil?
+        attrs[:alignWithMargins] = opts[:align_with_margins] ? "1" : "0" unless opts[:align_with_margins].nil?
         texts = {
           "oddHeader" => opts[:odd_header], "oddFooter" => opts[:odd_footer], "evenHeader" => opts[:even_header],
           "evenFooter" => opts[:even_footer], "firstHeader" => opts[:first_header], "firstFooter" => opts[:first_footer]
-        }.reject { |_name, text| text.to_s.empty? }
+        }.compact
         return if attrs.empty? && texts.empty?
 
         @builder.open_tag("headerFooter", attrs)
-        texts.each { |name, text| @builder.tag(name) { |b| b.text(text) } }
+        texts.each { |name, text| @builder.tag(name) { |b| b.text(text.to_s) } }
         @builder.close_tag("headerFooter")
       end
 
