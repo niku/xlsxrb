@@ -155,6 +155,25 @@ class DeprecationsTest < Test::Unit::TestCase
     %i[min_row max_row min_column max_column].each { |name| assert_given("Elements::DimensionBounds #{name}: takes an Integer, got nil. #{REJECTED}", :DimensionBounds, { name => nil }) }
   end
 
+  test "what Cell.new is given and a workbook does not write" do
+    cell = { row_index: 0, column_index: 0, value: 1 }
+    { hyperlink: [E::Hyperlink.new(ref: "A1", url: "https://example.com"), :hyperlinks], comment: [E::Comment.new(ref: "A1", text: "a"), :comments],
+      threaded_comments: [[E::ThreadedComment.new(ref: "A1", text: "a")], :threaded_comments] }.each do |name, (value, held)|
+      message = "The #{name} given to Elements::Cell.new is not written; give it to the worksheet with Elements::Worksheet#with(#{held}:). #{REJECTED}"
+      assert_deprecated(message) { E::Cell.new(**cell, name => value) }
+      assert_quiet { E::Cell.new(**cell, name => name == :threaded_comments ? [] : nil) }
+    end
+    message = "The number_format given to Elements::Cell.new is not written; give style_index: the index of a style of the workbook that has the number format. #{REJECTED}"
+    assert_deprecated(message) { E::Cell.new(**cell, number_format: "0.00") }
+    assert_quiet { E::Cell.new(**cell, number_format: "0.00", style_index: 1) }
+    # A cell with one of these is written as it is given.
+    %w[General yyyy-mm-dd].each do |format|
+      held = assert_quiet { E::Cell.new(**cell, number_format: format) }
+      workbook = E::Workbook.new(sheets: [E::Worksheet.new(name: "S", rows: [E::Row.new(index: 0, cells: [held])])])
+      assert_equal([1, format], Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook))).sheets[0].rows[0].cells[0].then { |read| [read.value, read.number_format || "General"] })
+    end
+  end
+
   test "the library gives no warning about what it reads, and none about to_h of what it read" do
     source = Xlsxrb.write do |w|
       w.app_properties(company: "a")

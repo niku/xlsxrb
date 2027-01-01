@@ -259,6 +259,7 @@ module Xlsxrb
     GIVEN_CHECKED = Ractor.make_shareable(
       [GIVEN_TYPES, GIVEN_KINDS, GIVEN_LATER, GIVEN_REQUIRED].flat_map(&:keys).uniq.to_h do |klass|
         names = [GIVEN_TYPES, GIVEN_KINDS, GIVEN_LATER, GIVEN_REQUIRED].flat_map { |table| table.fetch(klass, {}).keys }
+        names += %i[hyperlink comment] if klass == Elements::Cell
         [klass, names.to_h { |name| [name, true] }]
       end
     )
@@ -350,6 +351,7 @@ module Xlsxrb
     #: (untyped object, Hash[Symbol, untyped] given) -> Array[String]
     def self.later_problems(object, given)
       found = Elements::EMPTY_ARRAY #: Array[String]
+      found += Elements::Cell._unwritten(object, given).map { |problem| later_rejected(problem) } if object.is_a?(Elements::Cell)
       checked = GIVEN_CHECKED[object.class] || Elements::EMPTY_HASH
       given.each do |name, value|
         problem = (later_problem(object, name, value) if checked.key?(name))

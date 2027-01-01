@@ -457,6 +457,27 @@ module Xlsxrb
       SHEET_ATTRIBUTES = { hyperlink: :hyperlinks, comment: :comments, threaded_comments: :threaded_comments }.freeze
       private_constant :SHEET_ATTRIBUTES
 
+      # Returns the messages about what +cell+ was given and is not written, as {#with} rejects it.
+      #
+      # @param cell [Elements::Cell]
+      # @param given [Hash{Symbol => Object}] The keywords that it was made with.
+      # @return [Array<String>]
+      # @api private
+      #: (Elements::Cell cell, Hash[Symbol, untyped] given) -> Array[String]
+      def self._unwritten(cell, given)
+        return EMPTY_ARRAY unless given[:hyperlink] || given[:comment] || given[:threaded_comments] || given[:number_format]
+
+        problems = SHEET_ATTRIBUTES.filter_map do |name, held|
+          next if given[name].nil? || [nil, EMPTY_ARRAY].include?(cell.public_send(name))
+
+          "The #{name} given to Elements::Cell.new is not written; give it to the worksheet with Elements::Worksheet#with(#{held}:)"
+        end
+        # The format of a date is written without a style too, and a cell without a style is General.
+        return problems if [nil, "General"].include?(given[:number_format]) || given[:style_index] || cell.date_format?
+
+        problems << "The number_format given to Elements::Cell.new is not written; give style_index: the index of a style of the workbook that has the number format"
+      end
+
       # Rejects a new value of an attribute that the worksheet holds.
       #: (Hash[Symbol, untyped] changes) -> void
       def check_sheet_attributes(changes)

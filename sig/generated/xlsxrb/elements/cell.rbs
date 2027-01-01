@@ -223,6 +223,15 @@ module Xlsxrb
       # The attributes of a cell that its worksheet holds, by the attribute of the worksheet.
       SHEET_ATTRIBUTES: untyped
 
+      # Returns the messages about what +cell+ was given and is not written, as {#with} rejects it.
+      #
+      # @param cell [Elements::Cell]
+      # @param given [Hash{Symbol => Object}] The keywords that it was made with.
+      # @return [Array<String>]
+      # @api private
+      # : (Elements::Cell cell, Hash[Symbol, untyped] given) -> Array[String]
+      def self._unwritten: (Elements::Cell cell, Hash[Symbol, untyped] given) -> Array[String]
+
       # Rejects a new value of an attribute that the worksheet holds.
       # : (Hash[Symbol, untyped] changes) -> void
       def check_sheet_attributes: (Hash[Symbol, untyped] changes) -> void
