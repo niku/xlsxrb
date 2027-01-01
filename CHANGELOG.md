@@ -6,6 +6,7 @@
 - A cell that has no style in a row or a column that has one, which Excel shows in the first style, is written without one again after `Xlsxrb.load`. It was written with the style of its row or its column. What a reader returns does not change, and a cell that is made without a style still takes the one of its row or its column.
 - `page_setup(horizontal_dpi: 0)` and `vertical_dpi: 0` are written and read. They were left out without a word, also from a file that Excel saved with them.
 - The nine flags of `sparkline_group` are written when they are given as `false`, so that the group that is loaded is equal to the one that was built.
+- A gradient with `tile_rect: {}`, as Excel writes most gradients, is read with it, and `chart(frame_macro: "")` holds nil, which a file says with an empty text. A built workbook with either was not equal to the one loaded from its file.
 
 ## [0.5.0] - 2027-01-01
 

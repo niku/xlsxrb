@@ -5145,7 +5145,8 @@ module Xlsxrb
       members = {} #: Hash[Symbol, untyped]
       given.each do |key, value|
         reject_chart_keyword(kind, key, path, setter) unless spec.fetch(:keys).include?(key)
-        next if value.nil?
+        # An empty text is what a file has for a chart without a macro.
+        next if value.nil? || (key == :frame_macro && value == "")
 
         held = if values.key?(key)
                  chart_value(kind, key, values.fetch(key), value, path, strict)

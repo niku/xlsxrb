@@ -511,7 +511,7 @@ module Xlsxrb
               tr = {}
               # An edge is an Integer in 1/1000 percent. The other form of ST_Percentage ("50%") is kept as read.
               %w[l t r b].each { |a| tr[a.to_sym] = Integer(attributes[a], 10, exception: false) || attributes[a] if attributes[a] }
-              @current_shape[:gradient_fill][:tile_rect] = tr unless tr.empty?
+              @current_shape[:gradient_fill][:tile_rect] = tr
             end
           when "ln"
             if @inside_rpr && @current_text_font

@@ -1851,7 +1851,7 @@ module Xlsxrb
       # @param height_emu [Integer, nil] Height in EMUs of a chart that has no ending cell.
       # @param edit_as [Symbol, String, nil] What moves and resizes the chart (+:two_cell+, +:one_cell+, +:absolute+).
       # @param frame_title [String, nil] Title of the alternative text.
-      # @param frame_macro [String, nil] Macro that a click on the chart runs.
+      # @param frame_macro [String, nil] Macro that a click on the chart runs. An empty text is no macro, as in a file.
       # @param frame_hidden [Boolean, nil] Whether the chart is hidden.
       # @param frame_no_group [Boolean, nil] Whether the chart cannot be grouped.
       # @param published [Boolean, nil] Whether the chart is published with the workbook.

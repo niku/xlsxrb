@@ -1088,6 +1088,26 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     end
   end
 
+  def test_empty_values_of_a_drawing_are_read_as_they_were_given
+    gradient = { stops: [{ position: 0, color: "FF0000" }, { position: 100, color: "0000FF" }], angle: 90, tile_rect: {} }
+    content = lambda do |workbook|
+      workbook.sheet("S") do |sheet|
+        sheet.row([1, 2])
+        sheet.shape(preset: :rect, fill: { gradient: gradient })
+        sheet.chart(type: :bar, frame_macro: "", series: [{ values: "S!$A$1:$B$1" }])
+      end
+    end
+    built = Xlsxrb.build(&content).sheet(0)
+    assert_equal({}, built.shapes.first.fill.to_h[:gradient][:tile_rect])
+    assert_nil(built.charts.first.frame_macro)
+    assert_equal(built.charts.first, built.charts.first.with(frame_macro: ""))
+    [Xlsxrb.write(Xlsxrb.build(&content)), Xlsxrb.write(&content)].each do |file|
+      loaded = Xlsxrb.load(StringIO.new(file)).sheet(0)
+      assert_equal(built.shapes, loaded.shapes)
+      assert_equal(nil, loaded.charts.first.frame_macro)
+    end
+  end
+
   private
 
   # Compares two workbooks of each example, which the block picks, by == and by every attribute, and checks that
