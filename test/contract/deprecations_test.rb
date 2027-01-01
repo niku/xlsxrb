@@ -33,6 +33,15 @@ class DeprecationsTest < Test::Unit::TestCase
     end
   end
 
+  test "a first sheet that a built workbook does not have" do
+    define = ->(index) { ->(w) { w.sheet("S") && w.workbook_view(first_sheet_index: index) } }
+    [true, false].each do |strict|
+      book = assert_deprecated("First sheet index 5 out of bounds. #{REJECTED}") { Xlsxrb.build(strict_excel_mode: strict, &define.call(5)) }
+      assert_equal(5, book.workbook_view.first_sheet_index)
+      assert_quiet { [0, nil].each { |index| Xlsxrb.build(strict_excel_mode: strict, &define.call(index)) } }
+    end
+  end
+
   test "paragraph: of a shape and of its paragraphs warns, and is paragraph_properties:" do
     given = { alignment: :center }
     message = ->(context) { "paragraph: of #{context} is named paragraph_properties:. The old name will raise ArgumentError in version 0.6.0." }

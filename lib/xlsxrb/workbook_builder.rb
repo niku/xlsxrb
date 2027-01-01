@@ -773,7 +773,7 @@ module Xlsxrb
                           idx
                         end
 
-      raise ArgumentError, "First sheet index #{first_sheet_idx} out of bounds" if @strict_excel_mode && first_sheet_idx && processed_sheets[first_sheet_idx].nil?
+      DslHelpers.warn_rejected_value("First sheet index #{first_sheet_idx} out of bounds") if first_sheet_idx && processed_sheets[first_sheet_idx].nil?
 
       wb_view = @workbook_view.dup
       wb_view[:active_sheet_index] = active_tab_idx unless active_tab_idx.nil?

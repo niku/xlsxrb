@@ -6,6 +6,7 @@
 
 ### Deprecated
 - `sheet(code_name: false)` in `Xlsxrb.build` warns through `Xlsxrb::Deprecation`. It is taken as no code name, and raises `ArgumentError` in 0.6.0, as it does in a stream. Leave the keyword out, or give nil.
+- `Xlsxrb.build` warns through `Xlsxrb::Deprecation` about a `first_sheet_index:` of `workbook_view` that the workbook does not have. It raises `ArgumentError` in 0.6.0, as a stream does. In 0.5 it gives a workbook that raises when it is written.
 - `background_image=` warns through `Xlsxrb::Deprecation` about a `content_type:` that is not the one of the image. It is left out of the file without a word, and raises `ArgumentError` in 0.6.0, as it does in `image`.
 - `paragraph:` of `shape`, of an entry of its `paragraphs:`, and of `Elements::Shape` and `Elements::DrawingTextParagraph`, and the reader `paragraph` of the two classes warn through `Xlsxrb::Deprecation`. Use `paragraph_properties`. 0.6.0 removes the old name. `to_h` of the two classes keeps the key `paragraph` in 0.5, and has `paragraph_properties` in its place from 0.6.0 on; a call cannot tell which one is expected, so this does not warn. What `to_h` and `deconstruct_keys` return is taken by the constructors, `with`, and `shape` without a warning.
 - `new` and `with` of `Elements::*` warn through `Xlsxrb::Deprecation` about what 0.6.0 takes otherwise. What the library sets and what `to_h` of a loaded object returns do not warn.
@@ -42,7 +43,6 @@
 - `Worksheet.new(**sheet.to_h)` takes a sheet of a file whose frozen pane has neither a row nor a column, such as `<pane state="frozen"/>`. It raised `ArgumentError`, although `Xlsxrb.load` held the pane.
 - The data labels of a chart are written next to its series where the series have others, and where they show nothing, as in the charts that Excel makes. A chart that was written again had the labels of its series as `Chart#data_labels`, and a series without labels had those of the chart.
 - Parts of a loaded workbook that changed when it was written are kept, so that the workbook loaded again equals it: the flags `apply_*` that a cell style of the file leaves out (they became `true`), the fraction of a second of `created` and `modified`, an empty text of `header_footer`, `false` for `bold` and the other flags of a font, the flags that a file gives with their default value (`grid_lines_set`, `scale_with_document`, `align_with_margins`, `use_printer_defaults`), and an empty `table_styles`.
-- `Xlsxrb.build` raises `ArgumentError` for a `first_sheet_index:` of `workbook_view` that the workbook does not have, as a stream does. It made a workbook that raised when it was written.
 - A `Cell` or a `Row` whose index is nil raises `ArgumentError` that names the sheet and the place when the workbook is written. It raised `NoMethodError`. `new` still takes nil, and `Workbook#errors` reports it.
 
 ## [0.5.0] - 2027-01-01
