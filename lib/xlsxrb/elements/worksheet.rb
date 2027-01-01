@@ -673,6 +673,8 @@ module Xlsxrb
         end
         DslHelpers.check_given_values(sheet, given, self) if DslHelpers.rejected_values(sheet, given).any? && !Deprecation.called_from_library?
         @kept ? @kept.carry(self, sheet) : sheet
+      rescue NoMethodError, TypeError => e
+        raise DslHelpers.given_kind_error(self.class, given) || e
       end
 
       # What a worksheet holds that its cells show too.

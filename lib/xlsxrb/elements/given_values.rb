@@ -58,13 +58,13 @@ module Xlsxrb
       FreezePane: { row: given_integer, top_left_cell: :text },
       SplitPane: { x_split: :number, y_split: :number, top_left_cell: :text },
       Selection: { active_cell_id: given_integer, **given_typed.call(:text, :active_cell, :sqref) },
-      BackgroundImage: { extension: :text, data: :string, content_type: :string },
+      BackgroundImage: { filename: :string, extension: :text, data: :string, content_type: :string },
       PageSetup: given_own.call(:PageSetup),
       PageMargins: given_own.call(:PageMargins),
       HeaderFooter: given_own.call(:HeaderFooter),
       PrintOptions: given_own.call(:PrintOptions),
       PageBreak: { **given_typed.call(given_integer, :id, :max, :min), manual: :boolean, pivot_table: :boolean },
-      HeaderFooterImage: { extension: :text, data: :string, content_type: :string, width: :number, height: :number },
+      HeaderFooterImage: { filename: :string, extension: :text, data: :string, content_type: :string, width: :number, height: :number },
       DataValidation: { **OPTION_TYPES.fetch(:data_validation), sqref: :text },
       ConditionalFormat: { **OPTION_TYPES.fetch(:conditional_format), sqref: :text },
       Sparkline: { sqref: :text, formula: :formula },
@@ -171,7 +171,43 @@ module Xlsxrb
     GIVEN_TRANSFORM = Ractor.make_shareable({ type: given_kinds.call(:color_transform), value: given_kinds.call(:number) })
     # The lists that hold no Hash of attributes and can be long.
     GIVEN_DATA = %i[rows cells shared_strings records shared_items unmapped_data].freeze
-    private_constant :GIVEN_TYPES, :GIVEN_TRANSFORM, :GIVEN_DATA
+
+    # What holds the attributes that are no single value, and what is in them: an Array (or another list), a Hash, or
+    # nothing for a part that is given itself. A class stands for its instances, and a Hash for the attributes of one.
+    given_kind = ->(names) { names.map { |name| name.is_a?(Symbol) ? Elements.const_get(name) : name } } #: untyped
+    given_part = ->(*names) { [[], given_kind.call([*names, Hash])] }
+    given_list = ->(*names) { [[Array], given_kind.call(names)] }
+    given_parts = ->(*names) { given_list.call(*names, Hash) }
+    given_fields_of = [Integer, String, Symbol].freeze
+    given_errors = given_list.call(:ValidationError, String)
+    given_hash = [[Hash], nil] #: untyped
+    GIVEN_KINDS = Ractor.make_shareable(
+      {
+        AppProperties: { heading_pairs: given_list.call(Array), titles_of_parts: given_list.call(String) },
+        AutoFilter: { filter_columns: given_hash },
+        Cell: { errors: given_errors, threaded_comments: given_parts.call(:ThreadedComment) },
+        Column: { errors: given_errors },
+        PivotTable: {
+          row_fields: given_list.call(*given_fields_of), column_fields: given_list.call(*given_fields_of),
+          field_attrs: [[Array, Hash], [Hash, NilClass]], field_names: given_list.call(String, Symbol, NilClass), items: [[Hash], [Array, NilClass]]
+        },
+        Row: { errors: given_errors },
+        SparklineGroup: { sparklines: given_parts.call(:Sparkline) },
+        Table: { filter_columns: given_hash, columns: given_parts.call(:TableColumn, String, Symbol) },
+        Workbook: {
+          errors: given_errors, unmapped_data: given_hash, defined_names: given_parts.call(:DefinedName), custom_properties: [[Hash, Array], nil],
+          workbook_properties: given_part.call(:WorkbookProperties), workbook_view: given_part.call(:WorkbookView),
+          calculation_properties: given_part.call(:CalculationProperties), core_properties: given_part.call(:CoreProperties),
+          app_properties: given_part.call(:AppProperties), workbook_protection: given_part.call(:WorkbookProtection)
+        },
+        Worksheet: {
+          errors: given_errors, unmapped_data: given_hash, filter_columns: given_hash, rows: given_list.call(:Row), row_breaks: given_parts.call(:PageBreak, Integer),
+          freeze_pane: given_part.call(:FreezePane), split_pane: given_part.call(:SplitPane),
+          print_titles: given_part.call(:PrintTitles), sheet_properties: given_part.call(:SheetProperties)
+        }
+      }.transform_keys { |name| Elements.const_get(name) }
+    )
+    private_constant :GIVEN_TYPES, :GIVEN_TRANSFORM, :GIVEN_DATA, :GIVEN_KINDS
 
     # Returns what a caller gives to a value object and what its attributes do not take:
     # a value of another type, a Symbol that is no value of the enumeration, and the word that a file has for one
@@ -216,6 +252,57 @@ module Xlsxrb
       end
       rejected = rejected_values(object, given).first
       raise ArgumentError, given_problem(*rejected) if rejected
+    end
+
+    # Returns the error for the value of another type with which a value object could not be made, or nil if each has
+    # the type that its attribute takes. The constructors take a list, a Hash, or a part as it is, for
+    # speed, and the wrong one raises where a method is called on it that it does not have.
+    #
+    # @param klass [Class] The class of the object.
+    # @param given [Hash{Symbol => Object}] The keywords that it was to be made with.
+    # @return [ArgumentError, nil]
+    # @api private
+    #: (untyped klass, Hash[Symbol, untyped] given) -> ArgumentError?
+    def self.given_kind_error(klass, given)
+      problem = kind_problems(klass, given).first
+      problem ||= GIVEN_TYPES.fetch(klass, Elements::EMPTY_HASH).filter_map do |name, type|
+        given_problem(klass, name, type, given[name]) unless given[name].nil? || given_value?(type, given[name])
+      end.first
+      ArgumentError.new(problem) if problem
+    end
+
+    # Returns the messages about the lists, the Hashes, and the parts that are of another kind than their attributes take.
+    #: (untyped klass, Hash[Symbol, untyped] given) -> Array[String]
+    def self.kind_problems(klass, given)
+      GIVEN_KINDS.fetch(klass, Elements::EMPTY_HASH).filter_map do |name, (containers, kinds)|
+        value = given[name]
+        next if value.nil?
+
+        takes = containers.empty? ? kind_names(kinds, article: true) : kind_names(containers, article: true)
+        takes += " of #{kind_names(kinds)}" if kinds && containers.any?
+        got = if containers.empty?
+                value.inspect unless kinds.any? { |kind| value.is_a?(kind) }
+              elsif containers.none? { |kind| value.is_a?(kind) || (kind == Array && given_list?(value)) }
+                value.inspect
+              elsif kinds
+                other = (value.is_a?(Hash) ? value.values : value.to_a).reject { |item| kinds.any? { |kind| item.is_a?(kind) } }
+                "#{other.first.inspect} in it" if other.any?
+              end
+        "#{klass.name.delete_prefix("Xlsxrb::")} #{name}: takes #{takes}, got #{got}" if got
+      end
+    end
+
+    #: (Array[untyped] kinds, ?article: bool) -> String
+    def self.kind_names(kinds, article: false)
+      names = (kinds - [NilClass]).map { |kind| kind.name.delete_prefix("Xlsxrb::") }
+      names.map! { |name| "#{name.match?(/\A[AEI]/) ? "an" : "a"} #{name}" } if article
+      names.join(" or ")
+    end
+
+    # Whether +value+ is a list besides an Array, such as a Set.
+    #: (untyped value) -> bool
+    def self.given_list?(value)
+      value.respond_to?(:to_ary) || (value.is_a?(Enumerable) && !value.is_a?(Hash) && !value.is_a?(Struct))
     end
 
     # Whether an attribute of the types +type+ takes +value+.
@@ -294,6 +381,6 @@ module Xlsxrb
       types = GIVEN_TRANSFORM.reject { |name, type| given[name].nil? || given_value?(type, given[name]) }
       types.map { |name, type| [Elements::DrawingColor, "transforms #{name}", type, given[name]] }
     end
-    private_class_method :given_value?, :float_for?, :given_problem, :held_attribute, :rejected_parts, :part_attributes, :rejected_transform
+    private_class_method :kind_problems, :kind_names, :given_list?, :given_value?, :float_for?, :given_problem, :held_attribute, :rejected_parts, :part_attributes, :rejected_transform
   end
 end

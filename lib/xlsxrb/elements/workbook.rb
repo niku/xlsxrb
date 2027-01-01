@@ -94,11 +94,12 @@ module Xlsxrb
       # @param workbook_protection [Elements::WorkbookProtection, Hash, nil] Workbook protection.
       # @param custom_properties [Hash, Array, nil] Custom properties.
       # @param date1904 [Boolean] Whether the workbook uses the 1904 date system.
-      #: (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String | Elements::RichText], ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?unmapped_data: Hash[untyped, untyped], ?errors: Array[Elements::ValidationError | String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?workbook_view: (Elements::WorkbookView | Hash[Symbol, untyped])?, ?calculation_properties: (Elements::CalculationProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
+      #: (?sheets: Array[Elements::Worksheet], ?shared_strings: Array[String | Elements::RichText], ?styles: (Elements::Styles | Hash[untyped, untyped])?, ?unmapped_data: Hash[untyped, untyped]?, ?errors: Array[Elements::ValidationError | String]?, ?defined_names: Array[untyped]?, ?workbook_properties: (Elements::WorkbookProperties | Hash[Symbol, untyped])?, ?workbook_view: (Elements::WorkbookView | Hash[Symbol, untyped])?, ?calculation_properties: (Elements::CalculationProperties | Hash[Symbol, untyped])?, ?core_properties: (Elements::CoreProperties | Hash[Symbol, untyped])?, ?app_properties: (Elements::AppProperties | Hash[Symbol, untyped])?, ?workbook_protection: (Elements::WorkbookProtection | Hash[Symbol, untyped])?, ?custom_properties: (Hash[String, Elements::CustomProperty] | Hash[untyped, untyped] | Array[untyped])?, ?date1904: bool) -> void
       def initialize(sheets: [], shared_strings: [], styles: nil, unmapped_data: {}, errors: nil, defined_names: nil,
                      workbook_properties: nil, workbook_view: nil, calculation_properties: nil,
                      core_properties: nil, app_properties: nil, workbook_protection: nil,
                      custom_properties: nil, date1904: false)
+        unmapped_data ||= EMPTY_HASH
         properties = record(WorkbookProperties, workbook_properties || unmapped_data[:workbook_properties])
         if date1904 && !properties.date1904?
           properties = properties.with(date1904: true)
@@ -1126,7 +1127,8 @@ module Xlsxrb
           entries.map do |entry|
             case entry
             when Hash then custom_property(nil, entry)
-            else entry
+            when CustomProperty then entry
+            else raise ArgumentError, "custom_properties must hold Elements::CustomProperty or Hash values (got #{entry.inspect})"
             end
           end
         end

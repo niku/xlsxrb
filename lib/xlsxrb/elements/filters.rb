@@ -452,6 +452,8 @@ module Xlsxrb
       #: (Hash[untyped, untyped] columns) -> Hash[Integer, Elements::FilterColumn]
       def self.by_index(columns)
         columns.to_h do |key, value|
+          raise ArgumentError, "filter_columns: takes the 0-based index of a column as a key, got #{key.inspect}" unless key.respond_to?(:to_i)
+
           index = key.to_i
           column = case value
                    when FilterColumn then value.column_id == index ? value : value.with(column_id: index)

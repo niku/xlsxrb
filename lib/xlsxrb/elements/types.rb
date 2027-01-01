@@ -90,6 +90,8 @@ module Xlsxrb
         object = super
         DslHelpers.check_given_values(object, kwargs) if DslHelpers.rejected_values(object, kwargs).any? && !Deprecation.called_from_library?(through: "new")
         object
+      rescue NoMethodError, TypeError => e
+        raise DslHelpers.given_kind_error(self, kwargs) || e
       end
 
       # Removes alias keys whose member is also given; raises for any other unknown key.
@@ -150,6 +152,8 @@ module Xlsxrb
         object = super
         DslHelpers.check_given_values(object, kwargs) if DslHelpers.rejected_values(object, kwargs).any? && !Deprecation.called_from_library?(through: "new")
         object
+      rescue NoMethodError, TypeError => e
+        raise DslHelpers.given_kind_error(self, kwargs) || e
       end
     end
 
@@ -875,6 +879,7 @@ module Xlsxrb
       # @api private
       #: (Array[untyped] errors) -> Array[Elements::ValidationError]
       def self.list(errors)
+        raise ArgumentError, "errors must be an Array (got #{errors.inspect})" unless errors.is_a?(Enumerable) && !errors.is_a?(Hash)
         return errors if errors.all?(ValidationError)
 
         errors.map do |error|

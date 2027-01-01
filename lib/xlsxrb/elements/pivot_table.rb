@@ -981,6 +981,8 @@ module Xlsxrb
         changed = super(**PivotParts.changed(self, changes))
         Ooxml::LostFormats.check!(self, changed, allowed: discard_unsupported) unless Deprecation.called_from_library?
         changed
+      rescue NoMethodError, TypeError => e
+        raise DslHelpers.given_kind_error(self.class, changes) || e
       end
 
       # Returns whether several data fields are on the row axis.

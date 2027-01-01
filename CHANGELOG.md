@@ -7,6 +7,7 @@
 - `page_setup(horizontal_dpi: 0)` and `vertical_dpi: 0` are written and read. They were left out without a word, also from a file that Excel saved with them.
 - The nine flags of `sparkline_group` are written when they are given as `false`, so that the group that is loaded is equal to the one that was built.
 - A gradient with `tile_rect: {}`, as Excel writes most gradients, is read with it, and `chart(frame_macro: "")` holds nil, which a file says with an empty text. A built workbook with either was not equal to the one loaded from its file.
+- A value of another type for one of 35 attributes of the value objects raises `ArgumentError` that names the attribute, where `Elements::*.new` or `with` raised `NoMethodError` or `TypeError`, such as `SparklineGroup.new(sparklines: 5)` and `Workbook.new(app_properties: true)`. `Workbook.new(unmapped_data: nil)` is taken as one without it.
 
 ## [0.5.0] - 2027-01-01
 

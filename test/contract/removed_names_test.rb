@@ -602,6 +602,42 @@ class RemovedNamesTest < Test::Unit::TestCase
     end
   end
 
+  test "a value of another kind in place of a list, a Hash, or a part raises ArgumentError" do
+    lists = {
+      AutoFilter: [:filter_columns], Column: [:errors], Row: [:errors], SparklineGroup: [:sparklines], Cell: %i[errors threaded_comments],
+      PivotTable: %i[column_fields row_fields field_attrs field_names items], Table: %i[columns filter_columns],
+      Workbook: %i[defined_names errors unmapped_data], Worksheet: %i[errors filter_columns row_breaks rows unmapped_data]
+    }
+    parts = {
+      BackgroundImage: [:filename], HeaderFooterImage: [:filename],
+      Workbook: %i[app_properties calculation_properties core_properties workbook_properties workbook_protection workbook_view],
+      Worksheet: %i[freeze_pane print_titles sheet_properties split_pane]
+    }
+    refused = [
+      *lists.flat_map { |name, attributes| attributes.product([5, :zzz, "a", true]).map { |attribute, value| [name, attribute, value] } },
+      *parts.flat_map { |name, attributes| attributes.product([5, true, [5]]).map { |attribute, value| [name, attribute, value] } },
+      [:AutoFilter, :filter_columns, { zzz: 1 }], [:Table, :filter_columns, { zzz: 1 }], [:Worksheet, :filter_columns, { zzz: 1 }],
+      [:Cell, :threaded_comments, [5]], [:SparklineGroup, :sparklines, [5]], [:Table, :columns, [5]], [:Workbook, :defined_names, [5]],
+      [:Workbook, :custom_properties, [5]], [:Worksheet, :row_breaks, [:zzz]], [:Table, :header_row_count, [5]],
+      [:PivotTable, :field_attrs, [5]], [:PivotTable, :items, [5]], [:PivotTable, :items, []]
+    ]
+    refused.each do |name, attribute, value|
+      klass = E.const_get(name)
+      least = GIVEN_LEAST.fetch(name, {})
+      assert_raise_with_message(ArgumentError, /#{attribute}|#{attribute.to_s.split("_").map(&:capitalize).join}/, "#{name}.new #{value.inspect}") { klass.new(**least, attribute => value) }
+      assert_raise_with_message(ArgumentError, /#{attribute}|#{attribute.to_s.split("_").map(&:capitalize).join}/, "#{name}#with #{value.inspect}") { klass.new(**least).with(attribute => value) }
+    end
+    {
+      [:SparklineGroup, { sparklines: 5 }] => "Elements::SparklineGroup sparklines: takes an Array of Elements::Sparkline or Hash, got 5",
+      [:SparklineGroup, { sparklines: [5] }] => "Elements::SparklineGroup sparklines: takes an Array of Elements::Sparkline or Hash, got 5 in it",
+      [:Workbook, { workbook_view: 5 }] => "Elements::Workbook workbook_view: takes an Elements::WorkbookView or a Hash, got 5",
+      [:Table, { filter_columns: 5 }] => "Elements::Table filter_columns: takes a Hash, got 5",
+      [:PivotTable, { items: [] }] => "Elements::PivotTable items: takes a Hash of Array, got []",
+      [:BackgroundImage, { filename: 5 }] => "Elements::BackgroundImage filename: takes a String, got 5"
+    }.each { |(name, given), message| assert_argument_error(message) { E.const_get(name).new(**given) } }
+    assert_equal({}, E::Workbook.new(unmapped_data: nil).unmapped_data)
+  end
+
   test "a value in a Hash that a value object is given" do
     accent = 'Elements::DrawingColor scheme: takes :accent1, got "accent1"'
     operator = 'Elements::CustomFilter operator: takes :greater_than, got "greaterThan"'

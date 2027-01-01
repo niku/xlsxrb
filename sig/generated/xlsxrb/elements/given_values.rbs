@@ -12,6 +12,9 @@ module Xlsxrb
     # The lists that hold no Hash of attributes and can be long.
     GIVEN_DATA: untyped
 
+    # : untyped
+    GIVEN_KINDS: untyped
+
     # Returns what a caller gives to a value object and what its attributes do not take:
     # a value of another type, a Symbol that is no value of the enumeration, and the word that a file has for one
     # that is. nil and a String that the library knows no Symbol for are taken. A part that is given as a
@@ -33,6 +36,28 @@ module Xlsxrb
     # @api private
     # : (untyped object, Hash[Symbol, untyped] given, ?untyped before) -> void
     def self.check_given_values: (untyped object, Hash[Symbol, untyped] given, ?untyped before) -> void
+
+    # Returns the error for the value of another type with which a value object could not be made, or nil if each has
+    # the type that its attribute takes. The constructors take a list, a Hash, or a part as it is, for
+    # speed, and the wrong one raises where a method is called on it that it does not have.
+    #
+    # @param klass [Class] The class of the object.
+    # @param given [Hash{Symbol => Object}] The keywords that it was to be made with.
+    # @return [ArgumentError, nil]
+    # @api private
+    # : (untyped klass, Hash[Symbol, untyped] given) -> ArgumentError?
+    def self.given_kind_error: (untyped klass, Hash[Symbol, untyped] given) -> ArgumentError?
+
+    # Returns the messages about the lists, the Hashes, and the parts that are of another kind than their attributes take.
+    # : (untyped klass, Hash[Symbol, untyped] given) -> Array[String]
+    def self.kind_problems: (untyped klass, Hash[Symbol, untyped] given) -> Array[String]
+
+    # : (Array[untyped] kinds, ?article: bool) -> String
+    def self.kind_names: (Array[untyped] kinds, ?article: bool) -> String
+
+    # Whether +value+ is a list besides an Array, such as a Set.
+    # : (untyped value) -> bool
+    def self.given_list?: (untyped value) -> bool
 
     # Whether an attribute of the types +type+ takes +value+.
     # : (untyped type, untyped value) -> bool
