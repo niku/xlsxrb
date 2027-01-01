@@ -1960,6 +1960,10 @@ module Xlsxrb
               attrs[:style_index] = style_idx if style_idx
               ws.write_row(row.index, row.cells, attrs: attrs, unmapped: row.unmapped_data || [], sst_index: @shared_strings_index, sst: @shared_strings)
             end
+          rescue NoMethodError => e
+            # A row and its cells are not checked when they are made, so the place of a missing index is looked for here.
+            problem = missing_index(row)
+            raise problem ? ArgumentError.new("Sheet #{sheet[:name].inspect}: #{problem}") : e
           end
         end
         ws.finish(
@@ -1992,6 +1996,18 @@ module Xlsxrb
           what_if: what_if
         )
         @dynamic_formulas = true if ws.dynamic_formulas?
+      end
+
+      # Says which index of a row or of its cells is nil, or returns nil if all are there.
+      #: (untyped row) -> String?
+      def missing_index(row)
+        return if row.is_a?(Hash)
+        return "the index of a row is nil#{" (its first cell is #{row.cells.first.ref})" if row.cells.first&.row_index && row.cells.first.column_index}" if row.index.nil?
+
+        place = row.cells.index { |cell| cell.row_index.nil? || cell.column_index.nil? }
+        return unless place
+
+        "row #{row.index}: the #{row.cells[place].column_index.nil? ? "column_index" : "row_index"} of the cell at position #{place} of the row is nil"
       end
 
       # What the comment of a thread says to applications that do not know threads, and how much it holds.

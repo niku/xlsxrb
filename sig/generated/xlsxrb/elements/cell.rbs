@@ -61,7 +61,8 @@ module Xlsxrb
       # Threaded comments attached to this cell.
       attr_reader threaded_comments: Array[Elements::ThreadedComment]
 
-      # @param row_index [Integer] 0-based row index.
+      # @param row_index [Integer] 0-based row index. It and +column_index+ are not checked here, for speed: nil
+      #   raises ArgumentError when the workbook is written, and {Workbook#errors} reports it.
       # @param column_index [Integer] 0-based column index.
       # @param value [Object, nil] The cell's value. A Date or a Time is held as its serial number in the date
       #   system of +date1904+, with a date format if there is no +number_format+.

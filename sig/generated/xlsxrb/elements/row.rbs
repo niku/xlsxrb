@@ -39,7 +39,8 @@ module Xlsxrb
       # Validation errors recorded for this row.
       attr_reader errors: Array[Elements::ValidationError]
 
-      # @param index [Integer] 0-based row index.
+      # @param index [Integer] 0-based row index. It is not checked here, for speed: nil raises ArgumentError when the
+      #   workbook is written, and {Workbook#errors} reports it.
       # @param cells [Array<Elements::Cell>] Cells in this row.
       # @param height [Float, Integer, nil] Row height in points.
       # @param hidden [Boolean] Whether the row is hidden.

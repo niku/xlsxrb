@@ -18,6 +18,7 @@
 - The data labels of a chart are written next to its series where the series have others, and where they show nothing, as in the charts that Excel makes. A chart that was written again had the labels of its series as `Chart#data_labels`, and a series without labels had those of the chart.
 - Parts of a loaded workbook that changed when it was written are kept, so that the workbook loaded again equals it: the flags `apply_*` that a cell style of the file leaves out (they became `true`), the fraction of a second of `created` and `modified`, an empty text of `header_footer`, `false` for `bold` and the other flags of a font, the flags that a file gives with their default value (`grid_lines_set`, `scale_with_document`, `align_with_margins`, `use_printer_defaults`), and an empty `table_styles`.
 - `Xlsxrb.build` raises `ArgumentError` for a `first_sheet_index:` of `workbook_view` that the workbook does not have, as a stream does. It made a workbook that raised when it was written.
+- A `Cell` or a `Row` whose index is nil raises `ArgumentError` that names the sheet and the place when the workbook is written. It raised `NoMethodError`. `new` still takes nil, and `Workbook#errors` reports it.
 
 ## [0.5.0] - 2027-01-01
 

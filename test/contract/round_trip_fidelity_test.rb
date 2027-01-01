@@ -1203,6 +1203,23 @@ class RoundTripFidelityTest < Test::Unit::TestCase
                  ], seen)
   end
 
+  def test_a_row_or_a_cell_without_its_index_raises_when_it_is_written
+    omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
+
+    cell = ->(row, column) { Xlsxrb::Elements::Cell.new(row_index: row, column_index: column, value: 1) }
+    row = ->(index, *cells) { Xlsxrb::Elements::Row.new(index: index, cells: cells) }
+    {
+      row[2, cell[2, 0], cell[2, nil]] => "Sheet \"S\": row 2: the column_index of the cell at position 1 of the row is nil",
+      row[2, cell[nil, 0]] => "Sheet \"S\": row 2: the row_index of the cell at position 0 of the row is nil",
+      row[nil, cell[2, 1]] => "Sheet \"S\": the index of a row is nil (its first cell is B3)",
+      row[nil] => "Sheet \"S\": the index of a row is nil"
+    }.each do |held, message|
+      workbook = Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "S", rows: [row[0, cell[0, 0]], held])])
+      assert_equal(message, assert_raise(ArgumentError) { Xlsxrb.write(workbook) }.message)
+      assert_not_empty(workbook.errors)
+    end
+  end
+
   private
 
   # Compares two workbooks of each example, which the block picks, by == and by every attribute, and checks that
