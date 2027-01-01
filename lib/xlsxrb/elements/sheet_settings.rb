@@ -39,6 +39,22 @@ module Xlsxrb
         @state = Enums.from_xml(:pane_state, state || :frozen)
         freeze
       end
+
+      # Returns the pane that a file has, as a pane or as its attributes. It can freeze nothing, which a caller cannot give.
+      #
+      # @api private
+      #: (untyped pane) -> Elements::FreezePane?
+      def self._from_file(pane)
+        return pane if pane.nil? || (pane.is_a?(FreezePane) && pane._from_file?)
+
+        pane = new(**pane.to_h).dup
+        pane.instance_variable_set(:@from_file, true)
+        pane.freeze
+      end
+
+      # @api private
+      #: () -> bool
+      def _from_file? = @from_file ? true : false
     end
 
     # Worksheet split pane settings (<pane>).

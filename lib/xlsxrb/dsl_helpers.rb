@@ -1782,7 +1782,7 @@ module Xlsxrb
         bounds = parse_merge_bounds(range)
         raise ArgumentError, "Elements::Worksheet merged_cells: #{range.inspect} merges a cell with no other" if bounds && bounds.first(2) == bounds.last(2)
       end
-      return unless freeze_pane && [nil, 0].include?(freeze_pane.row) && ["", "0", "A"].include?(freeze_pane.column.to_s.upcase)
+      return unless freeze_pane && !freeze_pane._from_file? && [nil, 0].include?(freeze_pane.row) && ["", "0", "A"].include?(freeze_pane.column.to_s.upcase)
 
       raise ArgumentError, "Elements::Worksheet freeze_pane: without a row: or a column: above 0 freezes nothing"
     end

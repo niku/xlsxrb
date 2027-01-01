@@ -31,6 +31,16 @@ module Xlsxrb
 
       # : (?row: Integer?, ?column: (Integer | String | Symbol)?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?, ?state: (Symbol | String)?) -> void
       def initialize: (?row: Integer?, ?column: (Integer | String | Symbol)?, ?top_left_cell: String?, ?active_pane: (Symbol | String)?, ?state: (Symbol | String)?) -> void
+
+      # Returns the pane that a file has, as a pane or as its attributes. It can freeze nothing, which a caller cannot give.
+      #
+      # @api private
+      # : (untyped pane) -> Elements::FreezePane?
+      def self._from_file: (untyped pane) -> Elements::FreezePane?
+
+      # @api private
+      # : () -> bool
+      def _from_file?: () -> bool
     end
 
     # Worksheet split pane settings (<pane>).
@@ -552,7 +562,7 @@ module Xlsxrb
     # @api private
     module ImageFormat
       # Returns a copy with the given attributes replaced. The extension follows the one of a new +filename:+, and the
-      # content type follows the extension.
+      # content type follows the extension. An extension and a content type that are the ones of the image are kept.
       #
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [self]

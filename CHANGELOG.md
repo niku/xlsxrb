@@ -10,6 +10,7 @@
 - A value of another type for one of 35 attributes of the value objects raises `ArgumentError` that names the attribute, where `Elements::*.new` or `with` raised `NoMethodError` or `TypeError`, such as `SparklineGroup.new(sparklines: 5)` and `Workbook.new(app_properties: true)`. `Workbook.new(unmapped_data: nil)` is taken as one without it.
 - `BackgroundImage#with` and `HeaderFooterImage#with` keep the `content_type` when they are given the `extension` and the `content_type` that the image already has, so that `image.with(**image.to_h)` equals `image` for an image whose content type is not the one of its extension.
 - A workbook made with `Workbook.new(date1904: true)` equals the one made again from its `to_h`. The date system was also kept in `unmapped_data`, which `to_h` leaves out.
+- `Worksheet.new(**sheet.to_h)` takes a sheet of a file whose frozen pane has neither a row nor a column, such as `<pane state="frozen"/>`. It raised `ArgumentError`, although `Xlsxrb.load` held the pane.
 
 ## [0.5.0] - 2027-01-01
 

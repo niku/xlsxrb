@@ -1108,6 +1108,17 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     end
   end
 
+  def test_a_sheet_that_a_file_has_with_a_pane_without_a_split_is_made_again_from_its_to_h
+    file = rewrite_entry(Xlsxrb.write(Xlsxrb.build { |workbook| workbook.sheet("S") { |sheet| sheet.freeze_pane(row: 1) } }), "xl/worksheets/sheet1.xml") do |xml|
+      xml.sub(/<pane [^>]*>/, '<pane state="frozen"/>')
+    end
+    sheet = Xlsxrb.load(StringIO.new(file)).sheet(0)
+    assert_equal({ row: 0, column: 0, state: :frozen }, sheet.freeze_pane.to_h)
+    assert_equal(sheet, Xlsxrb::Elements::Worksheet.new(**sheet.to_h))
+    assert_equal(sheet, sheet.with(**sheet.to_h))
+    assert_raise(ArgumentError) { Xlsxrb::Elements::Worksheet.new(name: "S", freeze_pane: { row: 0, column: 0 }) }
+  end
+
   def test_an_image_of_a_sheet_keeps_a_content_type_that_is_not_the_one_of_its_extension
     [Xlsxrb::Elements::BackgroundImage, Xlsxrb::Elements::HeaderFooterImage].each do |klass|
       image = klass.new(filename: "a.png", extension: "png", content_type: "image/jpeg", data: MINIMAL_PNG)

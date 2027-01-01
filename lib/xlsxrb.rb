@@ -1982,7 +1982,7 @@ module Xlsxrb
         tables: sheet_tables,
         pivot_tables: sheet_pivot_tables,
         shapes: sheet_shapes,
-        freeze_pane: meta[:freeze_pane],
+        freeze_pane: Elements::FreezePane._from_file(meta[:freeze_pane]),
         split_pane: meta[:split_pane],
         filter_columns: meta[:filter_columns],
         sort_state: meta[:sort_state],
