@@ -102,6 +102,7 @@ module Xlsxrb
         @chart_overrides = {} #: Hash[String, String]
         @pivot_overrides = {} #: Hash[String, String]
         @kept_media_extensions = [] #: Array[String]
+        @written_media = Set.new #: Set[String]
         @comment_count = 0
         @vml_hf_count = 0
         @table_count = 0
@@ -284,7 +285,7 @@ module Xlsxrb
             bg_ext = media_extension(bg_ext)
             p_rid_num = sheet_rels.size + 1
             picture_rid = "rId#{p_rid_num}"
-            bg_path = self.class.background_media_path(idx + 1, bg_ext)
+            bg_path = media_path(self.class.background_media_path(idx + 1, bg_ext), bg_ext, bg_data, bg_img.is_a?(Hash) ? bg_img[:filename] : (bg_img.filename if bg_img.respond_to?(:filename)))
             sheet_rels << { id: picture_rid, type: "#{DOC_REL}/image", target: "../media/#{File.basename(bg_path)}" }
             sheet[:_bg_media] = { path: bg_path, data: bg_data.b, ext: bg_ext }
           end
@@ -310,7 +311,7 @@ module Xlsxrb
                       elsif img.is_a?(Hash) && img[:title]
                         img[:title]
                       end
-          { position: Elements::Enums.to_xml(:header_footer_position, position), data: img_data.b, ext: hf_ext, title: raw_title&.to_s, size: header_image_size(img, img_data) }
+          { position: Elements::Enums.to_xml(:header_footer_position, position), data: img_data.b, ext: hf_ext, filename: img.respond_to?(:filename) ? img.filename : img[:filename], title: raw_title&.to_s, size: header_image_size(img, img_data) }
         end
 
         unless hf_items.empty?
@@ -417,7 +418,7 @@ module Xlsxrb
 
           write_pivot_tables(zip, sheet)
 
-          zip.add_binary_entry(sheet[:_bg_media][:path], sheet[:_bg_media][:data]) if sheet[:_bg_media]
+          write_media(zip, sheet[:_bg_media][:path], sheet[:_bg_media][:data]) if sheet[:_bg_media]
 
           if (hf_bundle = sheet[:_hf_images])
             vml_hf_idx = hf_bundle[:vml_index]
@@ -425,9 +426,9 @@ module Xlsxrb
             vml_shapes = []
             hf_bundle[:items].each_with_index do |item, item_i|
               hf_media_idx += 1
-              media_path = self.class.header_footer_media_path(hf_media_idx, item[:ext])
-              media_name = File.basename(media_path)
-              zip.add_binary_entry(media_path, item[:data])
+              path = media_path(self.class.header_footer_media_path(hf_media_idx, item[:ext]), item[:ext], item[:data], item[:filename])
+              media_name = File.basename(path)
+              write_media(zip, path, item[:data])
               rel_id = "rId#{item_i + 1}"
               vml_hf_rels << { id: rel_id, type: "#{DOC_REL}/image", target: "../media/#{media_name}" }
               vml_shapes << {
@@ -486,7 +487,7 @@ module Xlsxrb
             img = sheet[:images][entry[:index]]
             part = { kind: :pic, img: img, id: entry[:id], place: entry[:place] }
             # A picture of a loaded workbook has no data when the file has a link to it only.
-            part[:rid_index] = relate.call({ type: :image, target: "../media/#{add_media(zip, media_names, media_extension(img[:extension] || img[:ext]), img[:file_data])}" }) if img[:file_data]
+            part[:rid_index] = relate.call({ type: :image, target: "../media/#{add_media(zip, media_names, media_extension(img[:extension] || img[:ext]), img[:file_data], img[:filename])}" }) if img[:file_data]
             part[:link_index] = relate.call({ type: :image, target: img[:link], external: true }) if img[:link]
             part
           when :chart
@@ -587,19 +588,77 @@ module Xlsxrb
         zip.add_entry("xl/charts/_rels/#{name}.rels", build_sheet_rels_from_list(relationships)) unless relationships.empty?
       end
 
-      # Writes a picture once however often it is shown, and returns its name.
-      #: (ZipWriter zip, Hash[[String, String], String] media_names, String extension, String data) -> String
-      def add_media(zip, media_names, extension, data)
-        media_names[[extension, data]] ||= "image#{media_names.size + 1}.#{extension}".tap do |name|
-          zip.add_binary_entry("xl/media/#{name}", data)
+      # Writes a picture once however often it is shown, and returns its name. The picture of a loaded workbook has the
+      # name +filename+ if it can have it.
+      #: (ZipWriter zip, Hash[[String, String], String] media_names, String extension, String data, String? filename) -> String
+      def add_media(zip, media_names, extension, data, filename)
+        kept = kept_media_name(filename, data)
+        name = kept || media_names[[extension, data]] || free_media_name("image#{media_names.size + 1}.#{extension}", extension, data)
+        media_names[[extension, data]] ||= name
+        write_media(zip, "xl/media/#{name}", data)
+        name
+      end
+
+      #: (ZipWriter zip, String path, String data) -> void
+      def write_media(zip, path, data)
+        zip.add_binary_entry(path, data) if @written_media.add?(path)
+      end
+
+      # Returns the path of a background picture or of one in a header or a footer: +path+, or the one that the picture
+      # was read from if it can have it.
+      #: (String path, String extension, String data, String? filename) -> String
+      def media_path(path, extension, data, filename)
+        "xl/media/#{kept_media_name(filename, data) || free_media_name(File.basename(path), extension, data)}"
+      end
+
+      # What the name of a part can hold (ECMA-376 Part 2, 6.2.2.2): the characters of a path segment of a URI, with the
+      # others as %XX but for a slash, a backslash, a control character, and those that need no %XX.
+      MEDIA_NAME_RE = /\A(?:[A-Za-z0-9\-._~!$&'()*+,;=:@]|%(?:20|2[1-9A-Ca-c]|3[A-Fa-f]|40|5[BbDdEe]|60|7[B-Db-d]|[89A-Fa-f]\h)){1,255}\z/
+      private_constant :MEDIA_NAME_RE
+
+      # Returns the names that the pictures of a loaded workbook keep, in lower case as the names of parts are compared,
+      # each with its picture. Of two pictures with one name, the first has it.
+      #: () -> Hash[String, [String, String]]
+      def media_names_in_use
+        @media_names_in_use ||= (@loaded ? @sheets.flat_map { |sheet| named_media(sheet) } : []).each_with_object({}) do |(name, extension, data), names|
+          next unless name && data && name.b.match?(MEDIA_NAME_RE) && [nil, File.extname(name).delete_prefix(".").downcase].include?(extension&.downcase)
+
+          names[name.downcase] ||= [name, data.b]
         end
+      end
+
+      # Returns the name, the extension, and the bytes of each picture of a sheet.
+      #: (Hash[Symbol, untyped] sheet) -> Array[[String?, String?, String?]]
+      def named_media(sheet)
+        drawn = (sheet[:images] || []).map { |image| image.values_at(:filename, :ext, :file_data) }
+        placed = [sheet[:background_image], *sheet[:header_footer_images]].compact.map { |image| [image.filename, image.extension, image.data] }
+        parts = (sheet[:kept_drawing] || []).flat_map { |entry| [entry[:anchor], entry[:part], *entry[:objects]&.map { |object| object[:part] }] }
+        kept = parts.compact.flat_map(&:links).select { |link| link.kind == :image }.map { |link| link.value.values_at(2, 0, 1) }
+        drawn + placed + kept
+      end
+
+      #: (String? filename, String data) -> String?
+      def kept_media_name(filename, data)
+        name, held = media_names_in_use[filename.to_s.b.downcase]
+        name if held == data.b
+      end
+
+      # Returns +name+, or the next number that is free if a loaded workbook has another picture with this name.
+      #: (String name, String extension, String data) -> String
+      def free_media_name(name, extension, data)
+        return name unless @loaded
+
+        number = 0
+        name = "image#{number += 1}.#{extension}" while media_names_in_use.key?(name.downcase)
+        media_names_in_use[name.downcase] = [name, data.b]
+        name
       end
 
       #: (ZipWriter zip, Hash[[String, String], String] media_names, KeptParts::Link link) -> String
       def add_kept_media(zip, media_names, link)
-        extension, data = link.value
+        extension, data, filename = link.value
         @kept_media_extensions |= [extension]
-        add_media(zip, media_names, extension, data)
+        add_media(zip, media_names, extension, data, filename)
       end
 
       # Writes the pivot tables of a sheet. Those that are written as they were read share a cache as they did.

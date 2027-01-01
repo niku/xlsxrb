@@ -9,13 +9,14 @@ require_relative "xml_parser"
 module Xlsxrb
   module Ooxml
     # What Xlsxrb.load keeps of the drawings, the charts, and the pivot tables of a file, so that
-    # Xlsxrb.write can write each object that is not changed as it was read (ADR 0063).
+    # Xlsxrb.write can write each object that is not changed as it was read (ADR 0071).
     #
     # A workbook, a sheet, an image, a shape, a chart, and a pivot table that were loaded hold it in the
     # instance variable @kept, which is no attribute: it is not in ==, hash, to_h, inspect, or a pattern.
     #
-    # Nothing of a file is written under a name or to a place that the file gives. The parts get the
-    # names of the writer, and a relationship is kept only if it is of one of the kinds below.
+    # Nothing of a file is written to a place that the file gives. The parts get the names of the writer, but
+    # for a picture, whose name WorkbookWriter checks, and a relationship is kept only if it is of one of the
+    # kinds below.
     #
     # @api private
     module KeptParts
@@ -201,8 +202,8 @@ module Xlsxrb
       end
 
       # A relationship of a kept part: its id in the file, what it is to, and what is written for it. The
-      # value is the text of the target of a :hyperlink, a :place, and an :image_link, the extension and
-      # the bytes of an :image, the number of the object of a :chart among those of its anchor, and the
+      # value is the text of the target of a :hyperlink, a :place, and an :image_link, the extension, the
+      # bytes, and the name of an :image, the number of the object of a :chart among those of its anchor, and the
       # text of the part for the :style and the :colors of a chart.
       class Link
         attr_reader :id #: String
@@ -1084,7 +1085,7 @@ module Xlsxrb
           end
         end
 
-        # Returns the extension and the bytes of a picture, or nil for a part that is no picture.
+        # Returns the extension, the bytes, and the name of a picture, or nil for a part that is no picture.
         #: (String path, String target) -> Array[String]?
         def image(path, target)
           media = Xlsxrb.send(:resolve_relative_path, File.dirname(path), target)
@@ -1092,7 +1093,7 @@ module Xlsxrb
           return unless Elements::Image::MIME_TYPES.key?(extension)
 
           data = @zip_reader.read_shared_entry(media)
-          [extension.freeze, data].freeze if data
+          [extension.freeze, data, File.basename(media).freeze].freeze if data
         end
 
         # Returns the text of the style or the colors of a chart. The charts of a file mostly have the same.

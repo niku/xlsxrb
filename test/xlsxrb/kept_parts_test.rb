@@ -3,7 +3,7 @@
 require "test_helper"
 require_relative "../support/excel_rules"
 
-# What of a loaded workbook is written as it was read (ADR 0063).
+# What of a loaded workbook is written as it was read (ADR 0071).
 class KeptPartsTest < Test::Unit::TestCase
   REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
   PACKAGE_REL = "http://schemas.openxmlformats.org/package/2006/relationships"
@@ -702,7 +702,7 @@ class KeptPartsTest < Test::Unit::TestCase
     assert_equal %w[Two Two One], chart_titles(parts)
     assert_equal(3, parts.values.count { |xml| xml.b.include?('uri="{A}"') })
     assert_equal 4, parts["xl/drawings/_rels/drawing1.xml.rels"].scan("<Relationship ").size
-    assert_equal ["xl/media/image1.png"], parts.keys.grep(/media/)
+    assert_equal ["xl/media/image1.PNG"], parts.keys.grep(/media/)
 
     # The order of the members in the sheet does not matter, and a chart in it can have a new title.
     charts = workbook[0].charts
@@ -717,6 +717,82 @@ class KeptPartsTest < Test::Unit::TestCase
     assert_equal drawing.scan("<xdr:cNvPr ").size, drawing.scan(/<xdr:cNvPr id="(\d+)"/).uniq.size
     assert_not_equal numbers["First"], numbers["A"]
     assert_include drawing, %(<a:stCxn id="#{numbers["A"]}" idx="3"/><a:endCxn id="#{numbers["B"]}" idx="1"/>)
+  end
+
+  GIF = "GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xFF\xFF\xFF!\xF9\x04\x01\x00\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;".b.freeze
+
+  # A workbook with two pictures on a sheet, one behind it, and one in its header, in parts with the given names.
+  def picture_file(names = {})
+    bytes = Xlsxrb.write do |b|
+      b.sheet("S") do |s|
+        s.image(PNG)
+        s.image(GIF, from_column: 3)
+        s.background_image = { data: PNG }
+        s.header_footer(odd_header: "&L&G")
+        s.header_footer_image(PNG, position: :left_header)
+      end
+    end
+    parts = parts_of(bytes).to_h do |part, text|
+      names.each { |old, name| text = text.gsub("media/#{old}\"", "media/#{name.gsub("&", "&amp;")}\"") } if part.end_with?(".rels")
+      [part.sub(%r{(?<=media/).*}) { |old| names.fetch(old, old) }, text]
+    end
+    out = StringIO.new("".b)
+    Xlsxrb::Ooxml::ZipWriter.open(out) { |zip| parts.each { |name, data| zip.add_binary_entry(name, data) } }
+    out.string
+  end
+
+  def media_of(workbook)
+    parts_of(Xlsxrb.write(workbook)).select { |name, _| name.include?("media/") }.to_h { |name, data| [name.delete_prefix("xl/media/"), data.b] }
+  end
+
+  # The names of the pictures of a sheet: those on it, the one behind it, and those in its header and its footer.
+  def picture_names(workbook)
+    sheet = workbook[0]
+    [*sheet.images, sheet.background_image, *sheet.header_footer_images].map(&:filename)
+  end
+
+  test "the pictures of a loaded workbook keep the names of their parts" do
+    names = { "image1.png" => "Logo%20(1)&co.PNG", "image2.gif" => "image1.gif", "sheet1_bg.png" => "back_ground-1.png", "hf_image1.png" => "image7.png" }
+    workbook = read(picture_file(names))
+    assert_equal names.values, picture_names(workbook)
+    # Also with pictures that are written from their attributes, in another place, and after a sheet that is new.
+    moved = with_sheet(workbook, images: [workbook[0].images[0].with(from_column: 2), workbook[0].images[1].with(description: "D")])
+    [workbook, moved].each do |book|
+      assert_equal names.values.sort, media_of(book).keys.sort
+      assert_equal book, read(Xlsxrb.write(book))
+    end
+    later = workbook.with(sheets: [Xlsxrb::Elements::Worksheet.new(name: "New"), *workbook.sheets])
+    assert_equal names.values.sort, media_of(later).keys.sort
+
+    # A picture in several places is in the file once, and the same picture under two names twice, as in the loaded file.
+    shared = read(picture_file("image1.png" => "a.png", "sheet1_bg.png" => "a.png", "hf_image1.png" => "b.png"))
+    assert_equal %w[a.png b.png image2.gif], media_of(shared).keys.sort
+    assert_equal shared, read(Xlsxrb.write(shared))
+
+    # A picture in a chart keeps its name too, and the workbooks that are built or made have the names of this library.
+    fill = '<c:spPr><a:blipFill><a:blip r:embed="rId4"/><a:stretch><a:fillRect/></a:stretch></a:blipFill></c:spPr>'
+    chart = read(chart_file(chart_part(extra: fill), rels: [["rId4", "image", "../media/wood.png"]], parts: { "xl/media/wood.png" => PNG }))
+    assert_equal %w[wood.png], media_of(chart).keys
+    assert_equal %w[hf_image1.png image1.png image2.gif sheet1_bg.png], media_of(plain(workbook)).keys.sort
+  end
+
+  test "a picture of a loaded workbook gets a new name if another has it or a part cannot have it" do
+    workbook = read(picture_file)
+    image = Xlsxrb::Elements::Image.new(filename: "image1.png", data: PNG)
+    written = ->(*images) { media_of(with_sheet(workbook, images: images)).except("sheet1_bg.png", "hf_image1.png") }
+    other = "#{PNG}x".b
+    third = "#{PNG}y".b
+
+    # The names of parts are compared without regard to case. The new name is one that no picture has.
+    assert_equal({ "image1.png" => PNG, "image3.png" => other, "image2.png" => third }, written.call(image, image.with(filename: "IMAGE1.PNG", data: other), image.with(filename: "image2.png", data: third)))
+    ["a b.png", "\u{56FE}.png", "a/b.png", "a\\b.png", "a%2Fb.png", "a%5cb.png", "%61.png", "%0A.png", "a%.png", "a%zz.png", "a?b.png", "a#b.png", "a\"b.png", "a<b.png", "#{"a" * 252}.png", "\xFF.png"].each do |name|
+      assert_equal({ "image2.png" => other, "image1.png" => PNG }, written.call(image.with(filename: name, data: other), image), name.inspect)
+    end
+    %w[a%20b.png %E5%9B%BE.png a!$&'()*+,;=:@~_-.png a..png].each { |name| assert_equal({ name => other }, written.call(image.with(filename: name, data: other)), name) }
+    # The names that this library gives are looked for as well.
+    named = with_sheet(workbook, images: [image.with(filename: "sheet1_bg.png", data: other), image.with(filename: "hf_image1.png", data: third)],
+                                 background_image: { data: PNG, extension: "png" }, header_footer_images: [{ data: GIF, extension: "png", filename: "a.gif", position: :left_header }])
+    assert_equal({ "sheet1_bg.png" => other, "hf_image1.png" => third, "image1.png" => PNG, "image2.png" => GIF }, media_of(named))
   end
 
   # The first anchor of the drawing of a workbook.

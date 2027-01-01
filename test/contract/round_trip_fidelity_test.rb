@@ -1256,12 +1256,7 @@ class RoundTripFidelityTest < Test::Unit::TestCase
 
     unequal = paths.reject do |path|
       workbook = Xlsxrb.load(path)
-      again = Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook)))
-      next true if workbook == again
-
-      # The pictures get the names of this library, which Image#filename returns.
-      images = ->(book) { book.with(sheets: book.sheets.map { |sheet| sheet.with(images: sheet.images.map { |image| image.with(filename: "a.png") }) }) }
-      images.call(workbook) == images.call(again)
+      workbook == Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook)))
     end
     # Its pivot table has no dataCaption, which the specification requires.
     assert_equal(%w[reader_pivot_table_generated_by_sdk.xlsx], unequal.map { |path| File.basename(path) })

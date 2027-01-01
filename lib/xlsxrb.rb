@@ -967,7 +967,7 @@ module Xlsxrb
   # their classes do not hold, such as the theme style of a shape; connectors and groups stay with them. An
   # image, a shape, and a chart that +with+ has only moved or resized keep it too. One that +with+ has given
   # another attribute is written from its attributes, and the rest of it is lost. See
-  # docs/adr/0063-a-loaded-drawing-that-is-only-moved-keeps-what-was-read.md.
+  # docs/adr/0071-a-picture-of-a-loaded-workbook-keeps-the-name-of-its-part.md.
   #
   # @example
   #   wb = Xlsxrb.load("report.xlsx")
@@ -1376,7 +1376,7 @@ module Xlsxrb
       sd[:what_if] = what_if if what_if&.any?
       sd[:background_image] = ws.background_image if ws.respond_to?(:background_image) && ws.background_image
       if ws.respond_to?(:images) && ws.images && !ws.images.empty?
-        sd[:images] = ws.images.map { |img| img.is_a?(Elements::Image) ? img.to_ooxml : img }
+        sd[:images] = ws.images.map { |img| img.is_a?(Elements::Image) ? { **img.to_ooxml, filename: img.filename } : img }
       end
       sd
     end

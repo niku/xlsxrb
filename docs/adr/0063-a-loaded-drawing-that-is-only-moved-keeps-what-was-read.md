@@ -1,6 +1,6 @@
 # ADR 0063: A Loaded Drawing, Chart, or Pivot Table Is Written as It Was Read, Also in Another Place
 
-* Status: Accepted
+* Status: Superseded by [ADR 0071](0071-a-picture-of-a-loaded-workbook-keeps-the-name-of-its-part.md)
 * Date: 2026-12-30
 * Deciders: xlsxrb maintainers
 * Supersedes: [ADR 0056](0056-unchanged-drawings-charts-and-pivot-tables-are-written-as-read.md)

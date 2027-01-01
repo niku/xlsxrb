@@ -54,7 +54,8 @@ module Xlsxrb
 
       # Image or shape name, or nil.
       attr_reader :name #: String?
-      # Target filename (e.g. "image1.png").
+      # Name of the picture in the file (e.g. "image1.png"). A loaded workbook is written with this name unless another
+      # picture has it or the name of a part cannot have it; a built workbook has the names of this library.
       attr_reader :filename #: String
       # MIME content type (e.g. "image/png").
       attr_reader :content_type #: String

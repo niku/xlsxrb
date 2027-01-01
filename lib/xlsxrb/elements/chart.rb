@@ -78,7 +78,7 @@ module Xlsxrb
         same = changes.select { |name, value| !value.nil? && held.key?(name) && (value == held[name] || value == plain_member(held[name])) }
         changed = self.class.holding({ **held.except(*changes.keys), **given_members(changes.except(*same.keys)), **held.slice(*same.keys) })
         DslHelpers.check_given_values(changed, changes, self) if DslHelpers.doubtful_values?(changed, changes) && !Deprecation.called_from_library?(through: "with")
-        # What a loaded chart holds of its file is handed on as far as it still holds (ADR 0063).
+        # What a loaded chart holds of its file is handed on as far as it still holds (ADR 0071).
         @kept ? @kept.carry(self, changed) : changed
       end
 

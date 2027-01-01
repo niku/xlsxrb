@@ -596,7 +596,7 @@ module Xlsxrb
         end
         changed = self.class.new(**current, **changes)
         DslHelpers.check_given_values(changed, changes, self) if DslHelpers.doubtful_values?(changed, changes) && !Deprecation.called_from_library?(through: "with")
-        # What a loaded object holds of its file is handed on as far as it still holds (ADR 0063).
+        # What a loaded object holds of its file is handed on as far as it still holds (ADR 0071).
         @kept ? @kept.carry(self, changed) : changed
       end
 

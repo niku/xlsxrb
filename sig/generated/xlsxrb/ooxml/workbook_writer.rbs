@@ -88,9 +88,38 @@ module Xlsxrb
       # : (ZipWriter zip, KeptParts::ChartPart part, String name, Integer number, ^(?Hash[Symbol, untyped]?) -> Xlsxrb::Ooxml::Writer chart_writer, Hash[[String, String], String] media_names) -> void
       def write_kept_chart: (ZipWriter zip, KeptParts::ChartPart part, String name, Integer number, ^(?Hash[Symbol, untyped]?) -> Xlsxrb::Ooxml::Writer chart_writer, Hash[[ String, String ], String] media_names) -> void
 
-      # Writes a picture once however often it is shown, and returns its name.
-      # : (ZipWriter zip, Hash[[String, String], String] media_names, String extension, String data) -> String
-      def add_media: (ZipWriter zip, Hash[[ String, String ], String] media_names, String extension, String data) -> String
+      # Writes a picture once however often it is shown, and returns its name. The picture of a loaded workbook has the
+      # name +filename+ if it can have it.
+      # : (ZipWriter zip, Hash[[String, String], String] media_names, String extension, String data, String? filename) -> String
+      def add_media: (ZipWriter zip, Hash[[ String, String ], String] media_names, String extension, String data, String? filename) -> String
+
+      # : (ZipWriter zip, String path, String data) -> void
+      def write_media: (ZipWriter zip, String path, String data) -> void
+
+      # Returns the path of a background picture or of one in a header or a footer: +path+, or the one that the picture
+      # was read from if it can have it.
+      # : (String path, String extension, String data, String? filename) -> String
+      def media_path: (String path, String extension, String data, String? filename) -> String
+
+      # What the name of a part can hold (ECMA-376 Part 2, 6.2.2.2): the characters of a path segment of a URI, with the
+      # others as %XX but for a slash, a backslash, a control character, and those that need no %XX.
+      MEDIA_NAME_RE: ::Regexp
+
+      # Returns the names that the pictures of a loaded workbook keep, in lower case as the names of parts are compared,
+      # each with its picture. Of two pictures with one name, the first has it.
+      # : () -> Hash[String, [String, String]]
+      def media_names_in_use: () -> Hash[String, [ String, String ]]
+
+      # Returns the name, the extension, and the bytes of each picture of a sheet.
+      # : (Hash[Symbol, untyped] sheet) -> Array[[String?, String?, String?]]
+      def named_media: (Hash[Symbol, untyped] sheet) -> Array[[ String?, String?, String? ]]
+
+      # : (String? filename, String data) -> String?
+      def kept_media_name: (String? filename, String data) -> String?
+
+      # Returns +name+, or the next number that is free if a loaded workbook has another picture with this name.
+      # : (String name, String extension, String data) -> String
+      def free_media_name: (String name, String extension, String data) -> String
 
       # : (ZipWriter zip, Hash[[String, String], String] media_names, KeptParts::Link link) -> String
       def add_kept_media: (ZipWriter zip, Hash[[ String, String ], String] media_names, KeptParts::Link link) -> String
