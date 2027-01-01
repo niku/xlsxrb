@@ -4723,7 +4723,7 @@ class DslHelpersDrawingKeywordsTest < Test::Unit::TestCase
 
     {
       [nil, [:line]] => "Invalid image line: nil (expected a Hash)",
-      [{ none: true, width: 1 }, [:line]] => "image line: takes none: true or other keys, not both",
+      [{ none: true, color: "FF0000" }, [:line]] => "image line: takes none: true or color:, not both",
       [{ none: 1 }, [:line]] => "Invalid image line: { none: }: 1 (expected true or false)",
       [{ dash: :dash, custom_dash: [] }, [:line]] => "image line: takes dash: or custom_dash:, not both",
       [{ miter_limit: 5 }, [:line]] => "image line: takes miter_limit: with join: :miter only",
@@ -5596,7 +5596,8 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     assert_equal({ line_custom_dash: [{ d: 300_000, sp: 100_000 }] }, helpers.shape_line({ custom_dash: [{ dash: 300, space: 100 }] }, "shape"))
     assert_equal({ line_color: { scheme: "accent1" } }, helpers.shape_line({ color: { scheme: :accent1 } }, "shape"))
     assert_raise(ArgumentError.new("Invalid Elements::Shape line: { width: }: 12700 (expected a number from 0 to 1584, in points)")) { helpers.shape_line({ width: 12_700 }, "Elements::Shape") }
-    assert_raise(ArgumentError.new("shape line: takes none: true or other keys, not both")) { helpers.shape_line({ none: true, width: 1 }, "shape") }
+    assert_equal({ no_line: true, line_width: 12_700, line_dash: "dot" }, helpers.shape_line({ none: true, width: 1, dash: :dot }, "shape"))
+    assert_raise(ArgumentError.new("shape line: takes none: true or color:, not both")) { helpers.shape_line({ none: true, color: "FF0000", width: 1 }, "shape") }
   end
 
   test "shape_fill gives the fill of a shape as the keywords a shape holds" do

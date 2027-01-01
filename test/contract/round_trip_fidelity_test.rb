@@ -61,6 +61,34 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     assert_equal([charts] * 2, [built, streamed].map { |workbook| workbook.sheet(0).charts })
   end
 
+  def test_a_line_without_paint_keeps_its_other_settings
+    line = { none: true, width: 2.25, dash: :dash, cap: :round, join: :round }
+    content = lambda do |workbook|
+      workbook.sheet("S") do |sheet|
+        sheet.row([1])
+        sheet.shape(preset: :line, line: { **line, head_end: { type: :arrow } })
+        sheet.chart(type: :scatter, series: [{ values: "A1:A1", line: line }])
+      end
+    end
+    bytes = Xlsxrb.write(&content)
+    [Xlsxrb.build(&content), Xlsxrb.load(StringIO.new(bytes))].each do |workbook|
+      shape, chart = workbook.sheet(0).then { |sheet| [sheet.shapes.first, sheet.charts.first] }
+      assert_equal({ **line, head_end: { type: :arrow } }, shape.line.to_h)
+      assert_equal(line, chart.series.first.line.to_h)
+      assert_equal(shape, Xlsxrb::Elements::Shape.new(**shape.to_h))
+      assert_equal(chart, Xlsxrb::Elements::Chart.new(**chart.to_h))
+    end
+    assert_include(sheet_xml(bytes, "xl/drawings/drawing1.xml"), '<a:ln w="28575" cap="rnd"><a:noFill/><a:prstDash val="dash"/><a:round/><a:headEnd type="arrow"/></a:ln>')
+  end
+
+  def test_the_lines_of_a_scatter_chart_that_excel_saved_without_them_are_taken_again
+    charts = Xlsxrb.load(File.expand_path("../fixtures/excel/drawings.xlsx", __dir__)).sheets.flat_map(&:charts)
+    given = charts.find { |chart| chart.series.any? { |series| series.line&.none? } }
+    assert_equal({ none: true, width: 3.0 }, given.series.first.line.to_h)
+    built = Xlsxrb.build { |workbook| workbook.sheet("S") { |sheet| sheet.chart(**given.to_h) } }.sheet(0).charts.first
+    assert_equal(given.series.map(&:line), built.series.map(&:line))
+  end
+
   def test_round_trip_preserves_workbook_and_worksheet_attributes
     wb = Xlsxrb.build do |b|
       b.core_properties(creator: "Author One", title: "Comprehensive Round-Trip")

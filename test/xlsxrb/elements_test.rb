@@ -7761,7 +7761,7 @@ class ElementsTest < Test::Unit::TestCase
     assert_nil(line_class.from_ooxml)
     assert_nil(line_class.from_ooxml(none: false, alpha: 50_000, transforms: [{ type: "gray" }], miter_limit: 800_000))
     assert_equal(line_class.new(none: true), line_class.from_ooxml(none: true))
-    assert_equal(line_class.new(none: true), line_class.from_ooxml(none: true, color: "FF0000", width: 12_700))
+    assert_equal(line_class.new(none: true, width: 1), line_class.from_ooxml(none: true, color: "FF0000", width: 12_700))
 
     held = {
       color: { scheme: "accent1" }, alpha: 50_000, transforms: [{ type: "lumMod", val: 75_000 }], width: 19_050, dash: "sysDash", cap: :round,

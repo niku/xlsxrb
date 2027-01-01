@@ -484,7 +484,7 @@ module Xlsxrb
 
       # Returns the line a part holds in the units and tokens of DrawingML, or nil for a part
       # that holds none. The line is the one the writer writes: a part that has no line gives a
-      # line with +none+ alone, a custom dash takes the place of a preset dash, and a limit is
+      # line with +none+ and without a color, a custom dash takes the place of a preset dash, and a limit is
       # kept with a miter join only.
       #
       # @api private

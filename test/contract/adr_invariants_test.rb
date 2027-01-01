@@ -1320,7 +1320,7 @@ class AdrInvariantsTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { Xlsxrb::Elements::RichTextRun.new(text: "x", font: { bogus: 1 }) }
   end
 
-  def test_adr_0046_a_part_is_written_with_one_nested_keyword
+  def test_adr_0068_a_part_is_written_with_one_nested_keyword
     png = "\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x02\x00\x00\x00\x90wS\xde".b
     image = ->(**options) { ->(w) { w.sheet("S") { |s| s.image(png, **options) } } }
     helpers = Xlsxrb::DslHelpers
@@ -1333,9 +1333,10 @@ class AdrInvariantsTest < Test::Unit::TestCase
     end
     # Rule 2: the Hash of a part is read in the same way for every holder.
     assert_equal(helpers.drawing_line(line, [:line], "image"), helpers.drawing_line(line, [[:series], :line], "chart"))
-    # Rules 3 and 4: none: true stands alone, and a fill has one kind.
+    # Rules 3 and 4: none: true takes the place of a color, and a fill has one kind.
     assert_equal({ none: true }, helpers.drawing_line({ none: true }, [:line], "shape"))
-    assert_raise(ArgumentError.new("shape line: takes none: true or other keys, not both")) { helpers.drawing_line({ none: true, width: 1 }, [:line], "shape") }
+    assert_equal({ none: true, width: 12_700, width_points: 1 }, helpers.drawing_line({ none: true, width: 1 }, [:line], "shape"))
+    assert_raise(ArgumentError.new("shape line: takes none: true or color:, not both")) { helpers.drawing_line({ none: true, color: "FF0000" }, [:line], "shape") }
     assert_raise(ArgumentError.new("shape fill: takes one of color:, none:, gradient:, and pattern:, not none: and color:")) do
       helpers.drawing_fill({ none: true, color: "FF0000" }, [:fill], "shape")
     end

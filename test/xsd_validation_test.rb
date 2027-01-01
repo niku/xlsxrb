@@ -1759,7 +1759,7 @@ class XsdValidationTest < Test::Unit::TestCase
         entry.call(&shape.call(line: { dash: "sysDash" }))
       end
       assert_raise(ArgumentError.new("unknown keyword: :line_color for shape line:; use :color")) { entry.call(&shape.call(line: { line_color: "FF0000" })) }
-      assert_raise(ArgumentError.new("shape line: takes none: true or other keys, not both")) { entry.call(&shape.call(line: { none: true, color: "FF0000" })) }
+      assert_raise(ArgumentError.new("shape line: takes none: true or color:, not both")) { entry.call(&shape.call(line: { none: true, color: "FF0000" })) }
       assert_raise(ArgumentError.new("shape fill: takes one of color:, none:, gradient:, and pattern:, not color: and pattern:")) do
         entry.call(&shape.call(fill: { color: "FF0000", pattern: { preset: :wave } }))
       end

@@ -1,6 +1,6 @@
 # ADR 0046: Parts Are Written With Nested Keywords
 
-* Status: Accepted
+* Status: Superseded by [ADR 0068](0068-a-line-that-is-switched-off-keeps-its-other-settings.md)
 * Date: 2026-12-27
 * Deciders: xlsxrb maintainers
 * Relevant Components: [`Xlsxrb::DslHelpers`](../../lib/xlsxrb/dsl_helpers.rb), [`Xlsxrb::WorksheetBuilder`](../../lib/xlsxrb/worksheet_builder.rb), [`Xlsxrb::StreamWriter`](../../lib/xlsxrb/stream_writer.rb), [`Xlsxrb::ChartBuilder`](../../lib/xlsxrb/chart_builder.rb)

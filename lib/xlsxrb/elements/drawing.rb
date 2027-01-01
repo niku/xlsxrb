@@ -614,7 +614,7 @@ module Xlsxrb
 
       # Returns the line a part holds in the units and tokens of DrawingML, or nil for a part
       # that holds none. The line is the one the writer writes: a part that has no line gives a
-      # line with +none+ alone, a custom dash takes the place of a preset dash, and a limit is
+      # line with +none+ and without a color, a custom dash takes the place of a preset dash, and a limit is
       # kept with a miter join only.
       #
       # @api private
@@ -633,10 +633,9 @@ module Xlsxrb
       # @return [Elements::DrawingLine, nil]
       #: (?none: untyped, ?color: untyped, ?alpha: untyped, ?transforms: untyped, ?width: untyped, ?width_points: untyped, ?dash: untyped, ?custom_dash: untyped, ?cap: untyped, ?compound: untyped, ?alignment: untyped, ?join: untyped, ?miter_limit: untyped, ?head_end: untyped, ?tail_end: untyped) -> Elements::DrawingLine?
       def self.from_ooxml(none: nil, color: nil, alpha: nil, transforms: nil, width: nil, width_points: nil, dash: nil, custom_dash: nil, cap: nil, compound: nil, alignment: nil, join: nil, miter_limit: nil, head_end: nil, tail_end: nil)
-        return new(none: true) if none
-
         parts = {
-          color: DrawingColor.from_ooxml(color, alpha: alpha, transforms: transforms),
+          none: (true if none),
+          color: (DrawingColor.from_ooxml(color, alpha: alpha, transforms: transforms) unless none),
           width: width_points || DrawingUnits.from_ooxml(width, :points),
           dash: (dash unless custom_dash),
           custom_dash: custom_dash&.map { |stop| stop.transform_keys(DASH_STOP_NAMES).transform_values { |item| DrawingUnits.from_ooxml(item, :percent) } },

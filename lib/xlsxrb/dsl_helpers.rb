@@ -3832,14 +3832,14 @@ module Xlsxrb
     # Checks the nested +line:+ of a part of a drawing or a chart and returns it in the units and
     # tokens of DrawingML, which the writers take.
     #
-    # +value+ is an {Elements::DrawingLine} or a Hash of +none:+ (true, with no other key), +color:+ (see {drawing_color}),
+    # +value+ is an {Elements::DrawingLine} or a Hash of +none:+ (true, without +color:+), +color:+ (see {drawing_color}),
     # +width:+ (points, 0 to 1584), +dash:+, +cap:+, +compound:+, +alignment:+, +join:+ (the
     # canonical Symbols of the line enumerations), +custom_dash:+ (an Array of
     # <tt>{ dash:, space: }</tt> in percent of the line width, not with +dash:+), +miter_limit:+
     # (percent, 0 to 10000, with <tt>join: :miter</tt> only), and +head_end:+ and +tail_end:+
     # (<tt>{ type:, width:, length: }</tt>). A key that is nil is a key that is not given.
     #
-    # The result holds a key for each key given: <tt>{ none: true }</tt>, or +color:+ as
+    # The result holds a key for each key given: +none:+ as true, +color:+ as
     # {drawing_color} returns it, +width:+ in EMU with +width_points:+ as it was given (for a
     # part whose writer takes points), +dash:+, +cap:+, +compound:+, +alignment:+, and +join:+ as
     # OOXML tokens, +custom_dash:+ as an Array of <tt>{ d:, sp: }</tt> in thousandths of a
@@ -3860,14 +3860,12 @@ module Xlsxrb
     def self.drawing_line(value, path, context)
       label = drawing_label(path, context)
       line = drawing_hash(value, DRAWING_LINE_KEYS, path, context, DRAWING_LINE_ALIASES)
-      if drawing_flag(line.delete(:none), [*path, :none], context)
-        raise ArgumentError, "#{label} takes none: true or other keys, not both" unless line.empty?
-
-        return { none: true }
-      end
+      none = drawing_flag(line.delete(:none), [*path, :none], context)
+      raise ArgumentError, "#{label} takes none: true or color:, not both" if none && line.key?(:color)
       raise ArgumentError, "#{label} takes dash: or custom_dash:, not both" if line.key?(:dash) && line.key?(:custom_dash)
 
       neutral = line.to_h { |key, item| [key, drawing_line_value(key, item, path, context)] }
+      neutral[:none] = true if none
       raise ArgumentError, "#{label} takes miter_limit: with join: :miter only" if line.key?(:miter_limit) && !line[:join].equal?(:miter)
 
       neutral[:width_points] = line.fetch(:width) if line.key?(:width)
@@ -4936,9 +4934,10 @@ module Xlsxrb
     #: (Elements::DrawingLine? line) -> Hash[Symbol, untyped]
     def self.ooxml_shape_line(line)
       return {} if line.nil?
-      return { no_line: true } if line.none?
 
       held = ooxml_shape_part(line.filled_attributes, SHAPE_LINE)
+      return { **held, no_line: true } if line.none?
+
       line.color ? held.merge(SHAPE_LINE_COLOR.zip(ooxml_color(line.color)).to_h.compact) : held
     end
 
@@ -5002,8 +5001,8 @@ module Xlsxrb
       end
     end
 
-    # Returns the +line:+ of a shape as the writer of a drawing takes it: +no_line+, or the color as
-    # {shape_color} returns it with +line_width+ in EMU, +line_dash+, +line_cap+,
+    # Returns the +line:+ of a shape as the writer of a drawing takes it: +no_line+ or the color as
+    # {shape_color} returns it, with +line_width+ in EMU, +line_dash+, +line_cap+,
     # +line_compound+, +line_align+, and +line_join+ as OOXML tokens, +line_custom_dash+ and
     # +line_miter_limit+ in thousandths of a percent, and +head_end+ and +tail_end+.
     #
@@ -5015,9 +5014,8 @@ module Xlsxrb
     #: (untyped value, String context) -> Hash[Symbol, untyped]
     def self.shape_line(value, context)
       line = drawing_line(value, [:line], context)
-      return { no_line: true } if line.key?(:none)
-
       held = line.slice(*SHAPE_LINE_NAMES.keys).transform_keys(SHAPE_LINE_NAMES)
+      held[:no_line] = true if line.key?(:none)
       line.key?(:color) ? held.update(shape_color(line.fetch(:color), SHAPE_LINE_COLOR)) : held
     end
 

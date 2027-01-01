@@ -521,36 +521,36 @@ module Xlsxrb
 
         # : (XmlBuilder xml, untyped shape) -> void
         def write_shape_line_xml(xml, shape)
-          if shape[:no_line]
-            xml.tag("a:ln") { xml.empty_tag("a:noFill") }
-          elsif shape[:line_color] || shape[:line_width] || shape[:line_dash] || shape[:line_custom_dash] || shape[:head_end] || shape[:tail_end] || shape[:line_cap] || shape[:line_align] || shape[:line_compound] || shape[:line_join]
-            xml.tag(
-              "a:ln",
-              {
-                w: shape[:line_width]&.to_i,
-                cap: line_token(:line_cap, shape[:line_cap]),
-                algn: line_token(:line_alignment, shape[:line_align], :line_align),
-                cmpd: line_token(:line_compound, shape[:line_compound])
-              }
-            ) do
-              if shape[:line_color]
-                xml.tag("a:solidFill") do
-                  write_drawing_color_xml(xml, shape[:line_color], alpha: shape[:line_alpha], transforms: shape[:line_color_transforms])
-                end
+          return unless shape[:no_line] || shape[:line_color] || shape[:line_width] || shape[:line_dash] || shape[:line_custom_dash] || shape[:head_end] || shape[:tail_end] || shape[:line_cap] || shape[:line_align] || shape[:line_compound] || shape[:line_join]
+
+          xml.tag(
+            "a:ln",
+            {
+              w: shape[:line_width]&.to_i,
+              cap: line_token(:line_cap, shape[:line_cap]),
+              algn: line_token(:line_alignment, shape[:line_align], :line_align),
+              cmpd: line_token(:line_compound, shape[:line_compound])
+            }
+          ) do
+            if shape[:no_line]
+              xml.empty_tag("a:noFill")
+            elsif shape[:line_color]
+              xml.tag("a:solidFill") do
+                write_drawing_color_xml(xml, shape[:line_color], alpha: shape[:line_alpha], transforms: shape[:line_color_transforms])
               end
-              if shape[:line_custom_dash]
-                xml.tag("a:custDash") do
-                  shape[:line_custom_dash].each do |ds|
-                    xml.empty_tag("a:ds", { d: ds[:d] || "", sp: ds[:sp] || "" })
-                  end
-                end
-              else
-                write_preset_dash_xml(xml, shape[:line_dash])
-              end
-              write_line_join_xml(xml, shape[:line_join], shape[:line_miter_limit])
-              write_line_end_xml(xml, "headEnd", shape[:head_end])
-              write_line_end_xml(xml, "tailEnd", shape[:tail_end])
             end
+            if shape[:line_custom_dash]
+              xml.tag("a:custDash") do
+                shape[:line_custom_dash].each do |ds|
+                  xml.empty_tag("a:ds", { d: ds[:d] || "", sp: ds[:sp] || "" })
+                end
+              end
+            else
+              write_preset_dash_xml(xml, shape[:line_dash])
+            end
+            write_line_join_xml(xml, shape[:line_join], shape[:line_miter_limit])
+            write_line_end_xml(xml, "headEnd", shape[:head_end])
+            write_line_end_xml(xml, "tailEnd", shape[:tail_end])
           end
         end
 

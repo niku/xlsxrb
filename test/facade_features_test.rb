@@ -6720,7 +6720,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       { series_lines: { fill: {} } } => "chart series_lines: { fill: } is not a keyword of that part, which has no fill",
       { series: [{ values: "S!$B$1:$C$1", trendlines: [{ type: :linear, fill: {} }] }] } => "chart series: [{ trendlines: [{ fill: }] }] is not a keyword of that part, which has no fill",
       { data_labels: { leader_lines: { fill: {} } } } => "chart data_labels: { leader_lines: { fill: } } is not a keyword of that part, which has no fill",
-      { title: { text: "T", line: { none: true, width: 1 } } } => "chart title: { line: } takes none: true or other keys, not both",
+      { title: { text: "T", line: { none: true, color: "FF0000" } } } => "chart title: { line: } takes none: true or color:, not both",
       { legend: { line: { color: "FF0000", cap: :round } } } => "chart legend: { line: { cap: } } is not available for that part yet; that part takes none:, color:, width:, dash:",
       { data_table: { line: { compound: :double } } } => "chart data_table: { line: { compound: } } is not available for that part yet; that part takes none:, color:, width:, dash:",
       { plot_area: { fill: { pattern: { preset: :percent5 } } } } => "chart plot_area: { fill: { pattern: } } is not available for that part yet; that part takes color:, none:",
