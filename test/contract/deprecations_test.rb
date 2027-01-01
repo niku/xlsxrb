@@ -121,6 +121,8 @@ class DeprecationsTest < Test::Unit::TestCase
       attributes.each { |attribute| assert_given("Elements::#{name} #{attribute}: takes a String, got :zz. #{REJECTED}", name, { attribute => :zz }) }
     end
     assert_deprecated("Elements::ColorPalette indexed: takes an Array of String, got :FF000000 in it. #{REJECTED}") { E::ColorPalette.new(indexed: [:FF000000]) }
+    assert_deprecated("cell_error: takes a String, got :\"#N/A\". #{REJECTED}") { Xlsxrb.cell_error(:"#N/A") }
+    assert_quiet { [:na, :div0, "#N/A", "na"].each { |code| Xlsxrb.cell_error(code) } }
   end
 
   test "a value of another type that a value object takes today" do
@@ -194,5 +196,63 @@ class DeprecationsTest < Test::Unit::TestCase
     sheet = workbook.sheets[0]
     parts = [sheet, sheet.rows, sheet.rows.flat_map(&:cells), sheet.tables, sheet.tables[0].columns, sheet.charts, sheet.pivot_tables, sheet.data_validations, sheet.conditional_formats]
     parts.flatten.each { |part| assert_equal(part, assert_quiet { part.class.new(**part.to_h) }) }
+  end
+
+  # Expects +message+, or no warning for nil, where a sheet of a built workbook and one of a stream are given to the block.
+  def assert_sheets(message, &define)
+    sheet = lambda do |w|
+      w.sheet("S") do |s|
+        s.row(%w[h1 h2 h3])
+        s.row(["a", 1, 2])
+        define.call(s)
+      end
+    end
+    expected = message ? "#{define.source_location.first(2).join(":")}: warning: [Xlsxrb DEPRECATION] #{message}\n" : ""
+    [Xlsxrb.method(:build), Xlsxrb.method(:write)].each { |mode| assert_equal(expected, capture_warnings { mode.call(&sheet) }) }
+  end
+
+  PIVOT = { source_ref: "S!A1:C2", destination: "F1", row_fields: [0], data_fields: [{ field: 1 }], field_names: %w[h1 h2 h3] }.freeze
+
+  test "a Symbol that a method of a sheet holds as it is" do
+    columns = ->(given) { [{ name: "h1", **given }, "h2", "h3"] }
+    %i[comment header_row_cell_style data_cell_style totals_row_cell_style].each do |name|
+      assert_sheets(holds("table #{name}", :zz)) { |s| s.table("A1:C2", columns: %w[h1 h2 h3], name => :zz) }
+    end
+    %i[unique_name totals_row_label data_cell_style totals_row_cell_style].each do |name|
+      assert_sheets(holds("table column #{name}", :zz)) { |s| s.table("A1:C2", columns: columns.call({ name => :zz })) }
+    end
+    texts = %i[name data_caption error_caption grand_total_caption missing_caption tag source_name].to_h { |name| ["pivot_table #{name}", ->(value) { { name => value } }] }
+    texts["pivot_table data_fields name"] = ->(value) { { data_fields: [{ field: 1, name: value }] } }
+    texts["pivot_table cache refreshed_by"] = ->(value) { { cache: { refreshed_by: value } } }
+    texts.each do |place, given|
+      assert_sheets(holds(place, :zz)) { |s| s.pivot_table(**PIVOT, **given.call(:zz)) }
+      [5, [1]].each do |value|
+        assert_sheets("#{place}: takes a String or a Symbol, got #{value.inspect}. #{REJECTED}") { |s| s.pivot_table(**PIVOT, **given.call(value)) }
+      end
+      assert_sheets(nil) { |s| s.pivot_table(**PIVOT, **given.call("zz")) }
+    end
+    assert_deprecated(holds("rich_text name", :Arial)) { Xlsxrb.rich_text({ text: "a", font: { name: :Arial } }) }
+  end
+
+  test "a Symbol for the name of a table style, and for a number format of a chart" do
+    table = ->(given) { ->(s) { s.table("A1:C2", columns: %w[h1 h2 h3], **given) } }
+    format = { number_format: { format_code: :zz } }
+    {
+      "table style_info" => table.call({ style_info: :zz }), "table style_info name" => table.call({ style_info: { name: :zz } }),
+      "pivot_table style_info name" => ->(s) { s.pivot_table(**PIVOT, style_info: { name: :zz }) },
+      "chart value_axis number_format format_code" => ->(s) { s.chart(type: :line, series: [{ values: "S!$B$2" }], value_axis: format) },
+      "chart series data_labels number_format format_code" => ->(s) { s.chart(type: :line, series: [{ values: "S!$B$2", data_labels: format }]) }
+    }.each do |place, define|
+      assert_sheets("#{place}: takes a String, got :zz. #{REJECTED}", &define)
+    end
+  end
+
+  test "the lists of the properties of the application" do
+    set = ->(given) { [Xlsxrb.method(:build), Xlsxrb.method(:write)].map { |mode| -> { mode.call { |w| [w.app_properties(**given), w.sheet("S") { |s| s.row([1]) }] } } } }
+    set.call({ titles_of_parts: ["a", :zz] }).each { |mode| assert_deprecated(holds("app_properties titles_of_parts", :zz), &mode) }
+    set.call({ heading_pairs: [[:zz, 1]] }).each { |mode| assert_deprecated(holds("app_properties heading_pairs", :zz), &mode) }
+    message = "app_properties heading_pairs: takes an Array of the name and the number of each kind of parts, got {\"a\" => 1}. #{REJECTED}"
+    set.call({ heading_pairs: { "a" => 1 } }).each { |mode| assert_deprecated(message, &mode) }
+    set.call({ heading_pairs: [["a", 1]], titles_of_parts: ["a"] }).each { |mode| assert_quiet(&mode) }
   end
 end

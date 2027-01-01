@@ -471,6 +471,7 @@ module Xlsxrb
       na: "#N/A",
       getting_data: "#GETTING_DATA"
     }
+    DslHelpers.warn_fixed_word("cell_error", code) unless error_map.key?(code_str.to_sym)
     resolved_code = error_map[code_str.to_sym] || code_str
     Elements::CellError.new(code: resolved_code)
   end
@@ -1540,6 +1541,7 @@ module Xlsxrb
       if font.is_a?(Hash)
         font = DslHelpers.run_font_options(font)
         DslHelpers.check_option_types(:rich_text, font)
+        DslHelpers.warn_given_texts("rich_text", font, [:name])
       end
       Elements::RichTextRun.new(text: text, font: font)
     end

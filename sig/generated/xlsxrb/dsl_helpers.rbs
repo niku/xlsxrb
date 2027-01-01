@@ -3344,6 +3344,21 @@ module Xlsxrb
     # : (String problem) -> void
     def self.warn_rejected_value: (String problem) -> void
 
+    # Warns about the Symbols among the texts +names+ of +given+ that 0.6.0 holds as Strings, and about the values of
+    # another type that it rejects.
+    #
+    # @param context [String] The method that takes the values.
+    # @param others [Boolean] Whether the values of another type are taken today.
+    # @api private
+    # : (String context, Hash[untyped, untyped] given, Array[Symbol] names, ?others: bool) -> void
+    def self.warn_given_texts: (String context, Hash[untyped, untyped] given, Array[Symbol] names, ?others: bool) -> void
+
+    # Warns about a Symbol that is given for a word that Excel or the specification fixes, and that is taken today.
+    #
+    # @api private
+    # : (String place, untyped value) -> void
+    def self.warn_fixed_word: (String place, untyped value) -> void
+
     # The types of the keywords of {Xlsxrb.formula} and of the two methods for the other kinds of a formula.
     FORMULA_TYPES: untyped
 

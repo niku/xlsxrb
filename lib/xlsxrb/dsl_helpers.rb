@@ -2057,16 +2057,20 @@ module Xlsxrb
       # The flag shows the row, so there is one unless its number is given.
       opts[:totals_row_count] ||= 1 if opts[:totals_row_shown]
       check_option_types(:table, { name: name, display_name: display_name, **opts })
+      warn_given_texts("table", opts, %i[comment header_row_cell_style data_cell_style totals_row_cell_style])
       TABLE_UNHELD_KEYS.each { |key| reject_unwritten_keyword(key, nil, "table") if opts.key?(key) }
       hold_table_filter!(opts)
       table_filter_options!(opts, ref)
       # false is a table without a style.
       case (style = opts[:style_info])
       when nil, false, Elements::TableStyleInfo then nil
-      when String, Symbol then opts[:style_info] = { name: style.to_s }
+      when String, Symbol
+        warn_fixed_word("table style_info", style)
+        opts[:style_info] = { name: style.to_s }
       when Hash
         opts[:style_info] = written_options(style, Elements::TableStyleInfo, "table style_info")
         check_criterion_values(opts[:style_info], TABLE_STYLE_VALUES, "table style_info")
+        warn_fixed_word("table style_info name", opts[:style_info][:name])
       else
         reject_value("table style_info", "the name of a table style, or a Hash of name: and the flags of the style", style)
       end
@@ -2222,6 +2226,7 @@ module Xlsxrb
         column = validate_allowed_keywords(column, allowed: TABLE_COLUMN_KEYS, context: "table column", aliases: TABLE_COLUMN_CHANGES.fetch(:removed))
         validate_enum_fields!(column, { totals_row_function: :totals_row_function })
         check_criterion_values(column, TABLE_COLUMN_VALUES, "table column")
+        warn_given_texts("table column", column, %i[unique_name totals_row_label data_cell_style header_row_cell_style totals_row_cell_style])
         column.slice(:name).each { |key, name| column[key] = own_text(name.to_s) }
         formulas = [column[:calculated_column_formula], column.delete(:formula)].compact
         formula = formulas.first
@@ -5273,6 +5278,8 @@ module Xlsxrb
         raise ArgumentError, "#{chart_context(path)} name: takes a String, such as \"Sheet1!$B$1\", got #{value.inspect}" unless text?(value)
       when :number_format
         format = chart_number_format(value, "#{chart_context(path)} #{key}")
+        # A value object of a chart does not take the Symbol.
+        warn_fixed_word("#{chart_context(path)} #{key} format_code", format.format_code) if strict && value.is_a?(Hash)
         check_characters(format)
         return format
       else
@@ -6163,7 +6170,31 @@ module Xlsxrb
     # @api private
     #: (String problem) -> void
     def self.warn_rejected_value(problem)
-      Deprecation.warn("#{problem}. It will raise ArgumentError in version 0.6.0.", uplevel: nil)
+      Deprecation.warn(later_rejected(problem), uplevel: nil)
+    end
+
+    # Warns about the Symbols among the texts +names+ of +given+ that 0.6.0 holds as Strings, and about the values of
+    # another type that it rejects.
+    #
+    # @param context [String] The method that takes the values.
+    # @param others [Boolean] Whether the values of another type are taken today.
+    # @api private
+    #: (String context, Hash[untyped, untyped] given, Array[Symbol] names, ?others: bool) -> void
+    def self.warn_given_texts(context, given, names, others: false)
+      names.each do |name|
+        value = given[name]
+        if value.is_a?(Symbol) then Deprecation.warn(later_held("#{context} #{name}:", value), uplevel: nil)
+        elsif others && !value.nil? && !value.is_a?(String) then warn_rejected_value("#{context} #{name}: takes a String or a Symbol, got #{value.inspect}")
+        end
+      end
+    end
+
+    # Warns about a Symbol that is given for a word that Excel or the specification fixes, and that is taken today.
+    #
+    # @api private
+    #: (String place, untyped value) -> void
+    def self.warn_fixed_word(place, value)
+      warn_rejected_value("#{place}: takes a String, got #{value.inspect}") if value.is_a?(Symbol)
     end
 
     # The types of the keywords of {Xlsxrb.formula} and of the two methods for the other kinds of a formula.
@@ -8105,6 +8136,8 @@ module Xlsxrb
         listed = list.is_a?(Array) || (key == :heading_pairs && list.is_a?(Hash))
         listed &&= list.to_a.all? { |entry| key == :heading_pairs ? heading_pair?(entry) : Elements::AttributeTypes.match?(:text, entry) }
         reject_value("app_properties #{key}", form, list) unless listed
+        warn_rejected_value("app_properties #{key}: takes #{form}, got #{list.inspect}") if list.is_a?(Hash)
+        list.to_a.flatten.grep(Symbol).each { |name| Deprecation.warn(later_held("app_properties #{key}:", name), uplevel: nil) }
       end
       check_option_types(:app_properties, Elements::StrictKeywords.normalize(Elements::AppProperties, mapped))
     end
@@ -8743,9 +8776,12 @@ module Xlsxrb
     def self.check_pivot_table_values(pivot_table)
       check_pivot_part_values(:pivot_table, pivot_table, "pivot_table")
       check_pivot_part_values(:cache, pivot_table[:cache] || {}, "pivot_table cache")
+      warn_given_texts("pivot_table", pivot_table, PIVOT_TEXTS - [:source_ref], others: true)
+      warn_given_texts("pivot_table cache", pivot_table[:cache] || {}, [:refreshed_by], others: true)
       check_pivot_part_values(:style_info, pivot_table[:style_info].to_h, "pivot_table style_info")
       pivot_table.fetch(:data_fields).each do |field|
         check_pivot_part_values(:data_fields, field, "pivot_table data_fields")
+        warn_given_texts("pivot_table data_fields", field, [:name], others: true)
         check_show_data_as(field[:show_data_as])
       end
       pivot_table[:page_fields]&.each { |field| check_pivot_part_values(:page_fields, field, "pivot_table page_fields") }
@@ -8800,6 +8836,7 @@ module Xlsxrb
       when Hash
         given = validate_allowed_keywords(style, allowed: PIVOT_TABLE_STYLE_KEYS, context: "pivot_table style_info", aliases: PIVOT_PART_CHANGES.fetch(:nested).fetch(:style_info).fetch(:removed))
         check_pivot_part_values(:style_info, given, "pivot_table style_info")
+        warn_fixed_word("pivot_table style_info name", given[:name])
         given[:name] = given[:name].name if given[:name].is_a?(Symbol)
         Elements::PivotTableStyleInfo.new(**given)
       else raise ArgumentError, "Invalid style_info: #{style.inspect} (expected a style name String or a Hash)"

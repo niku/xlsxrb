@@ -5682,7 +5682,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       assert_rejected(base64.call("workbook_protection #{key}")) { |_s, w| w.workbook_protection(**hash, key => "x!") }
     end
     assert_equal([], sheet_notes { |s| s.sheet_protection(**hash) })
-    assert_equal([], workbook_notes { |w| w.app_properties(heading_pairs: { "Worksheets" => 1 }, titles_of_parts: ["S", :T]) })
+    assert_equal([], workbook_notes { |w| w.app_properties(heading_pairs: [["Worksheets", 1]], titles_of_parts: %w[S T]) })
 
     plain = ->(w) { w.sheet("S") { |s| s.row([1]) } }
     none = lambda do |w|
