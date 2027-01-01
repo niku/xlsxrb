@@ -1562,6 +1562,9 @@ module Xlsxrb
 
       # Configures or gets sheet format properties (e.g. default_row_height, default_column_width).
       #
+      # A +default_row_height:+ sets +custom_height: true+ unless +custom_height:+ is given, because Excel takes no other
+      # height without it. To take over the format of a loaded sheet as it is, pass the object to {#sheet_format=}.
+      #
       # @param opts [Hash] Keyword arguments for sheet format properties.
       # @return [Elements::SheetFormat, void]
       # @api public
@@ -3182,6 +3185,7 @@ module Xlsxrb
 
       bytes = DslHelpers.read_image_bytes(data, context: "background_image")
       final_ext, mime = DslHelpers.normalize_image_format(bytes, extension: inferred_ext, context: "background_image")
+      DslHelpers.warn_rejected_value("keyword :content_type for background_image is not written to the file; the data gives #{mime.inspect}") if val.is_a?(Hash) && ![nil, mime].include?(val[:content_type])
 
       @current_background_image = Elements::BackgroundImage.new(
         data: bytes,

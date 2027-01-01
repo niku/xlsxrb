@@ -1522,6 +1522,7 @@ module Xlsxrb
 
       bytes = DslHelpers.read_image_bytes(data, context: "background_image")
       final_ext, mime = DslHelpers.normalize_image_format(bytes, extension: inferred_ext, context: "background_image")
+      DslHelpers.warn_rejected_value("keyword :content_type for background_image is not written to the file; the data gives #{mime.inspect}") if val.is_a?(Hash) && ![nil, mime].include?(val[:content_type])
 
       @background_image = Elements::BackgroundImage.new(
         data: bytes,
@@ -1706,6 +1707,9 @@ module Xlsxrb
     #
     # When called with no arguments, returns the {Elements::SheetFormat} value object.
     # When called with keyword options, configures format properties and returns nil.
+    #
+    # A +default_row_height:+ sets +custom_height: true+ unless +custom_height:+ is given, because Excel takes no other
+    # height without it. To take over the format of a loaded sheet as it is, pass the object to {#sheet_format=}.
     #
     # @example Using keyword arguments
     #   sheet.sheet_format(default_row_height: 24, default_column_width: 15)

@@ -444,7 +444,7 @@ module Xlsxrb
         end
       end
 
-      # @param style [Symbol, String, nil] Line style; an OOXML name such as "mediumDashed" becomes its Symbol.
+      # @param style [Symbol, String, nil] Line style, such as :medium_dashed.
       # @param color [Elements::Color, String, Symbol, Hash, nil] Line color in any form {Elements::Color.normalize} takes.
       #: (?style: (Symbol | String | Integer)?, ?color: (Elements::Color | String | Symbol | Hash[Symbol, untyped])?) -> void
       def initialize(style: nil, color: nil)
