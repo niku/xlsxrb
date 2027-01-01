@@ -4251,12 +4251,12 @@ module Xlsxrb
       outer_shadow: "effects: { outer_shadow: }", inner_shadow: "effects: { inner_shadow: }", glow: "effects: { glow: }",
       soft_edge: "effects: { soft_edge: }", reflection: "effects: { reflection: }", blur: "effects: { blur: }",
       text_font: "font:", text_end_para_rpr: "end_paragraph_font:",
-      text_align: "paragraph: { alignment: }", text_font_align: "paragraph: { font_alignment: }",
-      text_def_tab_sz: "paragraph: { default_tab_size: } in points", text_indent: "paragraph: { margin_left:, margin_right:, indent: } in points",
-      text_spacing: "paragraph: { spacing: }", text_rtl: "paragraph: { rtl: }", text_ea_ln_brk: "paragraph: { east_asian_line_break: }",
-      text_latin_ln_brk: "paragraph: { latin_line_break: }", text_hanging_punct: "paragraph: { hanging_punctuation: }",
-      text_tab_stops: "paragraph: { tab_stops: }", text_bullet: "paragraph: { bullet: }", text_level: "paragraph: { level: }",
-      text_def_rpr: "paragraph: { default_font: }",
+      text_align: "paragraph_properties: { alignment: }", text_font_align: "paragraph_properties: { font_alignment: }",
+      text_def_tab_sz: "paragraph_properties: { default_tab_size: } in points", text_indent: "paragraph_properties: { margin_left:, margin_right:, indent: } in points",
+      text_spacing: "paragraph_properties: { spacing: }", text_rtl: "paragraph_properties: { rtl: }", text_ea_ln_brk: "paragraph_properties: { east_asian_line_break: }",
+      text_latin_ln_brk: "paragraph_properties: { latin_line_break: }", text_hanging_punct: "paragraph_properties: { hanging_punctuation: }",
+      text_tab_stops: "paragraph_properties: { tab_stops: }", text_bullet: "paragraph_properties: { bullet: }", text_level: "paragraph_properties: { level: }",
+      text_def_rpr: "paragraph_properties: { default_font: }",
       text_rot: "text_body: { rotation: } in degrees", text_wrap: "text_body: { wrap: }", text_anchor: "text_body: { anchor: }",
       text_anchor_ctr: "text_body: { anchor_center: }", text_vert_overflow: "text_body: { vertical_overflow: }",
       text_horz_overflow: "text_body: { horizontal_overflow: }", text_spc_first_last_para: "text_body: { spacing_first_last_paragraph: }",
@@ -4276,7 +4276,7 @@ module Xlsxrb
       fill: %i[fill_color fill_alpha fill_color_transforms no_fill gradient_fill pattern_fill].freeze,
       effects: %i[outer_shadow inner_shadow glow soft_edge reflection blur].freeze,
       font: %i[text_font].freeze, end_paragraph_font: %i[text_end_para_rpr].freeze,
-      paragraph: %i[
+      paragraph_properties: %i[
         text_align text_font_align text_def_tab_sz text_indent text_spacing text_rtl text_ea_ln_brk text_latin_ln_brk text_hanging_punct
         text_tab_stops text_bullet text_level text_def_rpr
       ].freeze,
@@ -4289,10 +4289,10 @@ module Xlsxrb
       adjust_values: %i[adjust_values].freeze
     }.freeze
     # The keywords of the one paragraph of a shape, which are not given beside +paragraphs:+.
-    SHAPE_PARAGRAPH_KEYWORDS = %i[text paragraph font end_paragraph_font].freeze
+    SHAPE_PARAGRAPH_KEYWORDS = %i[text paragraph_properties font end_paragraph_font].freeze
     # The nested keywords of the text of a shape. A shape that is given one holds a text, for
     # the writer writes the text body of a shape that holds a text only.
-    SHAPE_TEXT_KEYWORDS = %i[font end_paragraph_font paragraph text_body].freeze
+    SHAPE_TEXT_KEYWORDS = %i[font end_paragraph_font paragraph_properties text_body].freeze
     # The keys the writer takes the color of the fill and of the line of a shape under: the color, its
     # opacity, and its transforms.
     SHAPE_FILL_COLOR = %i[fill_color fill_alpha fill_color_transforms].freeze
@@ -4413,10 +4413,10 @@ module Xlsxrb
                                               insets: [:text_insets, :part, SHAPE_INSETS], warp: [:text_warp, :part, SHAPE_WARP], autofit: %i[autofit shape_autofit]
                                             })
     # The keys of a run and of an entry of +paragraphs:+. An entry holds the keys of its
-    # +paragraph:+ as keys of its own.
+    # +paragraph_properties:+ as keys of its own.
     SHAPE_RUN = Ractor.make_shareable({ text: [:text, :string, nil, true], font: [:font, :part, SHAPE_FONT] })
     SHAPE_PARAGRAPHS = Ractor.make_shareable({
-                                               text: %i[text string], runs: [:runs, :list, SHAPE_RUN], font: [:font, :part, SHAPE_FONT], paragraph: [nil, :part, SHAPE_PARAGRAPH],
+                                               text: %i[text string], runs: [:runs, :list, SHAPE_RUN], font: [:font, :part, SHAPE_FONT], paragraph_properties: [nil, :part, SHAPE_PARAGRAPH],
                                                end_paragraph_font: [:end_para_rpr, :part, SHAPE_FONT]
                                              })
     # The nested keywords of a shape that {shape_part} converts, as keys of a part.
@@ -4450,8 +4450,29 @@ module Xlsxrb
     # @api private
     #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.shape_keywords(opts)
-      opts = validate_allowed_keywords(opts, allowed: SHAPE_KEYS, context: "shape", aliases: REMOVED_SHAPE_KEYWORDS)
+      opts = validate_allowed_keywords(paragraph_properties(opts, "shape"), allowed: SHAPE_KEYS, context: "shape", aliases: REMOVED_SHAPE_KEYWORDS)
       validate_enum_fields!(opts, { edit_as: :edit_as })
+    end
+
+    # Returns +given+ with the formatting of a paragraph under +paragraph_properties:+, which was named
+    # +paragraph:+ before 0.5.1. The old name warns, except with a frozen Hash: to_h gives one under the old
+    # name in 0.5, and what it returns is taken without a warning.
+    #
+    # @param given [Hash{Symbol => Object}]
+    # @param context [String] What takes the keywords, for messages.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If both are given.
+    # @api private
+    #: (Hash[untyped, untyped] given, String context) -> Hash[untyped, untyped]
+    def self.paragraph_properties(given, context)
+      return given unless given.key?(:paragraph)
+
+      context = context.delete_prefix("Xlsxrb::")
+      properties = given[:paragraph]
+      raise ArgumentError, "#{context} takes paragraph_properties: or paragraph:, its name before 0.5.1, not both" unless properties.nil? || given[:paragraph_properties].nil?
+
+      Deprecation.warn("paragraph: of #{context} is named paragraph_properties:. The old name will raise ArgumentError in version 0.6.0.", uplevel: nil) unless properties.is_a?(Hash) && properties.frozen?
+      { **given.except(:paragraph), paragraph_properties: properties.nil? ? given[:paragraph_properties] : properties }
     end
 
     # Returns +opts+ with the nested keywords of a shape in the units and tokens of DrawingML, under the
@@ -4489,7 +4510,7 @@ module Xlsxrb
     # Raises if +opts+ gives a text of several paragraphs, as +paragraphs:+, and a keyword of the one
     # paragraph of a shape, which a shape with several paragraphs does not write.
     #
-    # @raise [ArgumentError] If +text:+, +paragraph:+, +font:+, or +end_paragraph_font:+ is given beside the paragraphs.
+    # @raise [ArgumentError] If +text:+, +paragraph_properties:+, +font:+, or +end_paragraph_font:+ is given beside the paragraphs.
     # @api private
     #: (Hash[Symbol, untyped] opts, String context) -> void
     def self.check_shape_paragraphs(opts, context)
@@ -4557,7 +4578,7 @@ module Xlsxrb
       when :fill then shape_fill(value, context)
       when :text_link then { textlink: shape_string(value.is_a?(Symbol) ? value.name : value, [key], context).delete_prefix("=") }
       when :adjust_values then { adjust_values: shape_value(:list, SHAPE_ADJUST_VALUE, value, [key], context) }
-      when :paragraph then shape_part(value, SHAPE_PARAGRAPH, [key], context).transform_keys { |name| :"text_#{name}" }
+      when :paragraph_properties then shape_part(value, SHAPE_PARAGRAPH, [key], context).transform_keys { |name| :"text_#{name}" }
       else shape_field(SHAPE_PARTS.fetch(key), value, [key], context)
       end
     end
@@ -4700,13 +4721,14 @@ module Xlsxrb
     end
 
     # Returns +paragraphs:+ of a shape as the writer takes it: one Hash for each paragraph, with
-    # its text or its runs, its fonts, and the keys of its +paragraph:+.
+    # its text or its runs, its fonts, and the keys of its +paragraph_properties:+.
     #
     # @raise [ArgumentError] If a paragraph gives +runs:+ with +text:+ or +font:+.
     # @api private
     #: (untyped value, Array[untyped] path, String context) -> Array[Hash[Symbol, untyped]]
     def self.shape_paragraphs(value, path, context)
       label = drawing_label(path, context)
+      value = value.map { |entry| (entry = drawing_value(entry)).is_a?(Hash) ? paragraph_properties(entry, label) : entry } if value.is_a?(Array)
       entries = shape_value(:list, SHAPE_PARAGRAPHS, own_value(value), path, context)
       entries.map do |entry|
         next entry unless entry.key?(:runs) && (entry.key?(:text) || entry.key?(:font))
@@ -4796,7 +4818,7 @@ module Xlsxrb
       when :fill
         names = { none: :no_fill, color: :fill_color, alpha: :fill_alpha, transforms: :fill_color_transforms, gradient: :gradient_fill, pattern: :pattern_fill }
         Elements::DrawingFill.from_ooxml(**names.transform_values { |name| held[name] })
-      when :paragraph then nested_shape_hash(held.transform_keys { |name| name.name.delete_prefix("text_").to_sym }, SHAPE_PARAGRAPH)
+      when :paragraph_properties then nested_shape_hash(held.transform_keys { |name| name.name.delete_prefix("text_").to_sym }, SHAPE_PARAGRAPH)
       when :adjust_values then nested_shape_value(:list, SHAPE_ADJUST_VALUE, held[key])
       else nested_shape_field(SHAPE_PARTS.fetch(key), held)
       end
@@ -5773,6 +5795,7 @@ module Xlsxrb
     # @api private
     #: (Class klass, Hash[Symbol, untyped] given, Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
     def self.held_object_options(klass, given, held)
+      given = paragraph_properties(given, klass.name) if klass == Elements::Shape
       check_object_options(klass, given, held)
       case klass.const_get(:OPTIONS_OF)
       when :conditional_format then held_rule_changes(given, held)
@@ -7378,7 +7401,7 @@ module Xlsxrb
       from_column_offset from_row_offset to_column_offset to_row_offset
       width_emu height_emu
       edit_as published locks_with_sheet prints_with_sheet
-      line fill effects font end_paragraph_font paragraph text_body paragraphs
+      line fill effects font end_paragraph_font paragraph_properties text_body paragraphs
       text_link locks_text no_group no_rotation
     ].freeze
     # The place and the size of a chart, which {place_drawing!} checks.

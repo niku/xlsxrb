@@ -1641,8 +1641,8 @@ class XsdValidationTest < Test::Unit::TestCase
     definition = lambda do |w|
       w.sheet("Paragraphs") do |s|
         s.row(["x"])
-        bullets.each { |bullet| s.shape(preset: :rect, text: "x", paragraph: { bullet: bullet, tab_stops: tab_stops, spacing: spacing, default_font: { bold: true } }) }
-        s.shape(preset: :rect, paragraphs: bullets.map { |bullet| { text: "p", paragraph: { bullet: bullet, tab_stops: tab_stops, spacing: spacing, default_font: { italic: true } } } })
+        bullets.each { |bullet| s.shape(preset: :rect, text: "x", paragraph_properties: { bullet: bullet, tab_stops: tab_stops, spacing: spacing, default_font: { bold: true } }) }
+        s.shape(preset: :rect, paragraphs: bullets.map { |bullet| { text: "p", paragraph_properties: { bullet: bullet, tab_stops: tab_stops, spacing: spacing, default_font: { italic: true } } } })
       end
     end
     spacings = %w[lnSpc spcBef spcAft]
@@ -1653,8 +1653,8 @@ class XsdValidationTest < Test::Unit::TestCase
     end
     loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(&definition))).sheets.first.shapes
     held = bullets.map { |bullet| [Xlsxrb::Elements::DrawingBullet.new(**bullet), tab_stops.map { |stop| Xlsxrb::Elements::DrawingTabStop.new(**stop) }] }
-    assert_equal(held, loaded.first(3).map { |shape| [shape.paragraph.bullet, shape.paragraph.tab_stops] })
-    assert_equal(held, loaded.last.paragraphs.map { |entry| [entry.paragraph.bullet, entry.paragraph.tab_stops] })
+    assert_equal(held, loaded.first(3).map { |shape| [shape.paragraph_properties.bullet, shape.paragraph_properties.tab_stops] })
+    assert_equal(held, loaded.last.paragraphs.map { |entry| [entry.paragraph_properties.bullet, entry.paragraph_properties.tab_stops] })
   end
 
   # The line options of a shape and of the fonts in it: every canonical Symbol of each
@@ -1666,7 +1666,7 @@ class XsdValidationTest < Test::Unit::TestCase
       w.sheet("Lines") do |s|
         s.row(["x"])
         each.call(:line_dash) { |dash| s.shape(preset: :line, line: { dash: dash }, text: "x", font: { line: { dash: dash } }) }
-        each.call(:line_cap) { |cap| s.shape(preset: :line, line: { cap: cap }, text: "x", paragraph: { default_font: { line: { cap: cap } } }) }
+        each.call(:line_cap) { |cap| s.shape(preset: :line, line: { cap: cap }, text: "x", paragraph_properties: { default_font: { line: { cap: cap } } }) }
         each.call(:line_join) { |join| s.shape(preset: :line, line: { join: join }, paragraphs: [{ runs: [{ text: "x", font: { line: { join: join } } }] }]) }
         each.call(:line_compound) { |compound| s.shape(preset: :line, line: { compound: compound }) }
         each.call(:line_alignment) { |alignment| s.shape(preset: :line, line: { alignment: alignment }) }
@@ -1881,7 +1881,7 @@ class XsdValidationTest < Test::Unit::TestCase
     )
   end
 
-  # paragraph: of a shape takes points and percent, and is held in the units of OOXML.
+  # paragraph_properties: of a shape takes points and percent, and is held in the units of OOXML.
   def test_shape_paragraph_xsd_validation_and_roundtrip
     paragraph = {
       alignment: :justify_low, font_alignment: :baseline, default_tab_size: 72, margin_left: 27, margin_right: 9, indent: -27, rtl: true, east_asian_line_break: true,
@@ -1896,11 +1896,11 @@ class XsdValidationTest < Test::Unit::TestCase
       text_bullet: { type: "char", char: "*", color: { scheme: "accent2" }, size_pts: 1200, font: "Arial" }, text_def_rpr: { bold: true, size: 1200, color: "FF0000" }
     }
     nested = [
-      { text: "x", paragraph: paragraph },
-      { text: "x", paragraph: { bullet: { type: :auto_number, auto_type: :roman_uppercase_period, start_at: 3 }, spacing: { line: 14, before_percent: 50, after_percent: 0 } } },
-      { text: "x", paragraph: { bullet: { type: :none }, tab_stops: [], spacing: {}, default_font: {} } }, { text: "x", paragraph: {} }, { text: "x", paragraph: nil },
+      { text: "x", paragraph_properties: paragraph },
+      { text: "x", paragraph_properties: { bullet: { type: :auto_number, auto_type: :roman_uppercase_period, start_at: 3 }, spacing: { line: 14, before_percent: 50, after_percent: 0 } } },
+      { text: "x", paragraph_properties: { bullet: { type: :none }, tab_stops: [], spacing: {}, default_font: {} } }, { text: "x", paragraph_properties: {} }, { text: "x", paragraph_properties: nil },
       # A shape that takes a paragraph and no text holds an empty text.
-      { paragraph: { alignment: :right } }
+      { paragraph_properties: { alignment: :right } }
     ]
     held = [
       { text: "x", **held_paragraph },
@@ -1920,7 +1920,7 @@ class XsdValidationTest < Test::Unit::TestCase
     definition = lambda do |w|
       w.sheet("Flags") do |s|
         s.row(["x"])
-        s.shape(text: "x", paragraph: { rtl: false, east_asian_line_break: false, latin_line_break: false, hanging_punctuation: false })
+        s.shape(text: "x", paragraph_properties: { rtl: false, east_asian_line_break: false, latin_line_break: false, hanging_punctuation: false })
       end
     end
     validated_parts(definition, "xl/drawings/drawing1.xml").each do |drawing|
@@ -1929,22 +1929,22 @@ class XsdValidationTest < Test::Unit::TestCase
 
     # The size of a bullet in percent is written as the Integer that Excel writes, which the
     # schema of the fixture does not take, so the file is not validated.
-    bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.shape(text: "x", paragraph: { bullet: { type: :none, size_percent: 150 } }) } }
+    bytes = Xlsxrb.write { |w| w.sheet("S") { |s| s.shape(text: "x", paragraph_properties: { bullet: { type: :none, size_percent: 150 } }) } }
     assert_include(Xlsxrb::Ooxml::ZipReader.new(StringIO.new(bytes)).read_all.fetch("xl/drawings/drawing1.xml"), '<a:buSzPct val="150000"/><a:buNone/>')
   end
 
   def test_shape_paragraph_raises_where_it_is_given
     assert_shape_raises(
-      "Invalid shape paragraph: { margin_left: }: 342900 (expected a number from 0 to 4032, in points)" => { text: "x", paragraph: { margin_left: 342_900 } },
-      "Invalid shape paragraph: { level: }: 9 (expected an Integer from 0 to 8)" => { text: "x", paragraph: { level: 9 } },
-      "unknown keyword: :align for shape paragraph:; use :alignment" => { text: "x", paragraph: { align: :left } },
-      "shape paragraph: { spacing: } takes before: or before_percent:, not both" => { text: "x", paragraph: { spacing: { before: 6, before_percent: 50 } } },
-      "Missing shape paragraph: { bullet: { type: } }" => { text: "x", paragraph: { bullet: { character: "*" } } },
-      "shape paragraph: { bullet: } takes character: with type: :character, and only with it" => { text: "x", paragraph: { bullet: { type: :character } } },
-      "shape paragraph: { bullet: } takes auto_type: with type: :auto_number, and only with it" => { text: "x", paragraph: { bullet: { type: :auto_number } } },
-      "shape paragraph: { bullet: } takes size: or size_percent:, not both" => { text: "x", paragraph: { bullet: { type: :none, size: 12, size_percent: 100 } } },
-      "Missing shape paragraph: { tab_stops: [{ position: }] }" => { text: "x", paragraph: { tab_stops: [{ alignment: :left }] } },
-      "Invalid shape paragraph: { default_font: { size: } }: 1200 (expected a number from 1 to 409, in points)" => { text: "x", paragraph: { default_font: { size: 1200 } } }
+      "Invalid shape paragraph_properties: { margin_left: }: 342900 (expected a number from 0 to 4032, in points)" => { text: "x", paragraph_properties: { margin_left: 342_900 } },
+      "Invalid shape paragraph_properties: { level: }: 9 (expected an Integer from 0 to 8)" => { text: "x", paragraph_properties: { level: 9 } },
+      "unknown keyword: :align for shape paragraph_properties:; use :alignment" => { text: "x", paragraph_properties: { align: :left } },
+      "shape paragraph_properties: { spacing: } takes before: or before_percent:, not both" => { text: "x", paragraph_properties: { spacing: { before: 6, before_percent: 50 } } },
+      "Missing shape paragraph_properties: { bullet: { type: } }" => { text: "x", paragraph_properties: { bullet: { character: "*" } } },
+      "shape paragraph_properties: { bullet: } takes character: with type: :character, and only with it" => { text: "x", paragraph_properties: { bullet: { type: :character } } },
+      "shape paragraph_properties: { bullet: } takes auto_type: with type: :auto_number, and only with it" => { text: "x", paragraph_properties: { bullet: { type: :auto_number } } },
+      "shape paragraph_properties: { bullet: } takes size: or size_percent:, not both" => { text: "x", paragraph_properties: { bullet: { type: :none, size: 12, size_percent: 100 } } },
+      "Missing shape paragraph_properties: { tab_stops: [{ position: }] }" => { text: "x", paragraph_properties: { tab_stops: [{ alignment: :left }] } },
+      "Invalid shape paragraph_properties: { default_font: { size: } }: 1200 (expected a number from 1 to 409, in points)" => { text: "x", paragraph_properties: { default_font: { size: 1200 } } }
     )
   end
 
@@ -2007,12 +2007,12 @@ class XsdValidationTest < Test::Unit::TestCase
     )
   end
 
-  # paragraphs: of a shape takes a text or runs, the fonts, and paragraph: for each paragraph.
+  # paragraphs: of a shape takes a text or runs, the fonts, and paragraph_properties: for each paragraph.
   def test_shape_paragraphs_xsd_validation_and_roundtrip
     paragraphs = [
-      { text: "Title", font: { bold: true, size: 14 }, paragraph: { alignment: :center, spacing: { after: 6 }, default_font: { italic: true } }, end_paragraph_font: { size: 14 } },
+      { text: "Title", font: { bold: true, size: 14 }, paragraph_properties: { alignment: :center, spacing: { after: 6 }, default_font: { italic: true } }, end_paragraph_font: { size: 14 } },
       { runs: [{ text: "plain " }, { text: "red", font: { color: :red, underline: :single } }],
-        paragraph: { bullet: { type: :character, character: "*" }, margin_left: 18, indent: -18, level: 1, tab_stops: [{ position: 72 }] } },
+        paragraph_properties: { bullet: { type: :character, character: "*" }, margin_left: 18, indent: -18, level: 1, tab_stops: [{ position: 72 }] } },
       { text: "" }, {}
     ]
     held_paragraphs = [
@@ -2039,10 +2039,10 @@ class XsdValidationTest < Test::Unit::TestCase
       "Missing shape paragraphs: [{ runs: [{ text: }] }]" => { paragraphs: [{ runs: [{ font: { bold: true } }] }] },
       "Invalid shape paragraphs: \"a\" (expected an Array of Hashes)" => { paragraphs: "a" },
       "unknown keyword: :align for shape paragraphs:" => { paragraphs: [{ text: "a", align: "ctr" }] },
-      "Invalid shape paragraphs: [{ paragraph: { level: } }]: 9 (expected an Integer from 0 to 8)" => { paragraphs: [{ paragraph: { level: 9 } }] },
+      "Invalid shape paragraphs: [{ paragraph_properties: { level: } }]: 9 (expected an Integer from 0 to 8)" => { paragraphs: [{ paragraph_properties: { level: 9 } }] },
       "shape takes :paragraphs or :text, not both" => { text: "x", paragraphs: [{ text: "a" }] },
       "shape takes :paragraphs or :font, not both" => { paragraphs: [{ text: "a" }], font: { bold: true } },
-      "shape takes :paragraphs or :paragraph, not both" => { paragraphs: [{ text: "a" }], paragraph: { level: 1 } },
+      "shape takes :paragraphs or :paragraph_properties, not both" => { paragraphs: [{ text: "a" }], paragraph_properties: { level: 1 } },
       "shape takes :paragraphs or :end_paragraph_font, not both" => { paragraphs: [{ text: "a" }], end_paragraph_font: {} }
     )
   end
@@ -2097,23 +2097,23 @@ class XsdValidationTest < Test::Unit::TestCase
       inner_shadow: { distance: 1, color: { rgb: "000000" } }, glow: { radius: 5, color: { scheme: :accent1 } }, soft_edge: { radius: 2 }, reflection: {}, blur: { radius: 3, grow: false }
     }
     shapes = [
-      { text: "x", effects: effects, font: font, paragraph: paragraph, end_paragraph_font: { italic: true }, text_body: body, text_link: "$A$1", no_group: true, no_rotation: true },
-      { paragraphs: [{ text: "a", font: { bold: true }, paragraph: paragraph }, { runs: [{ text: "b " }, { text: "c", font: { size: 9 } }], end_paragraph_font: { size: 7 } }] },
+      { text: "x", effects: effects, font: font, paragraph_properties: paragraph, end_paragraph_font: { italic: true }, text_body: body, text_link: "$A$1", no_group: true, no_rotation: true },
+      { paragraphs: [{ text: "a", font: { bold: true }, paragraph_properties: paragraph }, { runs: [{ text: "b " }, { text: "c", font: { size: 9 } }], end_paragraph_font: { size: 7 } }] },
       { text: "x", text_body: { autofit: :shape } }, { text: "x" }, { preset: :rect }, { paragraphs: [{ text: "only", font: { bold: true } }] }
     ]
     built = Xlsxrb.build { |w| w.sheet("S") { |s| shapes.each { |options| s.shape(**options) } } }
     loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
-    names = %i[line fill effects font end_paragraph_font paragraph text_body paragraphs text_link locks_text? no_group? no_rotation?]
+    names = %i[line fill effects font end_paragraph_font paragraph_properties text_body paragraphs text_link locks_text? no_group? no_rotation?]
     built.sheet(0).shapes.zip(loaded.sheet(0).shapes) do |shape, read|
       names.each { |name| assert_equal([shape.public_send(name)], [read.public_send(name)], name) }
       next if read.paragraphs.empty?
 
-      parts = { text: nil, font: nil, paragraph: nil, end_paragraph_font: nil, paragraphs: read.paragraphs, effects: read.effects, text_body: read.text_body }
+      parts = { text: nil, font: nil, paragraph_properties: nil, end_paragraph_font: nil, paragraphs: read.paragraphs, effects: read.effects, text_body: read.text_body }
       assert_equal(names.map { |name| read.public_send(name) }, names.map { |name| read.with(**parts).public_send(name) })
     end
     first = loaded.sheet(0).shapes.first
     assert_equal([4.0, 40.0, 7.2, 10.5], [first.effects.outer_shadow.blur_radius, first.effects.outer_shadow.color.alpha, first.text_body.insets.left, first.font.size])
-    assert_equal([6.0, 72.0, :arabic_period], [first.paragraph.spacing.before, first.paragraph.tab_stops.first.position, first.paragraph.bullet.auto_type])
+    assert_equal([6.0, 72.0, :arabic_period], [first.paragraph_properties.spacing.before, first.paragraph_properties.tab_stops.first.position, first.paragraph_properties.bullet.auto_type])
   end
 
   def test_shape_renamed_keywords_raise_where_they_are_given

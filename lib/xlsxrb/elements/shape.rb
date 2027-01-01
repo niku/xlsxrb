@@ -18,10 +18,11 @@ module Xlsxrb
     # @api public
     class Shape
       include MetadataRecord
+      include ParagraphName
 
       OPTIONS_OF = :shape
       # The attributes of a text of one paragraph.
-      TEXT_KEYWORDS = %i[text font paragraph end_paragraph_font].freeze
+      TEXT_KEYWORDS = %i[text font paragraph_properties end_paragraph_font].freeze
       private_constant :OPTIONS_OF, :TEXT_KEYWORDS
       singleton_class.prepend(OptionKeywords)
 
@@ -41,7 +42,7 @@ module Xlsxrb
         :from_column_offset, :from_row_offset, :to_column_offset, :to_row_offset, :width_emu, :height_emu,
         :edit_as, :rotation, :description, :title, :hidden, :macro, :published, :locks_with_sheet, :prints_with_sheet,
         :adjust_values, :custom_geometry, :fill, :line, :effects,
-        :font, :paragraph, :end_paragraph_font, :paragraphs, :text_body, :text_link, :locks_text, :no_group, :no_rotation
+        :font, :paragraph_properties, :end_paragraph_font, :paragraphs, :text_body, :text_link, :locks_text, :no_group, :no_rotation, extra_keywords: %i[paragraph]
       )
       value_lists :adjust_values, :paragraphs
 
@@ -98,7 +99,7 @@ module Xlsxrb
       attr_reader :font #: Elements::DrawingFont?
       # Properties of the paragraph of a text of one paragraph, or nil when it has none. A text of
       # several paragraphs has them in {#paragraphs}.
-      attr_reader :paragraph #: Elements::DrawingParagraph?
+      attr_reader :paragraph_properties #: Elements::DrawingParagraph?
       # Font of the end of the paragraph of a text of one paragraph, or nil when it has none.
       attr_reader :end_paragraph_font #: Elements::DrawingFont?
       # Paragraphs of the text, one for a text given with +text:+. A shape without a text has none. A
@@ -110,11 +111,12 @@ module Xlsxrb
       attr_reader :text_link #: String?
 
       # @param given [Hash{Symbol => Object}] The attributes. A part of the shape is a value object, a Hash of
-      #   its keywords, or nil. +paragraphs:+ takes the place of +text:+, +font:+, +paragraph:+, and
-      #   +end_paragraph_font:+.
+      #   its keywords, or nil. +paragraphs:+ takes the place of +text:+, +font:+, +paragraph_properties:+, and
+      #   +end_paragraph_font:+. +paragraph:+ is the name of +paragraph_properties:+ before 0.5.1, which warns.
       # @raise [ArgumentError] If a keyword is unknown, or a value is not what its keyword takes.
-      #: (?id: Integer?, ?name: String?, ?text: untyped, ?preset: (Symbol | String)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Numeric?, ?from_row_offset: Numeric?, ?to_column_offset: Numeric?, ?to_row_offset: Numeric?, ?width_emu: Integer?, ?height_emu: Integer?, ?edit_as: (Symbol | String)?, ?rotation: Numeric?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?published: bool?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?adjust_values: Array[Elements::DrawingAdjustValue | Hash[Symbol, untyped]]?, ?custom_geometry: Hash[Symbol, untyped]?, ?fill: untyped, ?line: untyped, ?effects: untyped, ?font: untyped, ?paragraph: untyped, ?end_paragraph_font: untyped, ?paragraphs: Array[untyped]?, ?text_body: untyped, ?text_link: String?, ?locks_text: bool?, ?no_group: bool?, ?no_rotation: bool?) -> void
-      def initialize(id: nil, name: nil, text: nil, preset: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, width_emu: nil, height_emu: nil, edit_as: nil, rotation: nil, description: nil, title: nil, hidden: nil, macro: nil, published: nil, locks_with_sheet: nil, prints_with_sheet: nil, adjust_values: nil, custom_geometry: nil, fill: nil, line: nil, effects: nil, font: nil, paragraph: nil, end_paragraph_font: nil, paragraphs: nil, text_body: nil, text_link: nil, locks_text: nil, no_group: nil, no_rotation: nil)
+      #: (?id: Integer?, ?name: String?, ?text: untyped, ?preset: (Symbol | String)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Numeric?, ?from_row_offset: Numeric?, ?to_column_offset: Numeric?, ?to_row_offset: Numeric?, ?width_emu: Integer?, ?height_emu: Integer?, ?edit_as: (Symbol | String)?, ?rotation: Numeric?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?published: bool?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?adjust_values: Array[Elements::DrawingAdjustValue | Hash[Symbol, untyped]]?, ?custom_geometry: Hash[Symbol, untyped]?, ?fill: untyped, ?line: untyped, ?effects: untyped, ?font: untyped, ?paragraph_properties: untyped, ?end_paragraph_font: untyped, ?paragraphs: Array[untyped]?, ?text_body: untyped, ?text_link: String?, ?locks_text: bool?, ?no_group: bool?, ?no_rotation: bool?, ?paragraph: untyped) -> void
+      def initialize(id: nil, name: nil, text: nil, preset: nil, from_column: nil, from_row: nil, to_column: nil, to_row: nil, from_column_offset: nil, from_row_offset: nil, to_column_offset: nil, to_row_offset: nil, width_emu: nil, height_emu: nil, edit_as: nil, rotation: nil, description: nil, title: nil, hidden: nil, macro: nil, published: nil, locks_with_sheet: nil, prints_with_sheet: nil, adjust_values: nil, custom_geometry: nil, fill: nil, line: nil, effects: nil, font: nil, paragraph_properties: nil, end_paragraph_font: nil, paragraphs: nil, text_body: nil, text_link: nil, locks_text: nil, no_group: nil, no_rotation: nil, paragraph: nil)
+        paragraph_properties = DslHelpers.paragraph_properties({ paragraph: paragraph, paragraph_properties: paragraph_properties }, self.class.name)[:paragraph_properties] if paragraph
         DslHelpers.custom_geometry!(custom_geometry)
         @id = id
         @name = name
@@ -150,9 +152,9 @@ module Xlsxrb
         @no_rotation = no_rotation
         @text_body = MetadataRecord.part(DrawingTextBody, :text_body, text_body)
         paragraphs = nil if paragraphs == EMPTY_ARRAY
-        hold_text(paragraphs || (text && [{ text: text.to_s, font: font, paragraph: paragraph, end_paragraph_font: end_paragraph_font }]))
+        hold_text(paragraphs || (text && [{ text: text.to_s, font: font, paragraph_properties: paragraph_properties, end_paragraph_font: end_paragraph_font }]))
         # A file can have the settings of a text that is not there. They are those of a text that is given later.
-        @settings = { font: font, paragraph: paragraph, end_paragraph_font: end_paragraph_font, text_body: @text_body }.compact.freeze if @paragraphs.empty?
+        @settings = { font: font, paragraph_properties: paragraph_properties, end_paragraph_font: end_paragraph_font, text_body: @text_body }.compact.freeze if @paragraphs.empty?
         @text_body = nil if @paragraphs.empty?
         freeze
       end
@@ -262,7 +264,7 @@ module Xlsxrb
       end
 
       # Returns the shape as the keywords of {WorksheetBuilder#shape}, without the attributes that are nil. A
-      # text of one paragraph is given by +text:+, +font:+, +paragraph:+, and +end_paragraph_font:+, and one of
+      # text of one paragraph is given by +text:+, +font:+, +paragraph:+ (+paragraph_properties:+ from 0.6.0 on), and +end_paragraph_font:+, and one of
       # several paragraphs, or of a paragraph with several runs, by +paragraphs:+.
       #
       # @example
@@ -274,7 +276,7 @@ module Xlsxrb
       # @api public
       #: () -> Hash[Symbol, untyped]
       def to_h
-        (plain_text? ? super.except(:paragraphs) : super.except(*TEXT_KEYWORDS)).freeze
+        (plain_text? ? super.except(:paragraphs) : super.except(:paragraph, *TEXT_KEYWORDS)).freeze
       end
 
       # Returns a new shape with the given attributes replaced. A part that is given, such as +line:+ or
@@ -313,7 +315,7 @@ module Xlsxrb
         @text = @paragraphs.map { |entry| entry.text || entry.runs.map(&:text).join }.join("\n") unless @paragraphs.empty?
         only = @paragraphs.one? ? @paragraphs.first : nil
         @font = only&.font
-        @paragraph = only&.paragraph
+        @paragraph_properties = only&.paragraph_properties
         @end_paragraph_font = only&.end_paragraph_font
       end
 
@@ -347,9 +349,9 @@ module Xlsxrb
 
       #: () -> Hash[Symbol, untyped]
       def settings_of_text
-        properties = @paragraphs.filter_map { |entry| entry.paragraph&.deconstruct_keys(nil)&.compact }.reduce(:merge)
+        properties = @paragraphs.filter_map { |entry| entry.paragraph_properties&.deconstruct_keys(nil)&.compact }.reduce(:merge)
         fonts = @paragraphs.filter_map { |entry| entry.font || entry.runs.filter_map(&:font).last }
-        { font: fonts.last, paragraph: properties, end_paragraph_font: @paragraphs.filter_map(&:end_paragraph_font).last }
+        { font: fonts.last, paragraph_properties: properties, end_paragraph_font: @paragraphs.filter_map(&:end_paragraph_font).last }
       end
     end
   end

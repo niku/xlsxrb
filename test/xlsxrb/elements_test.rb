@@ -410,7 +410,7 @@ class ElementsTest < Test::Unit::TestCase
     up_bars: [{}], down_bars: [{}], label: [{}], reflection: [{}], header_footer: [{ odd_header: "a" }], page_setup: [{ orientation: :landscape }], records: [[[1]]], effects: [{ glow: { color: "FF0000", radius: 1 } }],
     styles: [{ fonts: [] }], defined_names: [[{ name: "a", value: "1" }]], workbook_properties: [{ code_name: "a" }], workbook_view: [{ show_sheet_tabs: false }], calculation_properties: [{ full_calculation_on_load: true }],
     core_properties: [{ title: "a" }], app_properties: [{ company: "a" }], workbook_protection: [{ lock_structure: true }], sparklines: [[{ location_ref: "A1", data_ref: "A2:A3" }]], category_ref_type: %i[number],
-    stops: [[{ position: 0, color: "FF0000" }]], custom_dash: [[{ dash: 1, space: 1 }]], recent: [[{ rgb: "FF0000" }]], elements: [[{ type: :blank_row }]], transforms: [[{ type: :tint, value: 1 }]], spacing: [{ before: 1 }], tab_stops: [[{ position: 1 }]], runs: [[{ text: "a" }]], paragraph: [{ level: 1 }], paragraphs: [[{ text: "a" }]],
+    stops: [[{ position: 0, color: "FF0000" }]], custom_dash: [[{ dash: 1, space: 1 }]], recent: [[{ rgb: "FF0000" }]], elements: [[{ type: :blank_row }]], transforms: [[{ type: :tint, value: 1 }]], spacing: [{ before: 1 }], tab_stops: [[{ position: 1 }]], runs: [[{ text: "a" }]], paragraph_properties: [{ level: 1 }], paragraphs: [[{ text: "a" }]],
     text_body: [{ wrap: :none }], adjust_values: [[{ name: "a", formula: "val 1" }]], custom_filters: [[{ operator: :equal, value: "1" }]], color_filter: [{ differential_format_id: 1 }], icon_filter: [{ icon_set: :three_arrows }],
     date_group_items: [[{ year: 2024, date_time_grouping: :year }]], icon_style: %i[three_arrows], icon_set: %i[three_arrows], operator: %i[equal], date_time_grouping: %i[year], legend: [{ position: :left }],
     category_axis: [{ delete: true }], value_axis: [{ delete: true }], series_axis: [{ delete: true }], view_3d: [{ rotation_x: 1 }], protection: [{ data: true }], print_settings: [{ page_margins: { left: 1 } }], custom_split: [[1]],
@@ -419,10 +419,11 @@ class ElementsTest < Test::Unit::TestCase
     protected_ranges: [[{ name: "a", sqref: "A1" }]], ignored_errors: [[{ sqref: "A1", formula: true }]], sheet_calculation_properties: [{ full_calculation_on_load: true }], background_image: [{ data: "x".b }],
     header_footer_images: [[{ position: :left_header }]], cache: [{ source_ref: "A1:A2" }], row_fields: [[1]], column_fields: [[1]], page_fields: [[{ field: 1 }]], data_fields: [[{ field: 1 }]]
   }.freeze
-  # A comment has its place with all of these, and the others are taken from a file under other names, or not at all.
+  # A comment has its place with all of these, and the others are taken from a file under other names, or not at all. paragraph
+  # is the name of paragraph_properties before 0.5.1, which test/contract/deprecations_test.rb tests.
   KEYWORDS_APART = {
     Comment: %i[from_column from_column_offset from_row from_row_offset to_column to_column_offset to_row to_row_offset], PivotTable: %i[source_name items field_attrs], Worksheet: %i[selection],
-    Shape: %i[custom_geometry]
+    Shape: %i[custom_geometry paragraph], DrawingTextParagraph: %i[paragraph]
   }.freeze
   # The attributes of a file that are on where they are not given, by the class that has them.
   PREDICATES_ON_BY_DEFAULT = {
@@ -2883,7 +2884,7 @@ class ElementsTest < Test::Unit::TestCase
     elements = Xlsxrb::Elements
     font = elements::DrawingFont.new(size: 9)
     paragraph = elements::DrawingParagraph.new(alignment: :center)
-    settings = { font: font, paragraph: paragraph, end_paragraph_font: font.with(size: 8), text_body: elements::DrawingTextBody.new(wrap: :none) }
+    settings = { font: font, paragraph_properties: paragraph, end_paragraph_font: font.with(size: 8), text_body: elements::DrawingTextBody.new(wrap: :none) }
     empty = loaded_object(elements::Shape, name: "n", **settings)
     assert_equal([{ name: "n" }, true, []], [empty.to_h, empty.to_h.frozen?, empty.paragraphs])
     assert_equal(settings, empty.instance_variable_get(:@settings))
@@ -2891,24 +2892,24 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal({ font: font }, loaded_object(elements::Shape, font: font).instance_variable_get(:@settings))
     assert_equal("", elements::Shape.new(font: font).text)
     full = empty.with(text: "x")
-    assert_equal([{ name: "n", text: "x", **settings.transform_values(&:to_h) }, nil], [full.to_h, full.instance_variable_get(:@settings)])
-    assert_equal([{ name: "n", text: "x", **settings.except(:text_body).transform_values(&:to_h), text_body: { wrap: :square } }], [empty.with(text: "x", text_body: { wrap: :square }).to_h])
+    assert_equal([{ name: "n", text: "x", **settings.transform_values(&:to_h).transform_keys(paragraph_properties: :paragraph) }, nil], [full.to_h, full.instance_variable_get(:@settings)])
+    assert_equal([{ name: "n", text: "x", **settings.except(:text_body).transform_values(&:to_h).transform_keys(paragraph_properties: :paragraph), text_body: { wrap: :square } }], [empty.with(text: "x", text_body: { wrap: :square }).to_h])
     assert_equal({ name: "n", text: "x", font: { size: 5.0 } }, elements::Shape.new(name: "n").with(text: "x", font: { size: 5 }).to_h)
     # A setting that is given without a text gives an empty text with the others.
-    held = settings.transform_values(&:to_h)
+    held = settings.transform_values(&:to_h).transform_keys(paragraph_properties: :paragraph)
     assert_equal({ name: "n", text: "", **held, font: { size: 5.0 } }, empty.with(font: { size: 5 }).to_h)
     assert_equal({ name: "n", text: "", **held, text_body: { wrap: :square } }, empty.with(text_body: { wrap: :square }).to_h)
     assert_equal([{ name: "m" }, { name: "n" }], [empty.with(name: "m").to_h, empty.with(font: nil, text_body: nil).to_h])
 
-    many = elements::Shape.new(paragraphs: [{ text: "a", font: font }, { text: "", end_paragraph_font: font }, { runs: [{ text: "b" }, { text: "c", font: font.with(size: 7) }], paragraph: paragraph }])
-    assert_equal(["a\n\nbc", nil, nil, nil, 3], [many.text, many.font, many.paragraph, many.end_paragraph_font, many.paragraphs.size])
+    many = elements::Shape.new(paragraphs: [{ text: "a", font: font }, { text: "", end_paragraph_font: font }, { runs: [{ text: "b" }, { text: "c", font: font.with(size: 7) }], paragraph_properties: paragraph }])
+    assert_equal(["a\n\nbc", nil, nil, nil, 3], [many.text, many.font, many.paragraph_properties, many.end_paragraph_font, many.paragraphs.size])
     one = many.with(text: "z")
     assert_equal([{ text: "z", font: { size: 7.0 }, paragraph: { alignment: :center }, end_paragraph_font: { size: 9.0 } }], [one.to_h])
     assert_equal(many, many.with(name: nil))
     assert_raise(ArgumentError.new("Elements::Shape takes :paragraphs or :font, not both")) { many.with(font: { size: 1 }) }
-    lone = elements::Shape.new(paragraphs: [{ runs: [{ text: "b", font: { size: 3 } }, { text: "c" }], paragraph: paragraph }])
+    lone = elements::Shape.new(paragraphs: [{ runs: [{ text: "b", font: { size: 3 } }, { text: "c" }], paragraph_properties: paragraph }])
     assert_equal([{ text: "bc", font: { size: 4.0 }, paragraph: { alignment: :center } }], [lone.with(font: { size: 4 }).to_h])
-    assert_equal({ paragraphs: [{ runs: [{ text: "b", font: { size: 3.0 } }, { text: "c" }], paragraph: { alignment: :right } }] }, lone.with(paragraph: { alignment: :right }).to_h)
+    assert_equal({ paragraphs: [{ runs: [{ text: "b", font: { size: 3.0 } }, { text: "c" }], paragraph: { alignment: :right } }] }, lone.with(paragraph_properties: { alignment: :right }).to_h)
     assert_equal([[], [], []], [many.with(text: nil).paragraphs, many.with(paragraphs: nil).paragraphs, many.with(paragraphs: []).paragraphs])
     assert_equal([%w[new], %w[new]], [[], nil].map { |none| many.with(paragraphs: none, text: "new").paragraphs.map(&:text) })
     assert_raise(ArgumentError) { many.with(paragraphs: [{ text: "a" }], text: "new") }
@@ -5113,7 +5114,7 @@ class ElementsTest < Test::Unit::TestCase
         when :effects then return Xlsxrb::Elements::DrawingEffects.new(blur: { radius: seed })
         when :text_body then return Xlsxrb::Elements::DrawingTextBody.new(column_count: seed)
         when :paragraphs
-          return [Xlsxrb::Elements::DrawingTextParagraph.new(text: "v#{seed}", font: drawing_font, paragraph: { level: 1 }, end_paragraph_font: drawing_font)]
+          return [Xlsxrb::Elements::DrawingTextParagraph.new(text: "v#{seed}", font: drawing_font, paragraph_properties: { level: 1 }, end_paragraph_font: drawing_font)]
         when :adjust_values then return [Xlsxrb::Elements::DrawingAdjustValue.new(name: "adj", formula: "val #{seed}")]
         when :rotation then return seed.to_f
         end
@@ -5262,7 +5263,7 @@ class ElementsTest < Test::Unit::TestCase
       if klass == Xlsxrb::Elements::Shape
         # The text and the settings of the only paragraph are those of the paragraph.
         only = kwargs[:paragraphs].first
-        kwargs.update(text: only.text, font: only.font, paragraph: only.paragraph, end_paragraph_font: only.end_paragraph_font)
+        kwargs.update(text: only.text, font: only.font, paragraph_properties: only.paragraph_properties, end_paragraph_font: only.end_paragraph_font)
       end
 
       obj = loaded_object(klass, **kwargs)
@@ -5274,7 +5275,8 @@ class ElementsTest < Test::Unit::TestCase
       refute_equal(obj, Object.new)
 
       deconstructed = obj.deconstruct_keys(nil)
-      assert_equal(attrs, deconstructed.keys)
+      # A pattern still finds the formatting of a paragraph under the name that it had before 0.5.1.
+      assert_equal(attrs, deconstructed.keys - %i[paragraph])
       attrs.each do |attr|
         expected_val = if klass == Xlsxrb::Elements::Table && attr == :columns
                          kwargs[:columns].map { |c| Xlsxrb::Elements::TableColumn.new(**c) }
@@ -7601,25 +7603,25 @@ class ElementsTest < Test::Unit::TestCase
       elements::DrawingTextRun => { text: %w[run run], font: font },
       elements::DrawingTextParagraph => {
         text: %w[text text], runs: [[{ text: "run" }], [elements::DrawingTextRun.new(text: "run")]], font: font,
-        paragraph: [{ level: 1 }, elements::DrawingParagraph.new(level: 1)], end_paragraph_font: font
+        paragraph_properties: [{ level: 1 }, elements::DrawingParagraph.new(level: 1)], end_paragraph_font: font
       }
     }
   end
 
   test "the value objects of the effects and the text of a shape hold points, percent, degrees, and canonical Symbols" do
     drawing_part_members.each do |klass, members|
-      assert_equal(members.keys, klass.new.deconstruct_keys(nil).keys, klass.name)
+      assert_equal(members.keys, klass.new.deconstruct_keys(nil).keys - %i[paragraph], klass.name)
       members.each do |name, (given, held)|
         part = loaded_object(klass, name => given)
         read = part.public_send(held.equal?(true) ? :"#{name}?" : name)
         assert_equal(held, read, "#{klass}##{name}")
         assert_instance_of(held.class, read, "#{klass}##{name}")
-        assert_equal([name], part.to_h.keys)
+        assert_equal([name == :paragraph_properties ? :paragraph : name], part.to_h.keys)
         assert_equal(part, klass.new(**part.to_h))
         assert_equal([(klass.const_get(:VALUE_LISTS).include?(name) ? [] : nil)], [klass.new.deconstruct_keys(nil)[name]])
       end
       part = loaded_object(klass, **members.transform_values(&:first))
-      assert_equal(members.transform_values(&:last), part.deconstruct_keys(nil))
+      assert_equal(members.transform_values(&:last), part.deconstruct_keys(nil).except(:paragraph))
       assert_equal(part, klass.new(**part.to_h))
       assert_true(Ractor.shareable?(part), klass.name)
       assert_raise(ArgumentError.new("unknown keyword: :zz for #{klass}")) { klass.new(zz: 1) }
@@ -9055,10 +9057,10 @@ class ElementsTest < Test::Unit::TestCase
       { fill: { fill_color: "FF0000" } } => "unknown keyword: :fill_color for Elements::Shape fill:; use :color",
       { effects: { glow: {} } } => "Missing Elements::Shape effects: { glow: { color: } }",
       { font: { size: 1400 } } => "Invalid Elements::Shape font: { size: }: 1400 (expected a number from 1 to 409, in points)",
-      { paragraph: { level: 9 } } => "Invalid Elements::Shape paragraph: { level: }: 9 (expected an Integer from 0 to 8)",
+      { paragraph_properties: { level: 9 } } => "Invalid Elements::Shape paragraph_properties: { level: }: 9 (expected an Integer from 0 to 8)",
       { text_body: { column_count: 17 } } => "Invalid Elements::Shape text_body: { column_count: }: 17 (expected an Integer from 1 to 16)",
       { adjust_values: [{ formula: "val 1" }] } => "Missing Elements::Shape adjust_values: [{ name: }]",
-      { paragraphs: [{}], paragraph: {} } => "Elements::Shape takes :paragraphs or :paragraph, not both",
+      { paragraphs: [{}], paragraph_properties: {} } => "Elements::Shape takes :paragraphs or :paragraph_properties, not both",
       { line_width: 1 } => "unknown keyword: :line_width for Xlsxrb::Elements::Shape; use line: { width: } in points",
       { head_end: { type: :arrow } } => "unknown keyword: :head_end for Xlsxrb::Elements::Shape; use line: { head_end: }",
       { head_end: 1 } => "unknown keyword: :head_end for Xlsxrb::Elements::Shape; use line: { head_end: }",
@@ -9073,17 +9075,19 @@ class ElementsTest < Test::Unit::TestCase
   test "Shape holds a text of one paragraph as that paragraph, its font, and its settings" do
     elements = Xlsxrb::Elements
     shape_class = elements::Shape
-    settings = { font: { size: 10.5, bold: false }, paragraph: { alignment: :center, level: 1, rtl: false }, end_paragraph_font: { size: 9 } }
+    settings = { font: { size: 10.5, bold: false }, paragraph_properties: { alignment: :center, level: 1, rtl: false }, end_paragraph_font: { size: 9 } }
+    # to_h keeps the old name of paragraph_properties in 0.5.
+    kept = settings.transform_keys(paragraph_properties: :paragraph)
     entry = elements::DrawingTextParagraph.new(text: "x", **settings)
     [shape_class.new(text: "x", **settings), shape_class.new(paragraphs: [entry]), shape_class.new(paragraphs: [{ runs: [{ text: "x", font: settings[:font] }], **settings.except(:font) }])].each do |shape|
-      assert_equal(["x", entry.font, entry.paragraph, entry.end_paragraph_font, [entry]], [shape.text, shape.font, shape.paragraph, shape.end_paragraph_font, shape.paragraphs])
-      assert_equal({ text: "x", **settings }, shape.to_h)
+      assert_equal(["x", entry.font, entry.paragraph_properties, entry.end_paragraph_font, [entry]], [shape.text, shape.font, shape.paragraph_properties, shape.end_paragraph_font, shape.paragraphs])
+      assert_equal({ text: "x", **kept }, shape.to_h)
       assert_true(shape.paragraphs.frozen?)
       assert_equal(shape_class.new(text: "x", **settings), shape)
     end
     shape = shape_class.new(text: "x", **settings)
-    assert_equal({ text: "x", font: { italic: true }, paragraph: settings[:paragraph] }, shape.with(font: { italic: true }, end_paragraph_font: nil).to_h)
-    assert_equal({ text: "y", **settings }, shape.with(text: "y").to_h)
+    assert_equal({ text: "x", font: { italic: true }, paragraph: settings[:paragraph_properties] }, shape.with(font: { italic: true }, end_paragraph_font: nil).to_h)
+    assert_equal({ text: "y", **kept }, shape.with(text: "y").to_h)
     assert_equal({}, shape.with(text: nil).to_h)
     assert_equal({ paragraphs: [{ text: "a" }, { text: "b" }] }, shape.with(paragraphs: [{ text: "a" }, { text: "b" }]).to_h)
     # A new text has the last font that the old one names.
@@ -9093,15 +9097,15 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal("5", shape_class.new(text: 5).text)
 
     # A shape that takes a setting of a text and no text holds an empty text, which the writer needs to write it.
-    { font: { italic: true }, paragraph: { level: 1 }, end_paragraph_font: { size: 9 }, text_body: { wrap: :none } }.each do |name, value|
+    { font: { italic: true }, paragraph_properties: { level: 1 }, end_paragraph_font: { size: 9 }, text_body: { wrap: :none } }.each do |name, value|
       [shape_class.new(name => value), shape_class.new.with(name => value)].each do |empty|
-        assert_equal({ text: "", name => value }, empty.to_h)
+        assert_equal({ text: "", (name == :paragraph_properties ? :paragraph : name) => value }, empty.to_h)
         assert_equal(empty, shape_class.new(**empty.to_h))
       end
       assert_nil(shape_class.new(name => nil).text)
     end
     plain = shape_class.new(title: "t")
-    %i[text text_body font paragraph end_paragraph_font text_link].each { |name| assert_nil(plain.public_send(name), name) }
+    %i[text text_body font paragraph_properties end_paragraph_font text_link].each { |name| assert_nil(plain.public_send(name), name) }
     assert_equal([], plain.paragraphs)
   end
 
@@ -9109,13 +9113,13 @@ class ElementsTest < Test::Unit::TestCase
     elements = Xlsxrb::Elements
     shape_class = elements::Shape
     bold = { bold: true }
-    several = shape_class.new(name: "n", paragraphs: [{ text: "a", font: { size: 9 }, paragraph: { level: 1 } }, {}, { runs: [{ text: "b " }, { text: "c", font: bold }], paragraph: { alignment: :right } }])
+    several = shape_class.new(name: "n", paragraphs: [{ text: "a", font: { size: 9 }, paragraph_properties: { level: 1 } }, {}, { runs: [{ text: "b " }, { text: "c", font: bold }], paragraph_properties: { alignment: :right } }])
     assert_equal("a\n\nb c", several.text)
-    assert_equal([nil, nil, nil], [several.font, several.paragraph, several.end_paragraph_font])
+    assert_equal([nil, nil, nil], [several.font, several.paragraph_properties, several.end_paragraph_font])
     assert_equal(["a", "", nil], several.paragraphs.map(&:text))
     held = { name: "n", paragraphs: [{ text: "a", font: { size: 9.0 }, paragraph: { level: 1 } }, { text: "" }, { runs: [{ text: "b " }, { text: "c", font: bold }], paragraph: { alignment: :right } }] }
     assert_equal(held, several.to_h)
-    assert_equal([several, several], [shape_class.new(**held), several.with(paragraphs: several.paragraphs)])
+    assert_equal([several, several], [shape_class.new(**several.to_h), several.with(paragraphs: several.paragraphs)])
     assert_equal([several.text, several.paragraphs], several.deconstruct_keys(%i[text paragraphs]).values)
     assert_equal("m", several.with(name: "m").name)
     assert_equal({ name: "n" }, several.with(paragraphs: nil).to_h)
@@ -9123,13 +9127,13 @@ class ElementsTest < Test::Unit::TestCase
     # A new text has the settings that the paragraphs had.
     assert_equal({ name: "n", text: "d", font: bold, paragraph: { alignment: :right, level: 1 } }, several.with(text: "d").to_h)
     assert_equal({ name: "n", text: "d", font: { size: 8.0 }, paragraph: { alignment: :right, level: 1 } }, several.with(text: "d", font: { size: 8 }).to_h)
-    %i[font paragraph end_paragraph_font].each do |name|
+    %i[font paragraph_properties end_paragraph_font].each do |name|
       assert_raise(ArgumentError.new("Elements::Shape takes :paragraphs or #{name.inspect}, not both")) { several.with(name => {}) }
     end
 
     # The settings of one paragraph with several runs change alone, and a font replaces those of the runs.
-    runs = shape_class.new(paragraphs: [{ runs: [{ text: "b " }, { text: "c", font: bold }], paragraph: { alignment: :right } }])
-    assert_equal({ paragraphs: [{ runs: [{ text: "b " }, { text: "c", font: bold }], paragraph: { level: 2 }, end_paragraph_font: bold }] }, runs.with(paragraph: { level: 2 }, end_paragraph_font: bold).to_h)
+    runs = shape_class.new(paragraphs: [{ runs: [{ text: "b " }, { text: "c", font: bold }], paragraph_properties: { alignment: :right } }])
+    assert_equal({ paragraphs: [{ runs: [{ text: "b " }, { text: "c", font: bold }], paragraph: { level: 2 }, end_paragraph_font: bold }] }, runs.with(paragraph_properties: { level: 2 }, end_paragraph_font: bold).to_h)
     assert_equal({ text: "b c", font: { size: 8.0 }, paragraph: { alignment: :right } }, runs.with(font: { size: 8 }).to_h)
   end
 

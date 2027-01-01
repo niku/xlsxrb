@@ -1727,16 +1727,17 @@ module Xlsxrb
     # A paragraph of the text of a shape: its text with one font, or its runs, and its properties.
     #
     # @example
-    #   paragraph = Elements::DrawingTextParagraph.new(runs: [{ text: "plain " }, { text: "bold", font: { bold: true } }], paragraph: { alignment: :center })
+    #   paragraph = Elements::DrawingTextParagraph.new(runs: [{ text: "plain " }, { text: "bold", font: { bold: true } }], paragraph_properties: { alignment: :center })
     #   paragraph.runs[1].font.bold?  #=> true
-    #   paragraph.paragraph.alignment #=> :center
+    #   paragraph.paragraph_properties.alignment #=> :center
     #
     # @api public
     class DrawingTextParagraph
       include MetadataRecord
 
-      value_attributes :text, :runs, :font, :paragraph, :end_paragraph_font
+      value_attributes :text, :runs, :font, :paragraph_properties, :end_paragraph_font, extra_keywords: %i[paragraph]
       value_lists :runs
+      include ParagraphName
 
       # Text of a paragraph that has one font, or nil for one that has runs, or nil.
       attr_reader :text #: String?
@@ -1745,22 +1746,24 @@ module Xlsxrb
       # Font of the text, or nil.
       attr_reader :font #: Elements::DrawingFont?
       # Properties of the paragraph, or nil.
-      attr_reader :paragraph #: Elements::DrawingParagraph?
+      attr_reader :paragraph_properties #: Elements::DrawingParagraph?
       # Font of the end of the paragraph, or nil.
       attr_reader :end_paragraph_font #: Elements::DrawingFont?
 
       # @param text [String, nil] Text of a paragraph that has one font, or nil for one that has runs.
       # @param runs [Array<Elements::DrawingTextRun, Hash>, nil] Runs of a paragraph that has several.
       # @param font [Elements::DrawingFont, Hash, nil] Font of the text.
-      # @param paragraph [Elements::DrawingParagraph, Hash, nil] Properties of the paragraph.
+      # @param paragraph_properties [Elements::DrawingParagraph, Hash, nil] Properties of the paragraph.
       # @param end_paragraph_font [Elements::DrawingFont, Hash, nil] Font of the end of the paragraph.
+      # @param paragraph [Elements::DrawingParagraph, Hash, nil] The name of +paragraph_properties+ before 0.5.1, which warns.
       # @raise [ArgumentError] If a part is neither its class, a Hash of its keywords, nor nil.
-      #: (?text: String?, ?runs: Array[untyped]?, ?font: untyped, ?paragraph: untyped, ?end_paragraph_font: untyped) -> void
-      def initialize(text: nil, runs: nil, font: nil, paragraph: nil, end_paragraph_font: nil)
+      #: (?text: String?, ?runs: Array[untyped]?, ?font: untyped, ?paragraph_properties: untyped, ?end_paragraph_font: untyped, ?paragraph: untyped) -> void
+      def initialize(text: nil, runs: nil, font: nil, paragraph_properties: nil, end_paragraph_font: nil, paragraph: nil)
+        paragraph_properties = DslHelpers.paragraph_properties({ paragraph: paragraph, paragraph_properties: paragraph_properties }, self.class.name)[:paragraph_properties] if paragraph
         @text = text
         @runs = MetadataRecord.list(DrawingTextRun, :runs, runs)
         @font = MetadataRecord.part(DrawingFont, :font, font)
-        @paragraph = MetadataRecord.part(DrawingParagraph, :paragraph, paragraph)
+        @paragraph_properties = MetadataRecord.part(DrawingParagraph, :paragraph_properties, paragraph_properties)
         @end_paragraph_font = MetadataRecord.part(DrawingFont, :end_paragraph_font, end_paragraph_font)
         freeze
       end

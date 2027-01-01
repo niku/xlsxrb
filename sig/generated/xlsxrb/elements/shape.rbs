@@ -17,6 +17,8 @@ module Xlsxrb
     class Shape
       include MetadataRecord
 
+      include ParagraphName
+
       OPTIONS_OF: ::Symbol
 
       # The attributes of a text of one paragraph.
@@ -102,7 +104,7 @@ module Xlsxrb
 
       # Properties of the paragraph of a text of one paragraph, or nil when it has none. A text of
       # several paragraphs has them in {#paragraphs}.
-      attr_reader paragraph: Elements::DrawingParagraph?
+      attr_reader paragraph_properties: Elements::DrawingParagraph?
 
       # Font of the end of the paragraph of a text of one paragraph, or nil when it has none.
       attr_reader end_paragraph_font: Elements::DrawingFont?
@@ -118,11 +120,11 @@ module Xlsxrb
       attr_reader text_link: String?
 
       # @param given [Hash{Symbol => Object}] The attributes. A part of the shape is a value object, a Hash of
-      #   its keywords, or nil. +paragraphs:+ takes the place of +text:+, +font:+, +paragraph:+, and
-      #   +end_paragraph_font:+.
+      #   its keywords, or nil. +paragraphs:+ takes the place of +text:+, +font:+, +paragraph_properties:+, and
+      #   +end_paragraph_font:+. +paragraph:+ is the name of +paragraph_properties:+ before 0.5.1, which warns.
       # @raise [ArgumentError] If a keyword is unknown, or a value is not what its keyword takes.
-      # : (?id: Integer?, ?name: String?, ?text: untyped, ?preset: (Symbol | String)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Numeric?, ?from_row_offset: Numeric?, ?to_column_offset: Numeric?, ?to_row_offset: Numeric?, ?width_emu: Integer?, ?height_emu: Integer?, ?edit_as: (Symbol | String)?, ?rotation: Numeric?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?published: bool?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?adjust_values: Array[Elements::DrawingAdjustValue | Hash[Symbol, untyped]]?, ?custom_geometry: Hash[Symbol, untyped]?, ?fill: untyped, ?line: untyped, ?effects: untyped, ?font: untyped, ?paragraph: untyped, ?end_paragraph_font: untyped, ?paragraphs: Array[untyped]?, ?text_body: untyped, ?text_link: String?, ?locks_text: bool?, ?no_group: bool?, ?no_rotation: bool?) -> void
-      def initialize: (?id: Integer?, ?name: String?, ?text: untyped, ?preset: (Symbol | String)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Numeric?, ?from_row_offset: Numeric?, ?to_column_offset: Numeric?, ?to_row_offset: Numeric?, ?width_emu: Integer?, ?height_emu: Integer?, ?edit_as: (Symbol | String)?, ?rotation: Numeric?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?published: bool?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?adjust_values: Array[Elements::DrawingAdjustValue | Hash[Symbol, untyped]]?, ?custom_geometry: Hash[Symbol, untyped]?, ?fill: untyped, ?line: untyped, ?effects: untyped, ?font: untyped, ?paragraph: untyped, ?end_paragraph_font: untyped, ?paragraphs: Array[untyped]?, ?text_body: untyped, ?text_link: String?, ?locks_text: bool?, ?no_group: bool?, ?no_rotation: bool?) -> void
+      # : (?id: Integer?, ?name: String?, ?text: untyped, ?preset: (Symbol | String)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Numeric?, ?from_row_offset: Numeric?, ?to_column_offset: Numeric?, ?to_row_offset: Numeric?, ?width_emu: Integer?, ?height_emu: Integer?, ?edit_as: (Symbol | String)?, ?rotation: Numeric?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?published: bool?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?adjust_values: Array[Elements::DrawingAdjustValue | Hash[Symbol, untyped]]?, ?custom_geometry: Hash[Symbol, untyped]?, ?fill: untyped, ?line: untyped, ?effects: untyped, ?font: untyped, ?paragraph_properties: untyped, ?end_paragraph_font: untyped, ?paragraphs: Array[untyped]?, ?text_body: untyped, ?text_link: String?, ?locks_text: bool?, ?no_group: bool?, ?no_rotation: bool?, ?paragraph: untyped) -> void
+      def initialize: (?id: Integer?, ?name: String?, ?text: untyped, ?preset: (Symbol | String)?, ?from_column: Integer?, ?from_row: Integer?, ?to_column: Integer?, ?to_row: Integer?, ?from_column_offset: Numeric?, ?from_row_offset: Numeric?, ?to_column_offset: Numeric?, ?to_row_offset: Numeric?, ?width_emu: Integer?, ?height_emu: Integer?, ?edit_as: (Symbol | String)?, ?rotation: Numeric?, ?description: String?, ?title: String?, ?hidden: bool?, ?macro: String?, ?published: bool?, ?locks_with_sheet: bool?, ?prints_with_sheet: bool?, ?adjust_values: Array[Elements::DrawingAdjustValue | Hash[Symbol, untyped]]?, ?custom_geometry: Hash[Symbol, untyped]?, ?fill: untyped, ?line: untyped, ?effects: untyped, ?font: untyped, ?paragraph_properties: untyped, ?end_paragraph_font: untyped, ?paragraphs: Array[untyped]?, ?text_body: untyped, ?text_link: String?, ?locks_text: bool?, ?no_group: bool?, ?no_rotation: bool?, ?paragraph: untyped) -> void
 
       # Returns the shape that a drawing holds.
       #
@@ -200,7 +202,7 @@ module Xlsxrb
       def no_rotation?: () -> bool
 
       # Returns the shape as the keywords of {WorksheetBuilder#shape}, without the attributes that are nil. A
-      # text of one paragraph is given by +text:+, +font:+, +paragraph:+, and +end_paragraph_font:+, and one of
+      # text of one paragraph is given by +text:+, +font:+, +paragraph:+ (+paragraph_properties:+ from 0.6.0 on), and +end_paragraph_font:+, and one of
       # several paragraphs, or of a paragraph with several runs, by +paragraphs:+.
       #
       # @example

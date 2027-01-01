@@ -6966,7 +6966,7 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::DrawingTextParagraph#paragraph": {
+    "Xlsxrb::Elements::DrawingTextParagraph#paragraph_properties": {
       "kind": "attr_reader",
       "signatures": [
         "Elements::DrawingParagraph?"
@@ -8359,6 +8359,13 @@
       ],
       "deprecated": false
     },
+    "Xlsxrb::Elements::ParagraphName#paragraph": {
+      "kind": "method",
+      "signatures": [
+        "() -> Elements::DrawingParagraph?"
+      ],
+      "deprecated": true
+    },
     "Xlsxrb::Elements::PhoneticProperties#alignment": {
       "kind": "attr_reader",
       "signatures": [
@@ -9743,7 +9750,7 @@
       ],
       "deprecated": false
     },
-    "Xlsxrb::Elements::Shape#paragraph": {
+    "Xlsxrb::Elements::Shape#paragraph_properties": {
       "kind": "attr_reader",
       "signatures": [
         "Elements::DrawingParagraph?"
@@ -16637,6 +16644,7 @@
       "end_paragraph_font": "optional",
       "font": "optional",
       "paragraph": "optional",
+      "paragraph_properties": "optional",
       "runs": "optional",
       "text": "optional"
     },
@@ -17066,6 +17074,7 @@
       "no_group": "optional",
       "no_rotation": "optional",
       "paragraph": "optional",
+      "paragraph_properties": "optional",
       "paragraphs": "optional",
       "preset": "optional",
       "prints_with_sheet": "optional",
@@ -18160,7 +18169,7 @@
       "name",
       "no_group",
       "no_rotation",
-      "paragraph",
+      "paragraph_properties",
       "paragraphs",
       "preset",
       "prints_with_sheet",
@@ -18891,7 +18900,7 @@
       "name",
       "no_group",
       "no_rotation",
-      "paragraph",
+      "paragraph_properties",
       "paragraphs",
       "preset",
       "prints_with_sheet",

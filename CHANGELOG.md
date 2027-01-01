@@ -2,10 +2,12 @@
 
 ### Added
 - A Symbol is taken for a text in the caller's words where it was rejected, and is held as a String: the value of a cell, such as `row([:total])`, a formula and its `cached_value:`, the texts of `header_footer`, the names of fonts, the properties of a workbook, and the texts of images, shapes, charts, and pivot tables, in the builders and in `new` and `with` of `Elements::*`. A Symbol stays rejected where Excel or the specification fixes the words, such as number formats, languages, and the names of hash algorithms ([ADR 0069](docs/adr/0069-a-symbol-given-for-a-text-is-held-as-a-string.md)).
+- The formatting of a one-paragraph text of a shape has the name `paragraph_properties`, next to `paragraphs`, which are the paragraphs themselves: `shape(text: "Total", paragraph_properties: { alignment: :center })`, the same keyword of an entry of `paragraphs:`, and the reader and the keyword of `Elements::Shape` and `Elements::DrawingTextParagraph`.
 
 ### Deprecated
 - `sheet(code_name: false)` in `Xlsxrb.build` warns through `Xlsxrb::Deprecation`. It is taken as no code name, and raises `ArgumentError` in 0.6.0, as it does in a stream. Leave the keyword out, or give nil.
 - `background_image=` warns through `Xlsxrb::Deprecation` about a `content_type:` that is not the one of the image. It is left out of the file without a word, and raises `ArgumentError` in 0.6.0, as it does in `image`.
+- `paragraph:` of `shape`, of an entry of its `paragraphs:`, and of `Elements::Shape` and `Elements::DrawingTextParagraph`, and the reader `paragraph` of the two classes warn through `Xlsxrb::Deprecation`. Use `paragraph_properties`. 0.6.0 removes the old name. `to_h` of the two classes keeps the key `paragraph` in 0.5, and has `paragraph_properties` in its place from 0.6.0 on; a call cannot tell which one is expected, so this does not warn. What `to_h` returns is taken by the constructors, `with`, and `shape` without a warning.
 
 ### Fixed
 - `Elements::Cell.new` and `Cell#with` take a Date with a part of a day, such as `Date.new(2026, 1, 2) + Rational(1, 4)`, and hold the day, as a row of a builder does. They raised `ArgumentError: cannot load complex into simple` since 0.5.0, and `unmapped_data:` with such a Date raised it before.

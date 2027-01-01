@@ -4914,12 +4914,12 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     held = {
       line: [{ line_color: "FF0000", line_alpha: 50_000, line_width: 12_700, line_dash: "dash" }, { no_line: true }, { line_color: "FF0000", line_color_transforms: [{ type: "tint", val: 40_000 }] }],
       fill: [{ fill_color: "FF0000", fill_alpha: 50_000 }, { no_fill: true }, { fill_color: "FF0000", fill_color_transforms: [{ type: "tint", val: 40_000 }] }, { gradient_fill: { stops: [{ position: 0, color: "FF0000" }] } }, { pattern_fill: { preset: "pct5" } }],
-      paragraph: [{ text_align: "ctr", text_level: 1 }], adjust_values: [{ adjust_values: [{ name: "adj", fmla: "val 1" }] }], no_group: [{ no_grp: true }]
+      paragraph_properties: [{ text_align: "ctr", text_level: 1 }], adjust_values: [{ adjust_values: [{ name: "adj", fmla: "val 1" }] }], no_group: [{ no_grp: true }]
     }
     parts = {
       line: [{ color: { **red, alpha: 50.0 }, width: 1.0, dash: :dash }, { none: true }, { color: { **red, transforms: [{ type: :tint, value: 40.0 }] } }],
       fill: [{ color: { **red, alpha: 50.0 } }, { none: true }, { color: { **red, transforms: [{ type: :tint, value: 40.0 }] } }, { gradient: { stops: [{ color: red }] } }, { pattern: { preset: :percent5 } }],
-      paragraph: [{ alignment: :center, level: 1 }], adjust_values: [[{ name: "adj", formula: "val 1" }]], no_group: [true]
+      paragraph_properties: [{ alignment: :center, level: 1 }], adjust_values: [[{ name: "adj", formula: "val 1" }]], no_group: [true]
     }
     held.each do |key, shapes|
       found = shapes.map { |shape| helpers.nested_shape({ name: "n", **shape }) }
@@ -4930,7 +4930,7 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
   end
 
   test "to_ooxml of a shape gives what the writer writes, two margins under one name" do
-    shape = Xlsxrb::Elements::Shape.new(paragraph: { margin_left: 1, margin_right: 2, alignment: :center }, font: { size: 10.55 }, effects: { glow: { color: "FF0000", radius: 1 } })
+    shape = Xlsxrb::Elements::Shape.new(paragraph_properties: { margin_left: 1, margin_right: 2, alignment: :center }, font: { size: 10.55 }, effects: { glow: { color: "FF0000", radius: 1 } })
     given = shape.to_ooxml
     assert_equal([{ text: "", font: { size: 1055 }, align: "ctr", indent: { left: 12_700, right: 25_400 } }], given[:text_paragraphs])
     assert_equal({ glow: { color: "FF0000", rad: 12_700 } }, given.slice(:glow))
@@ -4958,12 +4958,12 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
       outer_shadow: "effects: { outer_shadow: }", inner_shadow: "effects: { inner_shadow: }", glow: "effects: { glow: }",
       soft_edge: "effects: { soft_edge: }", reflection: "effects: { reflection: }", blur: "effects: { blur: }",
       text_font: "font:", text_end_para_rpr: "end_paragraph_font:",
-      text_align: "paragraph: { alignment: }", text_font_align: "paragraph: { font_alignment: }",
-      text_def_tab_sz: "paragraph: { default_tab_size: } in points", text_indent: "paragraph: { margin_left:, margin_right:, indent: } in points",
-      text_spacing: "paragraph: { spacing: }", text_rtl: "paragraph: { rtl: }", text_ea_ln_brk: "paragraph: { east_asian_line_break: }",
-      text_latin_ln_brk: "paragraph: { latin_line_break: }", text_hanging_punct: "paragraph: { hanging_punctuation: }",
-      text_tab_stops: "paragraph: { tab_stops: }", text_bullet: "paragraph: { bullet: }", text_level: "paragraph: { level: }",
-      text_def_rpr: "paragraph: { default_font: }",
+      text_align: "paragraph_properties: { alignment: }", text_font_align: "paragraph_properties: { font_alignment: }",
+      text_def_tab_sz: "paragraph_properties: { default_tab_size: } in points", text_indent: "paragraph_properties: { margin_left:, margin_right:, indent: } in points",
+      text_spacing: "paragraph_properties: { spacing: }", text_rtl: "paragraph_properties: { rtl: }", text_ea_ln_brk: "paragraph_properties: { east_asian_line_break: }",
+      text_latin_ln_brk: "paragraph_properties: { latin_line_break: }", text_hanging_punct: "paragraph_properties: { hanging_punctuation: }",
+      text_tab_stops: "paragraph_properties: { tab_stops: }", text_bullet: "paragraph_properties: { bullet: }", text_level: "paragraph_properties: { level: }",
+      text_def_rpr: "paragraph_properties: { default_font: }",
       text_rot: "text_body: { rotation: } in degrees", text_wrap: "text_body: { wrap: }", text_anchor: "text_body: { anchor: }",
       text_anchor_ctr: "text_body: { anchor_center: }", text_vert_overflow: "text_body: { vertical_overflow: }",
       text_horz_overflow: "text_body: { horizontal_overflow: }", text_spc_first_last_para: "text_body: { spacing_first_last_paragraph: }",
@@ -5191,7 +5191,7 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     assert_match(/\AInvalid shape bullet: \{ auto_type: \}: "arabicPeriod" /, assert_raise(ArgumentError) { helpers.shape_bullet({ type: :auto_number, auto_type: "arabicPeriod" }, [:bullet], "shape") }.message)
   end
 
-  test "held_shape_keywords stores paragraph: as the text keywords of the paragraph" do
+  test "held_shape_keywords stores paragraph_properties: as the text keywords of the paragraph" do
     paragraph = {
       alignment: :center, font_alignment: :baseline, default_tab_size: 72, margin_left: 27, margin_right: 0, indent: -27, rtl: false, east_asian_line_break: true,
       latin_line_break: false, hanging_punctuation: true, level: 8, spacing: { line_percent: 150, before: 6 },
@@ -5202,37 +5202,37 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
       text_latin_ln_brk: 0, text_hanging_punct: true, text_level: 8, text_spacing: { line_pct: 150_000, before: 600 },
       text_tab_stops: [{ pos: 914_400, align: "dec" }, { pos: -12_700 }], text_bullet: { type: "char", char: "*" }, text_def_rpr: { bold: true, size: 1200 }
     }
-    assert_equal({ text: "x", **held }, helpers.held_shape_keywords({ text: "x", paragraph: paragraph }, "shape"))
-    assert_equal({}, helpers.held_shape_keywords({ paragraph: {} }, "shape"))
-    assert_equal({ text_indent: { indent: 4032 * 12_700 } }, helpers.shape_keyword(:paragraph, { indent: 4032 }, "shape"))
-    assert_equal({ text_indent: { left: 4032 * 12_700, right: 12_700 } }, helpers.shape_keyword(:paragraph, { margin_left: 4032, margin_right: 1 }, "shape"))
-    assert_equal({ text_def_tab_sz: 169_093 * 12_700, text_tab_stops: [] }, helpers.shape_keyword(:paragraph, { default_tab_size: 169_093, tab_stops: [] }, "shape"))
-    assert_equal("", helpers.shape_text({ paragraph: {} }))
+    assert_equal({ text: "x", **held }, helpers.held_shape_keywords({ text: "x", paragraph_properties: paragraph }, "shape"))
+    assert_equal({}, helpers.held_shape_keywords({ paragraph_properties: {} }, "shape"))
+    assert_equal({ text_indent: { indent: 4032 * 12_700 } }, helpers.shape_keyword(:paragraph_properties, { indent: 4032 }, "shape"))
+    assert_equal({ text_indent: { left: 4032 * 12_700, right: 12_700 } }, helpers.shape_keyword(:paragraph_properties, { margin_left: 4032, margin_right: 1 }, "shape"))
+    assert_equal({ text_def_tab_sz: 169_093 * 12_700, text_tab_stops: [] }, helpers.shape_keyword(:paragraph_properties, { default_tab_size: 169_093, tab_stops: [] }, "shape"))
+    assert_equal("", helpers.shape_text({ paragraph_properties: {} }))
     {
-      { margin_left: -1 } => "Invalid shape paragraph: { margin_left: }: -1 (expected a number from 0 to 4032, in points)",
-      { margin_right: 4033 } => "Invalid shape paragraph: { margin_right: }: 4033 (expected a number from 0 to 4032, in points)",
-      { indent: -4033 } => "Invalid shape paragraph: { indent: }: -4033 (expected a number from -4032 to 4032, in points)",
-      { indent: 4033 } => "Invalid shape paragraph: { indent: }: 4033 (expected a number from -4032 to 4032, in points)",
-      { default_tab_size: 914_400 } => "Invalid shape paragraph: { default_tab_size: }: 914400 (expected a number from -169093 to 169093, in points)",
-      { default_tab_size: -169_094 } => "Invalid shape paragraph: { default_tab_size: }: -169094 (expected a number from -169093 to 169093, in points)",
-      { level: 9 } => "Invalid shape paragraph: { level: }: 9 (expected an Integer from 0 to 8)",
-      { rtl: 1 } => "Invalid shape paragraph: { rtl: }: 1 (expected true or false)",
-      { left: 1 } => "unknown keyword: :left for shape paragraph:; use :margin_left",
-      { align: :left } => "unknown keyword: :align for shape paragraph:; use :alignment",
-      { def_rpr: {} } => "unknown keyword: :def_rpr for shape paragraph:; use :default_font",
-      { spacing: { line: 1, line_percent: 1 } } => "shape paragraph: { spacing: } takes line: or line_percent:, not both",
-      { tab_stops: [{ alignment: :left }] } => "Missing shape paragraph: { tab_stops: [{ position: }] }",
+      { margin_left: -1 } => "Invalid shape paragraph_properties: { margin_left: }: -1 (expected a number from 0 to 4032, in points)",
+      { margin_right: 4033 } => "Invalid shape paragraph_properties: { margin_right: }: 4033 (expected a number from 0 to 4032, in points)",
+      { indent: -4033 } => "Invalid shape paragraph_properties: { indent: }: -4033 (expected a number from -4032 to 4032, in points)",
+      { indent: 4033 } => "Invalid shape paragraph_properties: { indent: }: 4033 (expected a number from -4032 to 4032, in points)",
+      { default_tab_size: 914_400 } => "Invalid shape paragraph_properties: { default_tab_size: }: 914400 (expected a number from -169093 to 169093, in points)",
+      { default_tab_size: -169_094 } => "Invalid shape paragraph_properties: { default_tab_size: }: -169094 (expected a number from -169093 to 169093, in points)",
+      { level: 9 } => "Invalid shape paragraph_properties: { level: }: 9 (expected an Integer from 0 to 8)",
+      { rtl: 1 } => "Invalid shape paragraph_properties: { rtl: }: 1 (expected true or false)",
+      { left: 1 } => "unknown keyword: :left for shape paragraph_properties:; use :margin_left",
+      { align: :left } => "unknown keyword: :align for shape paragraph_properties:; use :alignment",
+      { def_rpr: {} } => "unknown keyword: :def_rpr for shape paragraph_properties:; use :default_font",
+      { spacing: { line: 1, line_percent: 1 } } => "shape paragraph_properties: { spacing: } takes line: or line_percent:, not both",
+      { tab_stops: [{ alignment: :left }] } => "Missing shape paragraph_properties: { tab_stops: [{ position: }] }",
       { tab_stops: [{ position: 1, alignment: :middle }] } => nil,
-      { tab_stops: { position: 1 } } => "Invalid shape paragraph: { tab_stops: }: {position: 1} (expected an Array of Hashes)",
-      { bullet: {} } => "Missing shape paragraph: { bullet: { type: } }",
-      { default_font: { size: 1200 } } => "Invalid shape paragraph: { default_font: { size: } }: 1200 (expected a number from 1 to 409, in points)",
-      "x" => "Invalid shape paragraph: \"x\" (expected a Hash)"
+      { tab_stops: { position: 1 } } => "Invalid shape paragraph_properties: { tab_stops: }: {position: 1} (expected an Array of Hashes)",
+      { bullet: {} } => "Missing shape paragraph_properties: { bullet: { type: } }",
+      { default_font: { size: 1200 } } => "Invalid shape paragraph_properties: { default_font: { size: } }: 1200 (expected a number from 1 to 409, in points)",
+      "x" => "Invalid shape paragraph_properties: \"x\" (expected a Hash)"
     }.each do |given, message|
-      error = assert_raise(ArgumentError, given.inspect) { helpers.held_shape_keywords({ paragraph: given }, "shape") }
-      message ? assert_equal(message, error.message) : assert_match(/\AInvalid shape paragraph: \{ tab_stops: \[\{ alignment: \}\] \}: :middle /, error.message)
+      error = assert_raise(ArgumentError, given.inspect) { helpers.held_shape_keywords({ paragraph_properties: given }, "shape") }
+      message ? assert_equal(message, error.message) : assert_match(/\AInvalid shape paragraph_properties: \{ tab_stops: \[\{ alignment: \}\] \}: :middle /, error.message)
     end
-    assert_match(/\AInvalid shape paragraph: \{ alignment: \}: "ctr" /, assert_raise(ArgumentError) { helpers.held_shape_keywords({ paragraph: { alignment: "ctr" } }, "shape") }.message)
-    assert_match(/\AInvalid shape paragraph: \{ font_alignment: \}: :middle /, assert_raise(ArgumentError) { helpers.held_shape_keywords({ paragraph: { font_alignment: :middle } }, "shape") }.message)
+    assert_match(/\AInvalid shape paragraph_properties: \{ alignment: \}: "ctr" /, assert_raise(ArgumentError) { helpers.held_shape_keywords({ paragraph_properties: { alignment: "ctr" } }, "shape") }.message)
+    assert_match(/\AInvalid shape paragraph_properties: \{ font_alignment: \}: :middle /, assert_raise(ArgumentError) { helpers.held_shape_keywords({ paragraph_properties: { font_alignment: :middle } }, "shape") }.message)
   end
 
   test "shape_autofit gives the autofit of a text body as a token or as a Hash with its numbers" do
@@ -5305,8 +5305,8 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
 
   test "shape_paragraphs gives the paragraphs of a shape with the keys of each paragraph beside its text" do
     paragraphs = [
-      { text: "Title", font: { bold: true, size: 14 }, paragraph: { alignment: :center, margin_left: 18, spacing: { after: 6 } }, end_paragraph_font: { size: 14 } },
-      { runs: [{ text: "plain " }, { text: "red", font: { color: :red } }], paragraph: { bullet: { type: :none }, rtl: false } }, { text: "" }, {}
+      { text: "Title", font: { bold: true, size: 14 }, paragraph_properties: { alignment: :center, margin_left: 18, spacing: { after: 6 } }, end_paragraph_font: { size: 14 } },
+      { runs: [{ text: "plain " }, { text: "red", font: { color: :red } }], paragraph_properties: { bullet: { type: :none }, rtl: false } }, { text: "" }, {}
     ]
     held = [
       { text: "Title", font: { bold: true, size: 1400 }, align: "ctr", indent: { left: 228_600 }, spacing: { after: 600 }, end_para_rpr: { size: 1400 } },
@@ -5314,7 +5314,7 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     ]
     assert_equal(held, helpers.shape_paragraphs(paragraphs, [:paragraphs], "shape"))
     assert_equal([{ runs: [] }], helpers.shape_paragraphs([{ runs: [] }], [:paragraphs], "shape"))
-    assert_equal([{ font: {} }], helpers.shape_paragraphs([{ font: {}, paragraph: {} }], [:paragraphs], "shape"))
+    assert_equal([{ font: {} }], helpers.shape_paragraphs([{ font: {}, paragraph_properties: {} }], [:paragraphs], "shape"))
     {
       [{ text: "a" }, { text: "a", runs: [{ text: "b" }] }] => "chart paragraphs: takes runs:, or text: and font:, in a paragraph, not both",
       [{ font: {}, runs: [{ text: "b" }] }] => "chart paragraphs: takes runs:, or text: and font:, in a paragraph, not both",
@@ -5328,17 +5328,17 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
       [{ text: 5 }] => "Invalid chart paragraphs: [{ text: }]: 5 (expected a String)",
       [{ align: "l" }] => "unknown keyword: :align for chart paragraphs:",
       [{ end_para_rpr: {} }] => "unknown keyword: :end_para_rpr for chart paragraphs:; use :end_paragraph_font",
-      [{ paragraph: { level: 9 } }] => "Invalid chart paragraphs: [{ paragraph: { level: } }]: 9 (expected an Integer from 0 to 8)",
+      [{ paragraph_properties: { level: 9 } }] => "Invalid chart paragraphs: [{ paragraph_properties: { level: } }]: 9 (expected an Integer from 0 to 8)",
       [{ font: { bold: 1 } }] => "Invalid chart paragraphs: [{ font: { bold: } }]: 1 (expected true or false)",
       [{ end_paragraph_font: { kern: 1 } }] => "unknown keyword: :kern for chart paragraphs: [{ end_paragraph_font: }]; use :kerning"
     }.each { |given, message| assert_raise(ArgumentError.new(message), given.inspect) { helpers.shape_paragraphs(given, [:paragraphs], "chart") } }
   end
 
   test "check_shape_paragraphs raises for a keyword of the one paragraph beside paragraphs:" do
-    assert_nil(helpers.check_shape_paragraphs({ text: "x", font: {}, paragraph: {}, end_paragraph_font: {} }, "shape"))
+    assert_nil(helpers.check_shape_paragraphs({ text: "x", font: {}, paragraph_properties: {}, end_paragraph_font: {} }, "shape"))
     assert_nil(helpers.check_shape_paragraphs({ paragraphs: nil, text: "x", font: {} }, "shape"))
-    assert_nil(helpers.check_shape_paragraphs({ paragraphs: [], text: nil, font: nil, paragraph: nil, end_paragraph_font: nil, text_body: {}, title: "t" }, "shape"))
-    { text: "", font: {}, paragraph: {}, end_paragraph_font: {} }.each do |key, value|
+    assert_nil(helpers.check_shape_paragraphs({ paragraphs: [], text: nil, font: nil, paragraph_properties: nil, end_paragraph_font: nil, text_body: {}, title: "t" }, "shape"))
+    { text: "", font: {}, paragraph_properties: {}, end_paragraph_font: {} }.each do |key, value|
       assert_raise(ArgumentError.new("chart takes :paragraphs or #{key.inspect}, not both")) { helpers.check_shape_paragraphs({ paragraphs: [], key => value }, "chart") }
     end
     assert_raise(ArgumentError.new("shape takes :paragraphs or :text, not both")) { helpers.check_shape_paragraphs({ paragraphs: false, end_paragraph_font: {}, text: false }, "shape") }
@@ -5347,7 +5347,7 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
   test "held_shape_keywords stores paragraphs: as text_paragraphs" do
     assert_equal(
       { text: nil, text_paragraphs: [{ text: "a", align: "r" }, { runs: [{ text: "b" }] }] },
-      helpers.held_shape_keywords({ text: nil, paragraphs: [{ text: "a", paragraph: { alignment: :right } }, { runs: [{ text: "b" }] }] }, "shape")
+      helpers.held_shape_keywords({ text: nil, paragraphs: [{ text: "a", paragraph_properties: { alignment: :right } }, { runs: [{ text: "b" }] }] }, "shape")
     )
     assert_equal({ text_paragraphs: [{}], text_wrap: "none" }, helpers.held_shape_keywords({ paragraphs: [{}], text_body: { wrap: :none } }, "shape"))
     assert_nil(helpers.shape_text({ text: nil, paragraphs: [{}], text_body: {} }))
@@ -5466,12 +5466,12 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     assert_equal({ pattern_fill: { preset: "pct5", foreground_color: "FF0000" } },
                  helpers.ooxml_shape({ fill: elements::DrawingFill.new(pattern: { preset: :percent5, foreground_color: "FF0000" }) }))
     # The text is written from its paragraphs.
-    entry = elements::DrawingTextParagraph.new(text: "x", font: { size: 9, line: { color: "FF0000", width: 1 }, effects: { glow: { radius: 1, color: color } } }, paragraph: { margin_left: 1, level: 2 })
+    entry = elements::DrawingTextParagraph.new(text: "x", font: { size: 9, line: { color: "FF0000", width: 1 }, effects: { glow: { radius: 1, color: color } } }, paragraph_properties: { margin_left: 1, level: 2 })
     assert_equal(
       { text_wrap: "none", text_insets: { left: 12_700 },
         text_paragraphs: [{ text: "x", font: { size: 900, line_color: "FF0000", line_width: 12_700, glow: { rad: 12_700, color: { scheme: "accent1", transforms: apart[2] }, alpha: 40_000 } },
                             indent: { left: 12_700 }, level: 2 }] },
-      helpers.ooxml_shape({ text: "x", font: entry.font, paragraph: entry.paragraph, paragraphs: [entry], text_body: elements::DrawingTextBody.new(wrap: :none, insets: { left: 1 }) })
+      helpers.ooxml_shape({ text: "x", font: entry.font, paragraph_properties: entry.paragraph_properties, paragraphs: [entry], text_body: elements::DrawingTextBody.new(wrap: :none, insets: { left: 1 }) })
     )
     # What a file held and is not known is written back.
     unknown = loaded_object(elements::DrawingLine, dash: :sys_dash)
@@ -5485,7 +5485,7 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
       { title: "t", line: { color: { scheme: :accent1, alpha: 5 }, join: :miter, miter_limit: 800, tail_end: { length: :large } }, fill: { color: { rgb: "FF0000", alpha: 5 } },
         effects: { outer_shadow: { color: { rgb: "000000", alpha: 40 }, distance: 3 }, blur: {} },
         text_body: { autofit: { type: :normal, font_scale: 90 }, warp: { preset: :text_plain } },
-        paragraphs: [{ text: "a", font: every_font_key, paragraph: { bullet: { type: :character, character: "*", size: 9 }, spacing: { line: 12, after_percent: 5 } } }, { runs: [{ text: "b" }] }],
+        paragraphs: [{ text: "a", font: every_font_key, paragraph_properties: { bullet: { type: :character, character: "*", size: 9 }, spacing: { line: 12, after_percent: 5 } } }, { runs: [{ text: "b" }] }],
         text_link: "A1", locks_text: false, no_rotation: true }, "shape"
     )
     shape = Xlsxrb::Elements::Shape.from_ooxml(held)
@@ -5701,19 +5701,19 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
       bullet: { type: :auto_number, auto_type: :arabic_period, start_at: 3, color: drawing_color(rgb: "FF0000"), size_percent: 80.0, font_name: "Arial" },
       level: 2, default_font: every_font_key
     }
-    given = { font: every_font_key, paragraph: paragraph, end_paragraph_font: { size: 7.0 } }
+    given = { font: every_font_key, paragraph_properties: paragraph, end_paragraph_font: { size: 7.0 } }
     assert_equal([], helpers.nested_shape_paragraphs([]))
 
     entries = [
       { text: "one", **given },
-      { runs: [{ text: "plain " }, { text: "bold", font: { bold: true } }], paragraph: { level: 1 }, end_paragraph_font: { italic: true } }
+      { runs: [{ text: "plain " }, { text: "bold", font: { bold: true } }], paragraph_properties: { level: 1 }, end_paragraph_font: { italic: true } }
     ]
     held = helpers.held_shape_keywords({ paragraphs: entries }, "shape")
     assert_equal(entries, helpers.nested_shape_paragraphs(held.fetch(:text_paragraphs)))
     # The reader gives a paragraph its text and a font beside its runs.
     loaded = [{ text: "one two", font: { bold: true }, runs: [{ text: "one " }, { text: "two", font: { bold: true } }] }, { text: nil, align: "r" }]
     assert_equal(
-      [{ runs: [{ text: "one " }, { text: "two", font: { bold: true } }] }, { paragraph: { alignment: :right } }],
+      [{ runs: [{ text: "one " }, { text: "two", font: { bold: true } }] }, { paragraph_properties: { alignment: :right } }],
       helpers.nested_shape_paragraphs(loaded)
     )
     assert_equal([{ text: "x" }], helpers.nested_shape_paragraphs([{ text: "x", runs: nil }]))
@@ -5790,14 +5790,14 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     paragraph = elements::DrawingParagraph.new(alignment: :center, spacing: { line: 12 }, tab_stops: [{ position: 72 }], bullet: bullet, default_font: font)
     body = elements::DrawingTextBody.new(wrap: :none, insets: { left: 1 }, warp: { preset: :text_plain }, autofit: { type: :normal, font_scale: 90 })
     run = elements::DrawingTextRun.new(text: "run", font: font)
-    entry = elements::DrawingTextParagraph.new(runs: [run], paragraph: paragraph, end_paragraph_font: font)
+    entry = elements::DrawingTextParagraph.new(runs: [run], paragraph_properties: paragraph, end_paragraph_font: font)
     nested = [effects.outer_shadow, effects.inner_shadow, effects.glow, effects.soft_edge, effects.reflection, effects.blur, paragraph.spacing, paragraph.tab_stops.first, body.insets, body.warp, body.autofit]
     [effects, font, bullet, paragraph, body, run, entry, *nested].each do |value|
       assert_equal(value.to_h, helpers.drawing_value(value), value.class.name)
       assert_equal("", capture_warnings { assert_instance_of(Hash, helpers.drawing_value(value), value.class.name) })
     end
 
-    { effects: effects, font: font, end_paragraph_font: font, paragraph: paragraph, text_body: body }.each do |key, value|
+    { effects: effects, font: font, end_paragraph_font: font, paragraph_properties: paragraph, text_body: body }.each do |key, value|
       assert_equal(helpers.held_shape_keywords({ key => value.to_h }, "shape"), helpers.held_shape_keywords({ key => value }, "shape"), key)
     end
     assert_equal(helpers.held_shape_keywords({ paragraphs: [entry.to_h] }, "shape"), helpers.held_shape_keywords({ paragraphs: [entry] }, "shape"))

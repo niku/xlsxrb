@@ -8158,8 +8158,8 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     # A font replaces the ones of the parts, and the rest of the paragraph leaves them.
     changed = runs.with(font: { italic: true })
     assert_equal([nil, "plain bold", true], [changed.to_h[:paragraphs], changed.text, changed.font.italic?])
-    changed = runs.with(paragraph: { level: 2 })
-    assert_equal([2, [nil, true]], [changed.paragraphs[0].paragraph.level, changed.paragraphs[0].runs.map { |run| run.font&.bold? }])
+    changed = runs.with(paragraph_properties: { level: 2 })
+    assert_equal([2, [nil, true]], [changed.paragraphs[0].paragraph_properties.level, changed.paragraphs[0].runs.map { |run| run.font&.bold? }])
     ended = runs.with(end_paragraph_font: { bold: true }).paragraphs[0]
     assert_equal([true, 2], [ended.end_paragraph_font.bold?, ended.runs.size])
 

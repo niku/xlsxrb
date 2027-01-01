@@ -2421,7 +2421,7 @@ module Xlsxrb
     SHAPE_TEXT_BODY: untyped
 
     # The keys of a run and of an entry of +paragraphs:+. An entry holds the keys of its
-    # +paragraph:+ as keys of its own.
+    # +paragraph_properties:+ as keys of its own.
     SHAPE_RUN: untyped
 
     SHAPE_PARAGRAPHS: untyped
@@ -2449,6 +2449,18 @@ module Xlsxrb
     # @api private
     # : (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.shape_keywords: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
+
+    # Returns +given+ with the formatting of a paragraph under +paragraph_properties:+, which was named
+    # +paragraph:+ before 0.5.1. The old name warns, except with a frozen Hash: to_h gives one under the old
+    # name in 0.5, and what it returns is taken without a warning.
+    #
+    # @param given [Hash{Symbol => Object}]
+    # @param context [String] What takes the keywords, for messages.
+    # @return [Hash{Symbol => Object}]
+    # @raise [ArgumentError] If both are given.
+    # @api private
+    # : (Hash[untyped, untyped] given, String context) -> Hash[untyped, untyped]
+    def self.paragraph_properties: (Hash[untyped, untyped] given, String context) -> Hash[untyped, untyped]
 
     # Returns +opts+ with the nested keywords of a shape in the units and tokens of DrawingML, under the
     # keys that the reader of a drawing gives them: +line:+ and +fill:+ as {shape_line} and {shape_fill}
@@ -2478,7 +2490,7 @@ module Xlsxrb
     # Raises if +opts+ gives a text of several paragraphs, as +paragraphs:+, and a keyword of the one
     # paragraph of a shape, which a shape with several paragraphs does not write.
     #
-    # @raise [ArgumentError] If +text:+, +paragraph:+, +font:+, or +end_paragraph_font:+ is given beside the paragraphs.
+    # @raise [ArgumentError] If +text:+, +paragraph_properties:+, +font:+, or +end_paragraph_font:+ is given beside the paragraphs.
     # @api private
     # : (Hash[Symbol, untyped] opts, String context) -> void
     def self.check_shape_paragraphs: (Hash[Symbol, untyped] opts, String context) -> void
@@ -2599,7 +2611,7 @@ module Xlsxrb
     def self.shape_autofit: (untyped value, Array[untyped] path, String context) -> (String | Hash[Symbol, untyped])?
 
     # Returns +paragraphs:+ of a shape as the writer takes it: one Hash for each paragraph, with
-    # its text or its runs, its fonts, and the keys of its +paragraph:+.
+    # its text or its runs, its fonts, and the keys of its +paragraph_properties:+.
     #
     # @raise [ArgumentError] If a paragraph gives +runs:+ with +text:+ or +font:+.
     # @api private

@@ -57,7 +57,7 @@ class SymbolsTest < Test::Unit::TestCase
   sheet["shape text_link"] = ["$A$1", ->(s, v) { s.shape(text: "t", text_link: v) }]
   %i[name east_asian_font complex_script_font symbol_font bookmark].each { |key| sheet["shape font #{key}"] = ["Arial", ->(s, v) { s.shape(text: "t", font: { key => v }) }] }
   sheet["shape paragraphs"] = ["text", ->(s, v) { s.shape(paragraphs: [{ text: v }, { runs: [{ text: v }] }]) }]
-  sheet["shape bullet"] = ["Arial", ->(s, v) { s.shape(text: "t", paragraph: { bullet: { type: :character, character: v, font_name: v } }) }]
+  sheet["shape bullet"] = ["Arial", ->(s, v) { s.shape(text: "t", paragraph_properties: { bullet: { type: :character, character: v, font_name: v } }) }]
   sheet["shape adjust_values"] = ["val 5000", ->(s, v) { s.shape(text: "t", adjust_values: [{ name: "adj", formula: v }]) }]
   IN_A_SHEET = sheet.freeze
 

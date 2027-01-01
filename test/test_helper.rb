@@ -157,11 +157,14 @@ module Test
       end
 
       # Asserts that the block, written on one line, gives one deprecation warning with +message+ that names that line.
+      # Returns what the block returns.
       def assert_deprecated(message, &block)
-        warnings = capture_warnings(&block)
+        result = nil
+        warnings = capture_warnings { result = block.call }
         assert_equal("[Xlsxrb DEPRECATION] #{message}\n", warnings.sub(/\A.*?: warning: /, ""))
         # Under RBS runtime checks the caller of a method is their wrapper, so the place is compared without them.
         assert_equal(block.source_location.first(2).join(":"), warnings[/\A(.*?): warning: /, 1]) unless defined?(RBS::Test)
+        result
       end
 
       # Calls new and with as the library does. The code is given a path inside the library, by which the library knows its own calls.

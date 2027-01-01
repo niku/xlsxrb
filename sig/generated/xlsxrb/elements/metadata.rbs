@@ -97,6 +97,40 @@ module Xlsxrb
       def to_h: () -> Hash[Symbol, untyped]
     end
 
+    # Keeps the name that +paragraph_properties+ of a text had before 0.5.1, +paragraph+, until 0.6.0.
+    #
+    # @api private
+    module ParagraphName
+      # Returns {#paragraph_properties}.
+      #
+      # @deprecated Use {#paragraph_properties}. 0.6.0 removes this name.
+      # @return [Elements::DrawingParagraph, nil]
+      # @api public
+      # @rbs %a{rbs:test:skip}
+      # : () -> Elements::DrawingParagraph?
+      %a{rbs:test:skip}
+      def paragraph: () -> Elements::DrawingParagraph?
+
+      # Returns the attributes with the old name in the place of +paragraph_properties+, as in 0.5.0. 0.6.0
+      # gives the new name.
+      #
+      # @return [Hash{Symbol => Object}]
+      # : () -> Hash[Symbol, untyped]
+      def to_h: () -> Hash[Symbol, untyped]
+
+      # Returns the attributes for a pattern under both names.
+      # : (Array[Symbol]? keys) -> Hash[Symbol, untyped]
+      def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
+
+      # : () -> Hash[Symbol, untyped]
+      def filled_attributes: () -> Hash[Symbol, untyped]
+
+      # @rbs %a{rbs:test:skip}
+      # : (**untyped changes) -> self
+      %a{rbs:test:skip}
+      def with: (**untyped changes) -> self
+    end
+
     # Core document properties (docProps/core.xml).
     # @api public
     class CoreProperties

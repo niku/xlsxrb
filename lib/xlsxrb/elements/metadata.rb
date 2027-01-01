@@ -163,6 +163,51 @@ module Xlsxrb
       end
     end
 
+    # Keeps the name that +paragraph_properties+ of a text had before 0.5.1, +paragraph+, until 0.6.0.
+    #
+    # @api private
+    module ParagraphName # :nodoc: all
+      # Returns {#paragraph_properties}.
+      #
+      # @deprecated Use {#paragraph_properties}. 0.6.0 removes this name.
+      # @return [Elements::DrawingParagraph, nil]
+      # @api public
+      # @rbs %a{rbs:test:skip}
+      #: () -> Elements::DrawingParagraph?
+      def paragraph
+        Deprecation.warn("#{self.class.name.delete_prefix("Xlsxrb::")}#paragraph will be removed in version 0.6.0. Use paragraph_properties.") unless Deprecation.called_from_library?
+        @paragraph_properties
+      end
+
+      # Returns the attributes with the old name in the place of +paragraph_properties+, as in 0.5.0. 0.6.0
+      # gives the new name.
+      #
+      # @return [Hash{Symbol => Object}]
+      #: () -> Hash[Symbol, untyped]
+      def to_h
+        super.transform_keys { |key| key == :paragraph_properties ? :paragraph : key }.freeze
+      end
+
+      # Returns the attributes for a pattern under both names.
+      #: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
+      def deconstruct_keys(keys)
+        return super if keys && !keys.include?(:paragraph)
+
+        { **super, paragraph: @paragraph_properties }.freeze
+      end
+
+      #: () -> Hash[Symbol, untyped]
+      def filled_attributes
+        super.except(:paragraph)
+      end
+
+      # @rbs %a{rbs:test:skip}
+      #: (**untyped changes) -> self
+      def with(**changes)
+        super(**DslHelpers.paragraph_properties(changes, self.class.name))
+      end
+    end
+
     # Core document properties (docProps/core.xml).
     # @api public
     class CoreProperties

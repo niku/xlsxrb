@@ -455,11 +455,11 @@ class AdrInvariantsTest < Test::Unit::TestCase
       { text: "x", id: 9, name: "All", preset: :round_rect, description: "d", title: "t", hidden: true, macro: "M", rotation: 30, published: true, edit_as: :one_cell, text_link: "$A$1",
         from_column: 1, from_row: 2, to_column: 5, to_row: 6, from_column_offset: 1.5, from_row_offset: 2, to_column_offset: 3, to_row_offset: 4, locks_with_sheet: false,
         prints_with_sheet: false, locks_text: false, no_group: true, no_rotation: true, adjust_values: [{ name: "adj", formula: "val 25000" }],
-        line: line, fill: { color: scheme }, effects: effects, font: font, paragraph: paragraph, end_paragraph_font: { italic: true, color: scheme }, text_body: body },
+        line: line, fill: { color: scheme }, effects: effects, font: font, paragraph_properties: paragraph, end_paragraph_font: { italic: true, color: scheme }, text_body: body },
       { width_emu: 952_500, height_emu: 476_250, id: 9, line: { custom_dash: [{ dash: 300, space: 100 }], color: { rgb: "FF0000", transforms: [{ type: :tint, value: 5 }] } } },
-      { paragraphs: [{ text: "a", font: font, paragraph: paragraph }, { runs: [{ text: "b " }, { text: "c", font: { size: 9 } }], end_paragraph_font: { size: 7 } }, {}], text_body: { autofit: :shape } },
-      { text: "x", paragraph: { bullet: { type: :character, character: "*", size: 12 }, spacing: { line: 12, before_percent: 50, after_percent: 0 } }, text_body: { autofit: { type: :none } } },
-      { font: { bold: true }, line: { none: true }, fill: { none: true } }, { paragraphs: [{ text: "only", paragraph: { bullet: { type: :none } } }], hidden: false, published: false, macro: "", edit_as: nil, from_row_offset: nil, name: nil },
+      { paragraphs: [{ text: "a", font: font, paragraph_properties: paragraph }, { runs: [{ text: "b " }, { text: "c", font: { size: 9 } }], end_paragraph_font: { size: 7 } }, {}], text_body: { autofit: :shape } },
+      { text: "x", paragraph_properties: { bullet: { type: :character, character: "*", size: 12 }, spacing: { line: 12, before_percent: 50, after_percent: 0 } }, text_body: { autofit: { type: :none } } },
+      { font: { bold: true }, line: { none: true }, fill: { none: true } }, { paragraphs: [{ text: "only", paragraph_properties: { bullet: { type: :none } } }], hidden: false, published: false, macro: "", edit_as: nil, from_row_offset: nil, name: nil },
       { fill: { gradient: { **gradient, angle: 90, scaled: true } } }, { fill: { gradient: { **gradient, path: :circle } } },
       { fill: { pattern: { preset: :percent5, foreground_color: scheme, background_color: { scheme: :background1 } } }, line: {}, effects: {}, text: "" },
       classes: [
@@ -1415,10 +1415,10 @@ class AdrInvariantsTest < Test::Unit::TestCase
     elements = Xlsxrb::Elements
     given = {
       effects: { glow: { radius: 5, color: { scheme: :accent1, alpha: 40 } } }, font: { size: 10.5, bold: true },
-      paragraph: { alignment: :center, tab_stops: [{ position: 72 }], bullet: { type: :character, character: "*" } }, text_body: { anchor: :center, autofit: { type: :shape } }
+      paragraph_properties: { alignment: :center, tab_stops: [{ position: 72 }], bullet: { type: :character, character: "*" } }, text_body: { anchor: :center, autofit: { type: :shape } }
     }
     shape = elements::Shape.new(text: "x", **given)
-    classes = { effects: elements::DrawingEffects, font: elements::DrawingFont, paragraph: elements::DrawingParagraph, text_body: elements::DrawingTextBody }
+    classes = { effects: elements::DrawingEffects, font: elements::DrawingFont, paragraph_properties: elements::DrawingParagraph, text_body: elements::DrawingTextBody }
     # Rules 2, 6, and 9: frozen, equal by value, taken back by the keyword, and the same for a loaded shape.
     loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write { |w| w.sheet("S") { |s| s.shape(text: "x", **given) } })).sheet(0).shapes.first
     classes.each do |name, klass|
@@ -1430,8 +1430,8 @@ class AdrInvariantsTest < Test::Unit::TestCase
       assert_equal(part, loaded.public_send(name))
     end
     # Rules 3 to 5: members are named as the keys of the nested keyword, in its units and canonical Symbols.
-    assert_equal([5.0, 40.0, 10.5, 72.0], [shape.effects.glow.radius, shape.effects.glow.color.alpha, shape.font.size, shape.paragraph.tab_stops.first.position])
-    assert_equal(%i[center character center shape], [shape.paragraph.alignment, shape.paragraph.bullet.type, shape.text_body.anchor, shape.text_body.autofit.type])
+    assert_equal([5.0, 40.0, 10.5, 72.0], [shape.effects.glow.radius, shape.effects.glow.color.alpha, shape.font.size, shape.paragraph_properties.tab_stops.first.position])
+    assert_equal(%i[center character center shape], [shape.paragraph_properties.alignment, shape.paragraph_properties.bullet.type, shape.text_body.anchor, shape.text_body.autofit.type])
     # Rule 7: a shape that does not have the part gives nil.
     classes.each_key { |name| assert_nil(elements::Shape.new(text: "x").public_send(name)) }
   end

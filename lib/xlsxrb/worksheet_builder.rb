@@ -1566,7 +1566,7 @@ module Xlsxrb
     # @example A box with a filled background and a bold text
     #   sheet.shape(preset: :round_rect, text: "Total", from_column: 1, to_column: 4,
     #               fill: { color: { scheme: :accent1 } }, line: { color: "000000", width: 1.5 },
-    #               font: { bold: true, size: 14 }, paragraph: { alignment: :center }, text_body: { anchor: :center })
+    #               font: { bold: true, size: 14 }, paragraph_properties: { alignment: :center }, text_body: { anchor: :center })
     #
     # @param preset [Symbol] Shape preset name (e.g. :rect, :round_rect).
     # @param text [String, nil] Shape label text.
@@ -1575,7 +1575,7 @@ module Xlsxrb
     # @param to_column [Integer, nil] Bottom-right column. If not given, 5, or 5 columns after +from_column+ from there on.
     # @param to_row [Integer, nil] Bottom-right row. If not given, 5, or 5 rows after +from_row+ from there on.
     # @param opts [Hash] The other keywords of the shape. +fill:+, +line:+, +effects:+, +font:+,
-    #   +paragraph:+, +text_body:+, and +end_paragraph_font:+ each take a Hash with lengths in
+    #   +paragraph_properties:+, +text_body:+, and +end_paragraph_font:+ each take a Hash with lengths in
     #   points, angles in degrees, and opacities and scales in percent; +paragraphs:+ takes one
     #   Hash for each paragraph in place of +text:+. +width_emu:+ and +height_emu:+ give a size in
     #   EMUs in place of +to_column:+ and +to_row:+. +rotation:+ is in degrees, -360 to 360, and
