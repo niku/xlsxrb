@@ -1,4 +1,4 @@
-## [Unreleased]
+## [0.5.1] - 2027-01-01
 
 ### Added
 - A Symbol is taken for a text in the caller's words where it was rejected, and is held as a String: the value of a cell, such as `row([:total])`, a formula and its `cached_value:`, the texts of `header_footer`, the names of fonts, the properties of a workbook, and the texts of images, shapes, charts, and pivot tables with the names of their fields, in the builders and in `new` and `with` of `Elements::*`. A Symbol stays rejected where Excel or the specification fixes the words, such as number formats, languages, and the names of hash algorithms ([ADR 0069](docs/adr/0069-a-symbol-given-for-a-text-is-held-as-a-string.md)).
