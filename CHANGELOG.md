@@ -1,4 +1,4 @@
-## [Unreleased]
+## [0.5.2] - 2027-01-02
 
 ### Changed
 - The documentation says what equality a written workbook has from 1.0.0 on in two steps. A workbook that is built, streamed, or loaded from a file that Excel opens and not changed loads equal to what was written. One that was changed with `with`, assembled from `new`, or loaded from a file that Excel does not open, such as one that lacks a required attribute, is completed when it is written, and what is loaded from that file stays equal however often it is written and loaded again. This is about a workbook whose written file Excel opens, and not about one that `errors` reports as wrong. Before, only an assembled workbook was named as one that is completed. Nothing changes in what is written.

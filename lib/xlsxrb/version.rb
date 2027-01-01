@@ -4,5 +4,5 @@
 
 module Xlsxrb
   # Current semantic version string of the xlsxrb gem.
-  VERSION = "0.5.1"
+  VERSION = "0.5.2"
 end
