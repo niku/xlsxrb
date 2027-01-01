@@ -9292,9 +9292,9 @@ class ElementsTest < Test::Unit::TestCase
       end
       ["Sale", "", "Sales ", "A", 5].each { |given| assert_nil(workbook[given], given.inspect) }
       assert_nil(Xlsxrb::Elements::Workbook.new(sheets: [])["Sales"])
-      unnamed = Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: nil)])
-      ["Sales", ""].each { |given| assert_nil(unnamed[given]) }
     end)
+    unnamed = capture_warnings { @unnamed = Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: nil)]) } && @unnamed
+    ["Sales", ""].each { |given| assert_nil(unnamed[given]) }
     # Two sheets of a file may have names that differ by case only, and each is found by its own.
     names = [Xlsxrb::Elements::DefinedName.new(name: "N", value: "1", local_sheet_id: 0), Xlsxrb::Elements::DefinedName.new(name: "N", value: "2", local_sheet_id: 1)]
     both = Xlsxrb::Elements::Workbook.new(sheets: %w[a A].map { |name| Xlsxrb::Elements::Worksheet.new(name: name) }, defined_names: names)

@@ -8585,7 +8585,9 @@ module Xlsxrb
       cache_source: pivot_typed.call(:string, :source_ref, :source_sheet, :source_name),
       cache_fields: { number_format_id: Elements::AttributeTypes::UNSIGNED_INT, **pivot_typed.call(:string, :name, :caption, :formula) }.freeze
     }.freeze
-    private_constant :PIVOT_TABLE_SHAPES, :PIVOT_VALUE_TYPES
+    # The texts of a pivot table in the caller's words.
+    PIVOT_TEXTS = %i[name data_caption error_caption grand_total_caption missing_caption tag source_name source_ref].freeze
+    private_constant :PIVOT_TABLE_SHAPES, :PIVOT_VALUE_TYPES, :PIVOT_TEXTS
 
     # Raises for an option of a pivot table that is not of the kind the writer reads.
     #

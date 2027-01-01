@@ -4466,6 +4466,9 @@ module Xlsxrb
 
     PIVOT_VALUE_TYPES: untyped
 
+    # The texts of a pivot table in the caller's words.
+    PIVOT_TEXTS: untyped
+
     # Raises for an option of a pivot table that is not of the kind the writer reads.
     #
     # @param options [Hash{Symbol => Object}] The options of a pivot table; nil stands for one that is not given.

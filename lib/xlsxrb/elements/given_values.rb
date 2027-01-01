@@ -169,6 +169,8 @@ module Xlsxrb
     )
     # The keys of a transform of a color, which is no value object.
     GIVEN_TRANSFORM = Ractor.make_shareable({ type: given_kinds.call(:color_transform), value: given_kinds.call(:number) })
+    # The constants that a formula can be.
+    GIVEN_CONSTANTS = [Numeric, TrueClass, FalseClass, Date, Time].freeze
     # The lists that hold no Hash of attributes and can be long.
     GIVEN_DATA = %i[rows cells shared_strings records shared_items unmapped_data].freeze
 
@@ -181,33 +183,86 @@ module Xlsxrb
     given_fields_of = [Integer, String, Symbol].freeze
     given_errors = given_list.call(:ValidationError, String)
     given_hash = [[Hash], nil] #: untyped
+    given_looks = { alignment: given_part.call(:Alignment), protection: given_part.call(:CellProtection) }
     GIVEN_KINDS = Ractor.make_shareable(
       {
-        AppProperties: { heading_pairs: given_list.call(Array), titles_of_parts: given_list.call(String) },
+        AppProperties: { heading_pairs: given_list.call(Array), titles_of_parts: given_list.call(String, Symbol) },
         AutoFilter: { filter_columns: given_hash },
-        Cell: { errors: given_errors, threaded_comments: given_parts.call(:ThreadedComment) },
-        Column: { errors: given_errors },
+        Cell: { errors: given_errors, threaded_comments: given_parts.call(:ThreadedComment), formula: given_part.call(:Formula, String, Symbol), unmapped_data: given_hash },
+        CellFormat: given_looks,
+        ColorPalette: { indexed: given_list.call(String) },
+        ColorScale: { colors: given_parts.call(:Color, String, Symbol) },
+        Column: { errors: given_errors, unmapped_data: given_hash },
+        ConditionalFormat: { formulas: [[Array, String, Symbol, *GIVEN_CONSTANTS], given_kind.call([String, Symbol, *GIVEN_CONSTANTS]), "a formula or an Array of formulas"] },
+        DifferentialFormat: { **given_looks, border: given_part.call(:Border), fill: given_part.call(:Fill), font: given_part.call(:Font) },
+        FilterColumn: { filters: given_list.call(String, Symbol, Numeric, TrueClass, FalseClass) },
+        Image: { unmapped_data: given_hash },
         PivotTable: {
           row_fields: given_list.call(*given_fields_of), column_fields: given_list.call(*given_fields_of),
           field_attrs: [[Array, Hash], [Hash, NilClass]], field_names: given_list.call(String, Symbol, NilClass), items: [[Hash], [Array, NilClass]]
         },
-        Row: { errors: given_errors },
+        ProtectedRange: { security_descriptors: given_list.call(String, Symbol) },
+        Row: { errors: given_errors, cells: given_list.call(:Cell), unmapped_data: given_hash },
         SparklineGroup: { sparklines: given_parts.call(:Sparkline) },
-        Table: { filter_columns: given_hash, columns: given_parts.call(:TableColumn, String, Symbol) },
+        Table: {
+          filter_columns: given_hash, columns: given_parts.call(:TableColumn, String, Symbol), style_info: given_part.call(:TableStyleInfo, FalseClass)
+        },
         Workbook: {
           errors: given_errors, unmapped_data: given_hash, defined_names: given_parts.call(:DefinedName), custom_properties: [[Hash, Array], nil],
+          sheets: given_list.call(:Worksheet), shared_strings: given_list.call(String, Symbol, :RichText), styles: given_part.call(:Styles),
           workbook_properties: given_part.call(:WorkbookProperties), workbook_view: given_part.call(:WorkbookView),
           calculation_properties: given_part.call(:CalculationProperties), core_properties: given_part.call(:CoreProperties),
           app_properties: given_part.call(:AppProperties), workbook_protection: given_part.call(:WorkbookProtection)
         },
         Worksheet: {
           errors: given_errors, unmapped_data: given_hash, filter_columns: given_hash, rows: given_list.call(:Row), row_breaks: given_parts.call(:PageBreak, Integer),
+          column_breaks: given_parts.call(:PageBreak, Integer, String, Symbol), styles: given_part.call(:Styles),
           freeze_pane: given_part.call(:FreezePane), split_pane: given_part.call(:SplitPane),
-          print_titles: given_part.call(:PrintTitles), sheet_properties: given_part.call(:SheetProperties)
+          print_titles: given_part.call(:PrintTitles), sheet_properties: given_part.call(:SheetProperties),
+          **%i[cell_watches merged_cells].to_h { |name| [name, given_list.call(String, Symbol)] },
+          **{
+            charts: :Chart, columns: :Column, comments: :Comment, conditional_formats: :ConditionalFormat, data_validations: :DataValidation, header_footer_images: :HeaderFooterImage,
+            ignored_errors: :IgnoredError, images: :Image, pivot_tables: :PivotTable, protected_ranges: :ProtectedRange, selections: :Selection, shapes: :Shape,
+            sparkline_groups: :SparklineGroup, tables: :Table, threaded_comments: :ThreadedComment
+          }.transform_values { |name| given_parts.call(name) },
+          hyperlinks: [[Array, Hash], given_kind.call([:Hyperlink, String, Hash])]
         }
       }.transform_keys { |name| Elements.const_get(name) }
     )
-    private_constant :GIVEN_TYPES, :GIVEN_TRANSFORM, :GIVEN_DATA, :GIVEN_KINDS
+
+    # What a value object takes today and version 0.6.0 rejects, besides what GIVEN_KINDS says: the types of the attributes
+    # that take any value, those that take no nil, and those of which Excel fixes the words, so that a Symbol is rejected for
+    # them (ADR 0069).
+    given_later = {
+      Cell: { raw_value: :string, number_format: :word },
+      Formula: { expression: :string },
+      FreezePane: { column: [given_integer, :string] },
+      PivotCache: { refreshed_by: :string },
+      PivotDataField: { name: :string },
+      PivotTable: PIVOT_TEXTS.to_h { |name| [name, :string] },
+      PrintTitles: { rows: :string, columns: :string },
+      ValidationError: { sheet_name: :string },
+      WorkbookView: given_typed.call([given_integer, :string], :active_sheet_index, :first_sheet_index),
+      Worksheet: { dimension: :string }
+    }
+    GIVEN_LATER = Ractor.make_shareable(given_later.to_h { |name, types| [Elements.const_get(name), types.transform_values(&given_kinds)] })
+    GIVEN_REQUIRED = Ractor.make_shareable(
+      { Worksheet: { name: "a String" }, Formula: { expression: "a String" }, DimensionBounds: %i[min_row max_row min_column max_column].to_h { |name| [name, "an Integer"] } }
+        .transform_keys { |name| Elements.const_get(name) }
+    )
+    GIVEN_FIXED = Ractor.make_shareable(
+      {
+        ColorPalette: %i[indexed], DrawingColor: %i[rgb], PivotTableStyleInfo: %i[name], TableStyle: %i[name], TableStyleInfo: %i[name], TableStyles: %i[default_table_style default_pivot_style]
+      }.transform_keys { |name| Elements.const_get(name) }
+    )
+    # The attributes that one of these tables says something about.
+    GIVEN_CHECKED = Ractor.make_shareable(
+      [GIVEN_TYPES, GIVEN_KINDS, GIVEN_LATER, GIVEN_REQUIRED].flat_map(&:keys).uniq.to_h do |klass|
+        names = [GIVEN_TYPES, GIVEN_KINDS, GIVEN_LATER, GIVEN_REQUIRED].flat_map { |table| table.fetch(klass, {}).keys }
+        [klass, names.to_h { |name| [name, true] }]
+      end
+    )
+    private_constant :GIVEN_CHECKED, :GIVEN_CONSTANTS, :GIVEN_TYPES, :GIVEN_TRANSFORM, :GIVEN_DATA, :GIVEN_KINDS, :GIVEN_LATER, :GIVEN_REQUIRED, :GIVEN_FIXED
 
     # Returns +given+ with a String in the place of each Symbol that is given for a text in the caller's words (ADR 0069).
     #
@@ -262,15 +317,118 @@ module Xlsxrb
     # @api private
     #: (untyped object, Hash[Symbol, untyped] given, ?untyped before) -> void
     def self.check_given_values(object, given, before = nil)
-      # These check what they are given before they are made.
-      return if object.is_a?(Elements::PartKeywords)
-
       if before
         held = before.to_h
         given = given.reject { |name, value| value == held[name] || value == held_attribute(before, name) }
       end
-      rejected = rejected_values(object, given).first
+      # Those with PartKeywords check what they are given before they are made.
+      rejected = rejected_values(object, given).first unless object.is_a?(Elements::PartKeywords)
       raise ArgumentError, given_problem(*rejected) if rejected
+
+      later_problems(object, given).each { |problem| Deprecation.warn(problem, uplevel: nil) }
+    end
+
+    # Whether {check_given_values} has something to say about what a value object is given. The caller is
+    # looked up only then, for speed.
+    #
+    # @api private
+    #: (untyped object, Hash[Symbol, untyped] given) -> bool
+    def self.doubtful_values?(object, given)
+      checked = GIVEN_CHECKED[object.class] || Elements::EMPTY_HASH
+      return false if given.none? { |name, value| checked.key?(name) || value.is_a?(Hash) || value.is_a?(Array) }
+
+      rejected_values(object, given).any? || later_problems(object, given).any?
+    end
+
+    # Returns the messages about what a value object takes today, and what version 0.6.0 rejects or holds as
+    # something else. A part that is given as a Hash is checked as the value object that is made of it.
+    #
+    # @param object [Elements::ValueObject] The object that is made.
+    # @param given [Hash{Symbol => Object}] The keywords that it is made with.
+    # @return [Array<String>]
+    # @api private
+    #: (untyped object, Hash[Symbol, untyped] given) -> Array[String]
+    def self.later_problems(object, given)
+      found = Elements::EMPTY_ARRAY #: Array[String]
+      checked = GIVEN_CHECKED[object.class] || Elements::EMPTY_HASH
+      given.each do |name, value|
+        problem = (later_problem(object, name, value) if checked.key?(name))
+        found += [problem] if problem
+        next unless value.is_a?(Hash) || (value.is_a?(Array) && !GIVEN_DATA.include?(name) && value.any?(Hash))
+
+        given_parts(object, name, value).each do |part, attributes|
+          found += later_problems(part, part_attributes(part, attributes)) if part.is_a?(Elements::ValueObject)
+        end
+      end
+      found
+    end
+
+    # Returns the message about +value+, given for the attribute +name+ of +object+, or nil.
+    #: (untyped object, Symbol name, untyped value) -> String?
+    def self.later_problem(object, name, value)
+      klass = object.class
+      if value.nil?
+        form = GIVEN_REQUIRED.dig(klass, name)
+        return form && later_rejected("#{attribute_place(klass, name)} takes #{form}, got nil")
+      end
+      kinds = GIVEN_KINDS.dig(klass, name)
+      problem = kind_problem(klass, name, *kinds.values_at(0, 1, 2), value) if kinds
+      return later_rejected(problem) if problem
+
+      type = GIVEN_LATER.dig(klass, name) || GIVEN_TYPES.dig(klass, name)
+      return unless type || kinds
+      return if value == true && !type
+
+      later_value_problem(object, name, type, value)
+    end
+
+    # Returns the message about a single value, or about the Symbols of a list, or nil.
+    #: (untyped object, Symbol name, untyped type, untyped value) -> String?
+    def self.later_value_problem(object, name, type, value)
+      klass = object.class
+      category = type&.first
+      symbol = value.is_a?(Array) ? value.flatten(1).find { |item| item.is_a?(Symbol) } : (value if value.is_a?(Symbol))
+      if category && value.is_a?(String)
+        spelled = Elements::Enums.symbols_for(category).find { |known| known.name == value }
+        later_rejected("#{attribute_place(klass, name)} takes #{spelled.inspect}, got #{value.inspect}") if spelled
+      elsif symbol && (category.nil? || !Elements::Enums.symbols_for(category).include?(symbol))
+        held = held_attribute(object, name)
+        return unless held.is_a?(Symbol) || (held.is_a?(Array) && held.flatten(1).any?(Symbol))
+
+        later_symbol_problem(klass, name, symbol)
+      elsif GIVEN_LATER.dig(klass, name) && !given_value?(type, value)
+        # A worksheet takes the rows and the columns of its titles in the forms of print_titles= too.
+        return if klass == Elements::PrintTitles && held_attribute(object, name).is_a?(String)
+
+        later_rejected(given_problem(klass, name, type, value))
+      end
+    end
+
+    # Returns the message about a Symbol that is held.
+    #: (untyped klass, Symbol name, Symbol value) -> String
+    def self.later_symbol_problem(klass, name, value)
+      return later_rejected("#{attribute_place(klass, name)} takes a String, got #{value.inspect}") if GIVEN_FIXED[klass]&.include?(name)
+
+      later_held(attribute_place(klass, name), value)
+    end
+
+    # Returns the warning about a Symbol that is held as it is.
+    #
+    # @param place [String] What is given the Symbol.
+    # @api private
+    #: (String place, Symbol value) -> String
+    def self.later_held(place, value)
+      "#{place} holds the Symbol #{value.inspect}. It will hold the String #{value.name.inspect} in version 0.6.0. Give the String for the same result in both."
+    end
+
+    #: (String problem) -> String
+    def self.later_rejected(problem)
+      "#{problem}. It will raise ArgumentError in version 0.6.0."
+    end
+
+    #: (untyped klass, Symbol name) -> String
+    def self.attribute_place(klass, name)
+      "#{klass.name.delete_prefix("Xlsxrb::")} #{name}:"
     end
 
     # Returns the error for the value of another type with which a value object could not be made, or nil if each has
@@ -293,28 +451,42 @@ module Xlsxrb
     # Returns the messages about the lists, the Hashes, and the parts that are of another kind than their attributes take.
     #: (untyped klass, Hash[Symbol, untyped] given) -> Array[String]
     def self.kind_problems(klass, given)
-      GIVEN_KINDS.fetch(klass, Elements::EMPTY_HASH).filter_map do |name, (containers, kinds)|
-        value = given[name]
-        next if value.nil?
+      GIVEN_KINDS.fetch(klass, Elements::EMPTY_HASH).filter_map { |name, (containers, kinds, form)| kind_problem(klass, name, containers, kinds, form, given[name]) unless given[name].nil? }
+    end
 
-        takes = containers.empty? ? kind_names(kinds, article: true) : kind_names(containers, article: true)
-        takes += " of #{kind_names(kinds)}" if kinds && containers.any?
-        got = if containers.empty?
-                value.inspect unless kinds.any? { |kind| value.is_a?(kind) }
-              elsif containers.none? { |kind| value.is_a?(kind) || (kind == Array && given_list?(value)) }
-                value.inspect
-              elsif kinds
-                other = (value.is_a?(Hash) ? value.values : value.to_a).reject { |item| kinds.any? { |kind| item.is_a?(kind) } }
-                "#{other.first.inspect} in it" if other.any?
-              end
-        "#{klass.name.delete_prefix("Xlsxrb::")} #{name}: takes #{takes}, got #{got}" if got
-      end
+    #: (untyped klass, Symbol name, untyped containers, untyped kinds, String? form, untyped value) -> String?
+    def self.kind_problem(klass, name, containers, kinds, form, value)
+      got = if containers.empty?
+              value.inspect unless kinds.any? { |kind| value.is_a?(kind) }
+            elsif containers.none? { |kind| value.is_a?(kind) || (kind == Array && given_list?(value)) }
+              value.inspect
+            elsif value.is_a?(Array) && kinds&.size == 1 && value.all?(kinds.first)
+              # The rows of a sheet can be many, and are all of one class.
+              nil
+            elsif kinds && (value.is_a?(Hash) || given_list?(value))
+              other = (value.is_a?(Hash) ? value.values : value.to_a).reject { |item| kinds.any? { |kind| item.is_a?(kind) } }
+              "#{other.first.inspect} in it" unless other.empty?
+            end
+      return unless got
+      return "#{attribute_place(klass, name)} takes #{form}, got #{got}" if form
+
+      takes = containers.empty? ? kind_names(kinds, article: true) : kind_names(containers, article: true)
+      takes += " of #{kind_names(kinds)}" if kinds && containers.any?
+      "#{attribute_place(klass, name)} takes #{takes}, got #{got}"
     end
 
     #: (Array[untyped] kinds, ?article: bool) -> String
     def self.kind_names(kinds, article: false)
-      names = (kinds - [NilClass]).map { |kind| kind.name.delete_prefix("Xlsxrb::") }
-      names.map! { |name| "#{name.match?(/\A[AEI]/) ? "an" : "a"} #{name}" } if article
+      names = (kinds - [NilClass]).map do |kind|
+        next { TrueClass => "true", FalseClass => "false" }.fetch(kind) if [TrueClass, FalseClass].include?(kind)
+
+        name = kind.name.delete_prefix("Xlsxrb::")
+        if article
+          "#{name.match?(/\A[AEI]/) ? "an" : "a"} #{name}"
+        else
+          name
+        end
+      end
       names.join(" or ")
     end
 
@@ -364,10 +536,20 @@ module Xlsxrb
       object.public_send(name) if object.respond_to?(name)
     end
 
-    # Returns what {rejected_values} finds in the parts that a keyword gives as Hashes. The parts that
-    # +object+ holds are in the order in which they are given.
+    # Returns what {rejected_values} finds in the parts that a keyword gives as Hashes.
     #: (untyped object, Symbol name, untyped value) -> Array[untyped]
     def self.rejected_parts(object, name, value)
+      given_parts(object, name, value).flat_map do |part, attributes|
+        next rejected_values(part, part_attributes(part, attributes)) if part.is_a?(Elements::ValueObject)
+
+        object.is_a?(Elements::DrawingColor) ? rejected_transform(attributes) : Elements::EMPTY_ARRAY
+      end
+    end
+
+    # Returns the parts of +object+ that a keyword gives as Hashes, each with its Hash. The parts that
+    # +object+ holds are in the order in which they are given.
+    #: (untyped object, Symbol name, untyped value) -> Array[untyped]
+    def self.given_parts(object, name, value)
       held = held_attribute(object, name)
       # A Hash gives one part by its attributes, or several by the index, the cell, or the name of each.
       several = value.is_a?(Hash) && (held.is_a?(Hash) || (held.is_a?(Array) && !value.keys.all?(Symbol)))
@@ -375,12 +557,7 @@ module Xlsxrb
       parts = held.is_a?(Hash) ? held.values : [held].flatten(1)
       return Elements::EMPTY_ARRAY unless given.size == parts.size
 
-      given.zip(parts).flat_map do |attributes, part|
-        next Elements::EMPTY_ARRAY unless attributes.is_a?(Hash)
-        next rejected_values(part, part_attributes(part, attributes)) if part.is_a?(Elements::ValueObject)
-
-        object.is_a?(Elements::DrawingColor) ? rejected_transform(attributes) : Elements::EMPTY_ARRAY
-      end
+      parts.zip(given).select { |_part, attributes| attributes.is_a?(Hash) }
     end
 
     # Returns the attributes that the Hash given for +part+ gives. Some parts take the names as Strings too, and
@@ -400,6 +577,6 @@ module Xlsxrb
       types = GIVEN_TRANSFORM.reject { |name, type| given[name].nil? || given_value?(type, given[name]) }
       types.map { |name, type| [Elements::DrawingColor, "transforms #{name}", type, given[name]] }
     end
-    private_class_method :kind_problems, :kind_names, :given_list?, :given_value?, :float_for?, :given_problem, :held_attribute, :rejected_parts, :part_attributes, :rejected_transform
+    private_class_method :later_problem, :later_value_problem, :later_symbol_problem, :attribute_place, :kind_problems, :kind_problem, :kind_names, :given_list?, :given_value?, :float_for?, :given_problem, :held_attribute, :rejected_parts, :given_parts, :part_attributes, :rejected_transform
   end
 end

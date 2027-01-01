@@ -9,11 +9,22 @@ module Xlsxrb
     # The keys of a transform of a color, which is no value object.
     GIVEN_TRANSFORM: untyped
 
+    # The constants that a formula can be.
+    GIVEN_CONSTANTS: untyped
+
     # The lists that hold no Hash of attributes and can be long.
     GIVEN_DATA: untyped
 
-    # : untyped
     GIVEN_KINDS: untyped
+
+    GIVEN_LATER: untyped
+
+    GIVEN_REQUIRED: untyped
+
+    GIVEN_FIXED: untyped
+
+    # The attributes that one of these tables says something about.
+    GIVEN_CHECKED: untyped
 
     # Returns +given+ with a String in the place of each Symbol that is given for a text in the caller's words (ADR 0069).
     #
@@ -46,6 +57,48 @@ module Xlsxrb
     # : (untyped object, Hash[Symbol, untyped] given, ?untyped before) -> void
     def self.check_given_values: (untyped object, Hash[Symbol, untyped] given, ?untyped before) -> void
 
+    # Whether {check_given_values} has something to say about what a value object is given. The caller is
+    # looked up only then, for speed.
+    #
+    # @api private
+    # : (untyped object, Hash[Symbol, untyped] given) -> bool
+    def self.doubtful_values?: (untyped object, Hash[Symbol, untyped] given) -> bool
+
+    # Returns the messages about what a value object takes today, and what version 0.6.0 rejects or holds as
+    # something else. A part that is given as a Hash is checked as the value object that is made of it.
+    #
+    # @param object [Elements::ValueObject] The object that is made.
+    # @param given [Hash{Symbol => Object}] The keywords that it is made with.
+    # @return [Array<String>]
+    # @api private
+    # : (untyped object, Hash[Symbol, untyped] given) -> Array[String]
+    def self.later_problems: (untyped object, Hash[Symbol, untyped] given) -> Array[String]
+
+    # Returns the message about +value+, given for the attribute +name+ of +object+, or nil.
+    # : (untyped object, Symbol name, untyped value) -> String?
+    def self.later_problem: (untyped object, Symbol name, untyped value) -> String?
+
+    # Returns the message about a single value, or about the Symbols of a list, or nil.
+    # : (untyped object, Symbol name, untyped type, untyped value) -> String?
+    def self.later_value_problem: (untyped object, Symbol name, untyped type, untyped value) -> String?
+
+    # Returns the message about a Symbol that is held.
+    # : (untyped klass, Symbol name, Symbol value) -> String
+    def self.later_symbol_problem: (untyped klass, Symbol name, Symbol value) -> String
+
+    # Returns the warning about a Symbol that is held as it is.
+    #
+    # @param place [String] What is given the Symbol.
+    # @api private
+    # : (String place, Symbol value) -> String
+    def self.later_held: (String place, Symbol value) -> String
+
+    # : (String problem) -> String
+    def self.later_rejected: (String problem) -> String
+
+    # : (untyped klass, Symbol name) -> String
+    def self.attribute_place: (untyped klass, Symbol name) -> String
+
     # Returns the error for the value of another type with which a value object could not be made, or nil if each has
     # the type that its attribute takes. The constructors take a list, a Hash, or a part as it is, for
     # speed, and the wrong one raises where a method is called on it that it does not have.
@@ -60,6 +113,9 @@ module Xlsxrb
     # Returns the messages about the lists, the Hashes, and the parts that are of another kind than their attributes take.
     # : (untyped klass, Hash[Symbol, untyped] given) -> Array[String]
     def self.kind_problems: (untyped klass, Hash[Symbol, untyped] given) -> Array[String]
+
+    # : (untyped klass, Symbol name, untyped containers, untyped kinds, String? form, untyped value) -> String?
+    def self.kind_problem: (untyped klass, Symbol name, untyped containers, untyped kinds, String? form, untyped value) -> String?
 
     # : (Array[untyped] kinds, ?article: bool) -> String
     def self.kind_names: (Array[untyped] kinds, ?article: bool) -> String
@@ -84,10 +140,14 @@ module Xlsxrb
     # : (untyped object, Symbol name) -> untyped
     def self.held_attribute: (untyped object, Symbol name) -> untyped
 
-    # Returns what {rejected_values} finds in the parts that a keyword gives as Hashes. The parts that
-    # +object+ holds are in the order in which they are given.
+    # Returns what {rejected_values} finds in the parts that a keyword gives as Hashes.
     # : (untyped object, Symbol name, untyped value) -> Array[untyped]
     def self.rejected_parts: (untyped object, Symbol name, untyped value) -> Array[untyped]
+
+    # Returns the parts of +object+ that a keyword gives as Hashes, each with its Hash. The parts that
+    # +object+ holds are in the order in which they are given.
+    # : (untyped object, Symbol name, untyped value) -> Array[untyped]
+    def self.given_parts: (untyped object, Symbol name, untyped value) -> Array[untyped]
 
     # Returns the attributes that the Hash given for +part+ gives. Some parts take the names as Strings too, and
     # a filter can be given by its type, as filter_column takes it.

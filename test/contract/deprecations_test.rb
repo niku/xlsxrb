@@ -70,4 +70,110 @@ class DeprecationsTest < Test::Unit::TestCase
     workbook = assert_quiet { Xlsxrb.build { |w| w.sheet("S") { |s| [shape, several].each { |held| s.shape(**held.to_h) } } } }
     assert_equal([1, 2], workbook.sheets[0].shapes.map { |held| held.paragraphs.size })
   end
+
+  # What the value objects that need something are made with.
+  LEAST = {
+    Cell: { row_index: 0, column_index: 0 }, DimensionBounds: { min_row: 0, max_row: 0, min_column: 0, max_column: 0 }, Formula: { expression: "A1" }, RichTextRun: { text: "a" },
+    Row: { index: 0 }, ValidationError: { message: "m" }, Worksheet: { name: "Data" }
+  }.freeze
+
+  # The attributes that hold a Symbol as it is in 0.5.
+  HOLDING = {
+    AutoFilter: %i[ref], Cell: %i[raw_value], CellStyle: %i[name], Comment: %i[author ref], ConditionalFormat: %i[sqref text], CustomProperty: %i[name],
+    DataValidation: %i[error error_title formula1 formula2 prompt prompt_title sqref], DefinedName: %i[comment local_sheet_name name value],
+    DrawingFont: %i[name], DrawingTextParagraph: %i[text], DrawingTextRun: %i[text], Font: %i[name], Formula: %i[data_table_ref1 data_table_ref2 expression ref],
+    FreezePane: %i[column top_left_cell], Hyperlink: %i[display location ref tooltip url], IgnoredError: %i[sqref], PivotCache: %i[refreshed_by], PivotDataField: %i[name],
+    PivotTable: %i[data_caption destination error_caption grand_total_caption missing_caption name tag], PrintTitles: %i[columns rows],
+    ProtectedRange: %i[name sqref], RichTextRun: %i[text], Selection: %i[active_cell sqref], SheetProperties: %i[code_name sync_ref], SheetView: %i[top_left_cell],
+    SortCondition: %i[ref], SortState: %i[ref], Sparkline: %i[formula sqref], SplitPane: %i[top_left_cell],
+    Table: %i[comment data_cell_style display_name header_row_cell_style ref totals_row_cell_style],
+    TableColumn: %i[calculated_column_formula data_cell_style header_row_cell_style name totals_row_cell_style totals_row_formula totals_row_label unique_name],
+    ThreadedComment: %i[ref text], ValidationError: %i[sheet_name], Worksheet: %i[dimension name print_area]
+  }.freeze
+
+  # Makes an object of the class +name+ with +given+, and another with Elements::*#with, and expects +message+ of each.
+  def assert_given(message, name, given)
+    klass = E.const_get(name)
+    least = LEAST.fetch(name, {})
+    assert_deprecated(message) { klass.new(**least, **given) }
+    plain = klass.new(**least)
+    assert_deprecated(message) { plain.with(**given) }
+  end
+
+  def holds(place, symbol)
+    "#{place}: holds the Symbol #{symbol.inspect}. It will hold the String #{symbol.name.inspect} in version 0.6.0. Give the String for the same result in both."
+  end
+
+  test "a Symbol that a value object holds as it is" do
+    HOLDING.each do |name, attributes|
+      attributes.each do |attribute|
+        assert_given(holds("Elements::#{name} #{attribute}", :zz), name, { attribute => :zz })
+        least = LEAST.fetch(name, {})
+        assert_equal(:zz, capture_warnings { @held = E.const_get(name).new(**least, attribute => :zz) } && @held.public_send(attribute), "#{name}##{attribute}")
+        assert_quiet { E.const_get(name).new(**least, attribute => "zz") }
+      end
+    end
+    assert_given(holds("Elements::Workbook shared_strings", :zz), :Workbook, { shared_strings: ["a", :zz] })
+  end
+
+  test "a Symbol for a word that Excel or the specification fixes" do
+    { PivotTableStyleInfo: %i[name], TableStyle: %i[name], TableStyleInfo: %i[name], TableStyles: %i[default_table_style default_pivot_style], DrawingColor: %i[rgb] }.each do |name, attributes|
+      attributes.each { |attribute| assert_given("Elements::#{name} #{attribute}: takes a String, got :zz. #{REJECTED}", name, { attribute => :zz }) }
+    end
+    assert_deprecated("Elements::ColorPalette indexed: takes an Array of String, got :FF000000 in it. #{REJECTED}") { E::ColorPalette.new(indexed: [:FF000000]) }
+  end
+
+  test "a value of another type that a value object takes today" do
+    {
+      PivotTable: %i[name data_caption tag], PivotDataField: %i[name], PivotCache: %i[refreshed_by], Cell: %i[raw_value], Worksheet: %i[dimension]
+    }.each do |name, attributes|
+      attributes.product([5, true, [1]]).each { |attribute, value| assert_given("Elements::#{name} #{attribute}: takes a String, got #{value.inspect}. #{REJECTED}", name, { attribute => value }) }
+    end
+    {
+      [:Row, { cells: [5] }] => "Elements::Row cells: takes an Array of Elements::Cell, got 5 in it",
+      [:Row, { unmapped_data: [5] }] => "Elements::Row unmapped_data: takes a Hash, got [5]",
+      [:Worksheet, { rows: [5] }] => "Elements::Worksheet rows: takes an Array of Elements::Row, got 5 in it",
+      [:Worksheet, { charts: [nil] }] => "Elements::Worksheet charts: takes an Array of Elements::Chart or Hash, got nil in it",
+      [:Workbook, { sheets: ["S"] }] => "Elements::Workbook sheets: takes an Array of Elements::Worksheet, got \"S\" in it",
+      [:Table, { style_info: "X" }] => "Elements::Table style_info: takes an Elements::TableStyleInfo or false or a Hash, got \"X\""
+    }.each { |(name, given), message| assert_given("#{message}. #{REJECTED}", name, given) }
+  end
+
+  test "a String that spells the Symbol of an enumeration" do
+    {
+      [:SortCondition, { sort_by: "cell_color" }] => "Elements::SortCondition sort_by: takes :cell_color, got \"cell_color\"",
+      [:ChartLegend, { position: "left" }] => "Elements::ChartLegend position: takes :left, got \"left\"",
+      [:DataValidation, { type: "text_length" }] => "Elements::DataValidation type: takes :text_length, got \"text_length\""
+    }.each { |(name, given), message| assert_given("#{message}. #{REJECTED}", name, given) }
+    # A word that the library does not know can come from a file.
+    assert_quiet { assert_equal("zzz", E::SortCondition.new(sort_by: "zzz").sort_by) }
+  end
+
+  test "nil for an attribute that an object needs" do
+    assert_given("Elements::Worksheet name: takes a String, got nil. #{REJECTED}", :Worksheet, { name: nil })
+    assert_given("Elements::Formula expression: takes a String, got nil. #{REJECTED}", :Formula, { expression: nil })
+    %i[min_row max_row min_column max_column].each { |name| assert_given("Elements::DimensionBounds #{name}: takes an Integer, got nil. #{REJECTED}", :DimensionBounds, { name => nil }) }
+  end
+
+  test "the library gives no warning about what it reads, and none about to_h of what it read" do
+    source = Xlsxrb.write do |w|
+      w.app_properties(company: "a")
+      w.sheet("S") do |s|
+        s.row(["a", "b", "c", nil, "x", "y"], row_style: { bold: true })
+        s.row([Date.new(2027, 1, 1), Time.utc(2027, 1, 1, 2), 1.5], cell_styles: [nil, nil, { number_format: "0.00" }])
+        s.table("E1:F2", columns: %w[x y], style_info: "TableStyleLight1")
+        s.chart(type: :line, series: [{ values: "S!$C$2:$C$2" }], legend: { position: :left }, value_axis: { number_format: "0.0" })
+        s.pivot_table("S!A1:C2", destination: "H1", row_fields: ["a"], data_fields: ["c"])
+        s.print_titles = { rows: 0..0 }
+        s.data_validation("A9", type: :list, formula1: "\"a,b\"")
+        s.conditional_format("C1:C2", type: :cell_is, operator: :greater_than, formulas: [1], fill: { foreground_color: "FF0000" })
+        s.sparkline_group(sparklines: [{ sqref: "D1", formula: "S!A1:C1" }])
+      end
+    end
+    workbook = assert_quiet { Xlsxrb.load(StringIO.new(source)) }
+    assert_equal(workbook, assert_quiet { E::Workbook.new(**workbook.to_h) })
+    sheet = workbook.sheets[0]
+    parts = [sheet, sheet.rows, sheet.rows.flat_map(&:cells), sheet.tables, sheet.tables[0].columns, sheet.charts, sheet.pivot_tables, sheet.data_validations, sheet.conditional_formats]
+    parts.flatten.each { |part| assert_equal(part, assert_quiet { part.class.new(**part.to_h) }) }
+  end
 end

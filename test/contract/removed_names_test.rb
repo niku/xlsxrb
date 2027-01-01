@@ -696,12 +696,12 @@ class RemovedNamesTest < Test::Unit::TestCase
 
   test "the values that a builder takes beside those of the signatures are taken" do
     assert_quiet do
-      E::DrawingFont.new(name: :Arial, size: 10)
+      E::DrawingFont.new(name: "Arial", size: 10)
       E::Font.new(size: "11", underline: true)
-      E::TableColumn.new(name: 2026, totals_row_label: :Total)
-      E::Comment.new(ref: :A1, text: Xlsxrb.rich_text("a"), author: "b")
+      E::TableColumn.new(name: 2026, totals_row_label: "Total")
+      E::Comment.new(ref: "A1", text: Xlsxrb.rich_text("a"), author: "b")
       E::Hyperlink.new(url: "https://example.com", display: 5)
-      E::DefinedName.new(name: :Rate, value: 5)
+      E::DefinedName.new(name: "Rate", value: 5)
       E::DrawingLine.new(width: 3r / 2, custom_dash: [{ dash: 1, space: 2 }])
     end
   end

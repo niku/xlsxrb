@@ -671,7 +671,7 @@ module Xlsxrb
           # What the sheet had is not given by the caller.
           DslHelpers.check_idle_settings(sheet.merged_cells - merged_cells, (sheet.freeze_pane unless sheet.freeze_pane == freeze_pane))
         end
-        DslHelpers.check_given_values(sheet, given, self) if DslHelpers.rejected_values(sheet, given).any? && !Deprecation.called_from_library?
+        DslHelpers.check_given_values(sheet, given, self) if !Deprecation.called_from_library? && DslHelpers.doubtful_values?(sheet, given)
         @kept ? @kept.carry(self, sheet) : sheet
       rescue NoMethodError, TypeError => e
         raise DslHelpers.given_kind_error(self.class, given) || e

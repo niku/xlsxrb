@@ -378,7 +378,10 @@ module Xlsxrb
 
         changes.each_key { |key| raise ArgumentError, "unknown keyword: #{key.inspect}" unless WITH_KEYWORDS.include?(key) }
 
-        check_sheet_attributes(changes) unless Deprecation.called_from_library?
+        outside = !Deprecation.called_from_library?
+        check_sheet_attributes(changes) if outside
+        # Its other attributes are not checked, for speed.
+        given = changes.slice(:raw_value, :formula, :unmapped_data, :errors).reject { |name, value| value == public_send(name) } if outside
 
         revalidate = changes.key?(:row_index) || changes.key?(:column_index) || changes.key?(:value)
         if changes.key?(:value)
@@ -411,6 +414,7 @@ module Xlsxrb
           date1904: changes.fetch(:date1904, @date1904),
           threaded_comments: changes.fetch(:threaded_comments, threaded_comments)
         )
+        DslHelpers.later_problems(cell, given).each { |problem| Deprecation.warn(problem, uplevel: nil) } if given
         @unstyled_in_file && !changes.key?(:style_index) ? cell._as_unstyled_in_file : cell
       end
 

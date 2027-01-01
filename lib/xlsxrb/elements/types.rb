@@ -88,7 +88,7 @@ module Xlsxrb
       def new(*args, **kwargs)
         kwargs = DslHelpers.held_strings(self, StrictKeywords.normalize(self, kwargs))
         object = super
-        DslHelpers.check_given_values(object, kwargs) if DslHelpers.rejected_values(object, kwargs).any? && !Deprecation.called_from_library?(through: "new")
+        DslHelpers.check_given_values(object, kwargs) if DslHelpers.doubtful_values?(object, kwargs) && !Deprecation.called_from_library?(through: "new")
         object
       rescue NoMethodError, TypeError => e
         raise DslHelpers.given_kind_error(self, kwargs) || e
@@ -151,7 +151,8 @@ module Xlsxrb
       def new(**kwargs)
         kwargs = DslHelpers.held_strings(self, kwargs)
         object = super
-        DslHelpers.check_given_values(object, kwargs) if DslHelpers.rejected_values(object, kwargs).any? && !Deprecation.called_from_library?(through: "new")
+        # The caller comes first here, because the rows of a sheet can be many.
+        DslHelpers.check_given_values(object, kwargs) if !Deprecation.called_from_library?(through: "new") && DslHelpers.doubtful_values?(object, kwargs)
         object
       rescue NoMethodError, TypeError => e
         raise DslHelpers.given_kind_error(self, kwargs) || e
@@ -573,7 +574,7 @@ module Xlsxrb
           current = { **current.except(:options), **current[:options] }
         end
         changed = self.class.new(**current, **changes)
-        DslHelpers.check_given_values(changed, changes, self) if DslHelpers.rejected_values(changed, changes).any? && !Deprecation.called_from_library?(through: "with")
+        DslHelpers.check_given_values(changed, changes, self) if DslHelpers.doubtful_values?(changed, changes) && !Deprecation.called_from_library?(through: "with")
         # What a loaded object holds of its file is handed on as far as it still holds (ADR 0063).
         @kept ? @kept.carry(self, changed) : changed
       end
@@ -859,6 +860,7 @@ module Xlsxrb
     class ValidationError
       include ValueObject
       include DeepFreeze
+      singleton_class.prepend(GivenValues)
 
       value_attributes :message, :sheet_index, :sheet_name, :row_index, :column_index
 
