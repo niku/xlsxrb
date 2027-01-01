@@ -2856,10 +2856,10 @@ module Xlsxrb
     # row or its column.
     #: (Array[Elements::Row] rows, Array[Elements::Column]? columns) -> Array[Elements::Row]
     def mark_unstyled_cells(rows, columns)
-      styled = (columns || []).select { |column| column.style_index&.positive? }.map { |column| column.index..(column.end_index || column.index) }
-      return rows if styled.empty? && rows.none? { |row| row.style_index&.positive? }
+      styled = (columns || []).select(&:style_index).map { |column| column.index..(column.end_index || column.index) }
+      return rows if styled.empty? && rows.none?(&:style_index)
 
-      unstyled = ->(cell, row) { cell.style_index.nil? && !(cell.value.nil? && cell.formula.nil?) && (row.style_index ? row.style_index.positive? : styled.any? { |range| range.cover?(cell.column_index) }) }
+      unstyled = ->(cell, row) { cell.style_index.nil? && !(cell.value.nil? && cell.formula.nil?) && (row.style_index || styled.any? { |range| range.cover?(cell.column_index) }) }
       rows.map do |row|
         next row unless row.cells.any? { |cell| unstyled.call(cell, row) }
 

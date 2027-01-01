@@ -1067,6 +1067,10 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     written = Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded)))
     assert_equal expected, styles.call(written)
     assert_equal loaded.sheet(0).rows, written.sheet(0).rows
+    # The first style of a row or a column is one, too.
+    first_style = Xlsxrb.load(StringIO.new(rewrite_entry(file, "xl/worksheets/sheet1.xml") { xml.gsub(/style="1"|(?<=<row r="2" )s="1"/) { |given| given.sub("1", "0") } }))
+    assert_equal expected, styles.call(first_style)
+    assert_equal expected, styles.call(Xlsxrb.load(StringIO.new(Xlsxrb.write(first_style))))
 
     # A changed or a moved cell keeps its look, and a new one takes the style of its column.
     sheet = loaded.sheet(0)
