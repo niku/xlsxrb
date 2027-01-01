@@ -326,7 +326,7 @@ module Xlsxrb
         # The parts of a data label that are shown or not.
         LABEL_FLAGS: untyped
 
-        # Whether the data labels of a chart show nothing, as in the charts that Excel makes.
+        # Whether the data labels of a chart show nothing, as in the charts that Excel makes. Those of single points can.
         # : (untyped labels) -> bool
         def idle_labels?: (untyped labels) -> untyped
 

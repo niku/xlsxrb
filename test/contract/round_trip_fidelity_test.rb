@@ -1158,6 +1158,14 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     assert_equal([{ show_percent: true }, { show_value: true }], chart.series.map { |held| held.data_labels.to_h })
     hidden = Xlsxrb.build { |workbook| workbook.sheet("S") { |sheet| sheet.chart(type: :column, data_labels: { show_value: true }, series: [series.first, { **series.last, data_labels: false }]) } }
     assert_equal([{ show_percent: true }, nil], Xlsxrb.load(StringIO.new(Xlsxrb.write(hidden))).sheet(0).charts.first.series.map { |held| held.data_labels&.to_h })
+    # Labels of a chart that show nothing but have one of a point go to the series, as they did.
+    off = { show_legend_key: false, show_value: false, show_category_name: false, show_series_name: false, show_percent: false, show_bubble_size: false }
+    point = { **off, labels: [{ index: 0, show_value: true }] }
+    [off, point].zip([0, 1]).each do |labels, count|
+      bytes = Xlsxrb.write { |workbook| workbook.sheet("S") { |sheet| sheet.chart(type: :column, data_labels: labels, series: [{ values: "S!$A$1:$A$2" }]) } }
+      xml = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/charts/chart1.xml") }
+      assert_equal(count, xml[%r{<c:ser>.*</c:ser>}m].scan("<c:dLbls>").size)
+    end
   end
 
   # The files of Excel in the fixtures, and the parts of other files that a writer once changed.

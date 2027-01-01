@@ -1561,10 +1561,11 @@ module Xlsxrb
         LABEL_FLAGS = %i[show_legend_key show_value show_category_name show_series_name show_percent show_bubble_size].freeze
         private_constant :LABEL_FLAGS
 
-        # Whether the data labels of a chart show nothing, as in the charts that Excel makes.
+        # Whether the data labels of a chart show nothing, as in the charts that Excel makes. Those of single points can.
         # : (untyped labels) -> bool
         def idle_labels?(labels)
-          attributes_of(labels).values_at(*LABEL_FLAGS).all?(false)
+          held = attributes_of(labels)
+          held[:labels].to_a.empty? && held.values_at(*LABEL_FLAGS).all?(false)
         end
 
         # Whether the data labels of a chart are written next to its series, where a reader takes them for the ones of the
