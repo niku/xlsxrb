@@ -92,7 +92,12 @@ module Xlsxrb
 
     # @return [Hash{String => StyleBuilder}]
     # @api private
-    attr_reader :styles #: Hash[String, StyleBuilder]
+    # @rbs %a{rbs:test:skip}
+    #: () -> Hash[String, StyleBuilder]
+    def styles
+      Deprecation.warn_internal("WorkbookBuilder#styles")
+      @styles
+    end
 
     # Defines or configures a named cell style at the workbook level.
     #

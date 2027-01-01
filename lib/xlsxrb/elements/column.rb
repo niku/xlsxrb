@@ -187,8 +187,11 @@ module Xlsxrb
       # @param index [Integer]
       # @return [Array<Elements::ValidationError>] List of errors.
       # @api private
+      # @rbs %a{rbs:test:skip}
       #: (untyped index) -> Array[Elements::ValidationError]
       def self.validate(index)
+        Deprecation.warn_internal("Elements::Column.validate")
+
         errs = []
         case index
         when Integer

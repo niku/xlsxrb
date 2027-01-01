@@ -616,8 +616,11 @@ module Xlsxrb
       # Infers the canonical custom property type from a Ruby value.
       #
       # @api private
+      # @rbs %a{rbs:test:skip}
       #: (untyped value) -> Symbol
       def self.infer_type(value)
+        Deprecation.warn_internal("Elements::CustomProperty.infer_type")
+
         case value
         when Integer then :integer
         when Float, BigDecimal, Rational then :float
@@ -630,8 +633,11 @@ module Xlsxrb
       # Validates an explicit custom property type symbol or infers it from +value+.
       #
       # @api private
+      # @rbs %a{rbs:test:skip}
       #: (untyped type, untyped value) -> Symbol
       def self.normalize_type!(type, value)
+        Deprecation.warn_internal("Elements::CustomProperty.normalize_type!")
+
         return infer_type(value) if type.nil?
         return type if TYPES.include?(type)
 
@@ -644,8 +650,11 @@ module Xlsxrb
       # Normalizes a custom property value according to its canonical type.
       #
       # @api private
+      # @rbs %a{rbs:test:skip}
       #: (untyped value, Symbol type) -> untyped
       def self.normalize_value(value, type)
+        Deprecation.warn_internal("Elements::CustomProperty.normalize_value")
+
         return nil if value.nil?
 
         case type

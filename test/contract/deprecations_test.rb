@@ -255,4 +255,44 @@ class DeprecationsTest < Test::Unit::TestCase
     set.call({ heading_pairs: { "a" => 1 } }).each { |mode| assert_deprecated(message, &mode) }
     set.call({ heading_pairs: [["a", 1]], titles_of_parts: ["a"] }).each { |mode| assert_quiet(&mode) }
   end
+
+  test "a method that only the library uses" do
+    image = E::Image.new(filename: "a.png", data: PNG)
+    run = E::DrawingTextParagraph.new(text: "a")
+    style = Xlsxrb::StyleBuilder.new
+    message = ->(name) { "#{name} is not part of the public API, and will not be public in version 0.6.0." }
+    {
+      "Elements::Color.normalize_rgb" => [-> { E::Color.normalize_rgb("FF0000") }, "FFFF0000"],
+      "Elements::Color.valid_index?" => [-> { E::Color.valid_index?(-1) }, false],
+      "Elements::Column.validate" => [-> { E::Column.validate(0) }, []],
+      "Elements::Comment.check_integer!" => [-> { E::Comment.check_integer!(:from_row, 1) }, nil],
+      "Elements::Comment.offset!" => [-> { E::Comment.offset!(:from_row_offset, 1) }, 1.0],
+      "Elements::CustomProperty.infer_type" => [-> { E::CustomProperty.infer_type(1) }, :integer],
+      "Elements::CustomProperty.normalize_type!" => [-> { E::CustomProperty.normalize_type!(nil, 1) }, :integer],
+      "Elements::CustomProperty.normalize_value" => [-> { E::CustomProperty.normalize_value(1, :string) }, "1"],
+      "Elements::DrawingColor.transform_from_ooxml" => [-> { E::DrawingColor.transform_from_ooxml({ type: "hue" }) }, { type: :hue, value: nil }],
+      "Elements::Image.parts_from_ooxml" => [-> { E::Image.parts_from_ooxml({}) }, { line: nil, source_rect: nil, alpha_modulation: nil }],
+      "Elements::Image#ooxml_parts" => [-> { image.ooxml_parts }, {}],
+      "Elements::Image#holding" => [-> { image.holding({}) }, image],
+      "Elements::Shape.paragraph" => [-> { E::Shape.paragraph(run) }, run],
+      "Elements::Workbook.validate" => [-> { E::Workbook.validate([E::Worksheet.new(name: "S")]) }, []],
+      "Elements::Worksheet.element" => [-> { E::Worksheet.element(E::PageSetup, nil) }, E::PageSetup.new],
+      "Elements::Worksheet.hyperlinks_of" => [-> { E::Worksheet.hyperlinks_of(nil) }, []],
+      "Elements::Worksheet.list" => [-> { E::Worksheet.list(:tables, nil) }, []],
+      "Elements::Worksheet.with_elements" => [-> { E::Worksheet.with_elements(:images, E::Image, nil) }, []],
+      "StyleBuilder.border_style!" => [-> { Xlsxrb::StyleBuilder.border_style!(1) }, :thin],
+      "StyleBuilder.normalize_border_style" => [-> { Xlsxrb::StyleBuilder.normalize_border_style(1) }, :thin],
+      "StyleBuilder#font_props" => [-> { style.font_props }, {}], "StyleBuilder#fill_props" => [-> { style.fill_props }, {}], "StyleBuilder#border_props" => [-> { style.border_props }, {}]
+    }.each { |name, (call, result)| result.nil? ? assert_nil(assert_deprecated(message.call(name), &call)) : assert_equal(result, assert_deprecated(message.call(name), &call), name) }
+    Xlsxrb.build do |w|
+      assert_equal({}, assert_deprecated(message.call("WorkbookBuilder#styles")) { w.styles })
+      w.sheet("S") { |s| assert_equal([], assert_deprecated(message.call("WorksheetBuilder#defined_names")) { s.defined_names }) }
+    end
+    bytes = Xlsxrb.write do |w|
+      assert_equal({}, assert_deprecated(message.call("StreamWriter#styles")) { w.styles })
+      assert_deprecated(message.call("StreamWriter#internal_sheet_setup")) { w.internal_sheet_setup("S") }
+      assert_deprecated(message.call("StreamWriter#start_sheet_entry")) { w.start_sheet_entry }
+    end
+    Xlsxrb.read(StringIO.new(bytes)) { |sheet| assert_nil(assert_deprecated(message.call("StreamSheet#close")) { sheet.close }) }
+  end
 end

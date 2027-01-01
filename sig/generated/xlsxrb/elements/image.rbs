@@ -148,7 +148,9 @@ module Xlsxrb
       # @param held [Hash{Symbol => Object}] +line_color+, +line_width+, +src_rect+, and +alpha_mod_fix+.
       # @return [Hash{Symbol => Object}]
       # @api private
+      # @rbs %a{rbs:test:skip}
       # : (Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
+      %a{rbs:test:skip}
       def self.parts_from_ooxml: (Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
 
       # Returns the image that a file, or a builder, holds. Unlike {.new}, it takes the numbers that a
@@ -166,7 +168,9 @@ module Xlsxrb
       #
       # @return [Hash{Symbol => Object}]
       # @api private
+      # @rbs %a{rbs:test:skip}
       # : () -> Hash[Symbol, untyped]
+      %a{rbs:test:skip}
       def ooxml_parts: () -> Hash[Symbol, untyped]
 
       # Returns the image as the writer of a drawing takes it, in the units and tokens of DrawingML.
@@ -179,7 +183,9 @@ module Xlsxrb
       # Returns the image with +parts+ as they are.
       #
       # @api private
+      # @rbs %a{rbs:test:skip}
       # : (Hash[Symbol, untyped] parts) -> self
+      %a{rbs:test:skip}
       def holding: (Hash[Symbol, untyped] parts) -> self
 
       # Returns a new image with the given attributes replaced; nil clears an attribute. The

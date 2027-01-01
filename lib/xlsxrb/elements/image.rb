@@ -196,8 +196,11 @@ module Xlsxrb
       # @param held [Hash{Symbol => Object}] +line_color+, +line_width+, +src_rect+, and +alpha_mod_fix+.
       # @return [Hash{Symbol => Object}]
       # @api private
+      # @rbs %a{rbs:test:skip}
       #: (Hash[Symbol, untyped] held) -> Hash[Symbol, untyped]
       def self.parts_from_ooxml(held)
+        Deprecation.warn_internal("Elements::Image.parts_from_ooxml")
+
         sides = held[:src_rect].to_h.compact.transform_values { |side| DrawingUnits.from_ooxml(side, :percent) }
         {
           line: DrawingLine.from_ooxml(color: held[:line_color], width: held[:line_width]),
@@ -223,8 +226,11 @@ module Xlsxrb
       #
       # @return [Hash{Symbol => Object}]
       # @api private
+      # @rbs %a{rbs:test:skip}
       #: () -> Hash[Symbol, untyped]
       def ooxml_parts
+        Deprecation.warn_internal("Elements::Image#ooxml_parts")
+
         parts = { line_width: line&.width, alpha_mod_fix: alpha_modulation }
         units = { line_width: :points, alpha_mod_fix: :percent }
         held = parts.compact.to_h { |name, value| [name, DrawingUnits.to_ooxml(value, units.fetch(name))] } #: Hash[Symbol, untyped]
@@ -252,8 +258,11 @@ module Xlsxrb
       # Returns the image with +parts+ as they are.
       #
       # @api private
+      # @rbs %a{rbs:test:skip}
       #: (Hash[Symbol, untyped] parts) -> self
       def holding(parts)
+        Deprecation.warn_internal("Elements::Image#holding")
+
         image = dup
         parts.each { |name, value| image.instance_variable_set(:"@#{name}", value) }
         image.freeze

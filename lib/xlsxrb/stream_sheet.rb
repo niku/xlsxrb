@@ -993,8 +993,11 @@ module Xlsxrb
 
     # Closes any underlying reader resources.
     # @api private
+    # @rbs %a{rbs:test:skip}
     #: () -> void
     def close
+      Deprecation.warn_internal("StreamSheet#close")
+
       @zip_reader&.close
       nil
     end

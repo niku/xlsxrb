@@ -520,8 +520,11 @@ module Xlsxrb
       # @param custom_properties [Hash<String, Elements::CustomProperty>, nil]
       # @return [Array<Elements::ValidationError>] List of errors.
       # @api private
+      # @rbs %a{rbs:test:skip}
       #: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?, ?styles: Elements::Styles?, ?workbook_properties: Elements::WorkbookProperties?, ?app_properties: Elements::AppProperties?) -> Array[Elements::ValidationError]
       def self.validate(sheets, workbook_view: nil, defined_names: nil, workbook_protection: nil, custom_properties: nil, styles: nil, workbook_properties: nil, app_properties: nil)
+        Deprecation.warn_internal("Elements::Workbook.validate")
+
         return [error("sheets must be an Array (got #{sheets.class})")] unless sheets.is_a?(Array)
         return [error("workbook must have at least one sheet")] if sheets.empty?
 

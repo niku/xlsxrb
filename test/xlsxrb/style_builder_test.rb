@@ -676,15 +676,16 @@ class StyleBuilderTest < Test::Unit::TestCase
 
   test "border directional setters accept scalars, hashes, and nil without deprecation warnings" do
     b = Xlsxrb::StyleBuilder.new("bordered")
+    props = -> { b.instance_variable_get(:@border_props) }
     no_warn = capture_stderr_for_style do
       b.border_all = :thin
-      assert_equal({ style: :thin }, b.border_props[:left])
-      assert_equal({ style: :thin }, b.border_props[:bottom])
+      assert_equal({ style: :thin }, props.call[:left])
+      assert_equal({ style: :thin }, props.call[:bottom])
 
       b.border_left = { style: :double, color: :red }
-      assert_equal({ style: :double, color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000") }, b.border_props[:left])
+      assert_equal({ style: :double, color: Xlsxrb::Elements::Color.new(rgb: "FFFF0000") }, props.call[:left])
       b.border_left = nil
-      assert_nil(b.border_props[:left])
+      assert_nil(props.call[:left])
 
       b.border_right = :dashed
       b.border_top = { color: :lime }
@@ -695,26 +696,26 @@ class StyleBuilderTest < Test::Unit::TestCase
       b.border_vertical = :dotted
       b.border_horizontal = :dashed
 
-      assert_equal({ style: :dashed }, b.border_props[:right])
-      assert_equal({ style: :thin, color: Xlsxrb::Elements::Color.new(rgb: "FF00FF00") }, b.border_props[:top])
-      assert_equal({ style: :thin }, b.border_props[:bottom])
-      assert_equal({ style: :medium, color: Xlsxrb::Elements::Color.new(rgb: "FF000000") }, b.border_props[:diagonal])
-      assert_equal(true, b.border_props[:diagonal_up])
-      assert_nil(b.border_props[:diagonal_down])
-      assert_equal({ style: :thin }, b.border_props[:start])
-      assert_equal({ style: :medium }, b.border_props[:end])
-      assert_equal({ style: :dotted }, b.border_props[:vertical])
-      assert_equal({ style: :dashed }, b.border_props[:horizontal])
+      assert_equal({ style: :dashed }, props.call[:right])
+      assert_equal({ style: :thin, color: Xlsxrb::Elements::Color.new(rgb: "FF00FF00") }, props.call[:top])
+      assert_equal({ style: :thin }, props.call[:bottom])
+      assert_equal({ style: :medium, color: Xlsxrb::Elements::Color.new(rgb: "FF000000") }, props.call[:diagonal])
+      assert_equal(true, props.call[:diagonal_up])
+      assert_nil(props.call[:diagonal_down])
+      assert_equal({ style: :thin }, props.call[:start])
+      assert_equal({ style: :medium }, props.call[:end])
+      assert_equal({ style: :dotted }, props.call[:vertical])
+      assert_equal({ style: :dashed }, props.call[:horizontal])
 
       b.border_diagonal = nil
-      assert_nil(b.border_props[:diagonal])
-      assert_nil(b.border_props[:diagonal_up])
+      assert_nil(props.call[:diagonal])
+      assert_nil(props.call[:diagonal_up])
 
       b.border_all = nil
-      %i[left right top bottom].each { |side| assert_nil(b.border_props[side]) }
+      %i[left right top bottom].each { |side| assert_nil(props.call[side]) }
 
       b.border(left: { style: :thick }, right: { style: :thin }, outline: false)
-      assert_equal({ style: :thick }, b.border_props[:left])
+      assert_equal({ style: :thick }, props.call[:left])
       assert_equal(false, b.border_outline?)
     end
     assert_equal("", no_warn)

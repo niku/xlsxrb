@@ -1016,7 +1016,8 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal(["index must be a non-negative Integer (got nil)"], Xlsxrb::Elements::Column.validate(nil).map(&:to_s))
     assert_equal(["index must be a non-negative Integer (got -1)"], Xlsxrb::Elements::Column.validate(-1).map(&:to_s))
     assert_equal(["index must be < 16384 (got 16384, max column is XFD=16383)"], Xlsxrb::Elements::Column.validate(16_384).map(&:to_s))
-    assert_equal([], Xlsxrb::Elements::Column.validate(0))
+    validated = assert_deprecated("Elements::Column.validate is not part of the public API, and will not be public in version 0.6.0.") { Xlsxrb::Elements::Column.validate(0) }
+    assert_equal([], validated)
     assert_equal([], Xlsxrb::Elements::Column.validate(16_383))
   end
 

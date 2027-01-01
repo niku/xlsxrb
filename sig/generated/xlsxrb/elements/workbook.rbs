@@ -387,7 +387,9 @@ module Xlsxrb
       # @param custom_properties [Hash<String, Elements::CustomProperty>, nil]
       # @return [Array<Elements::ValidationError>] List of errors.
       # @api private
+      # @rbs %a{rbs:test:skip}
       # : (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?, ?styles: Elements::Styles?, ?workbook_properties: Elements::WorkbookProperties?, ?app_properties: Elements::AppProperties?) -> Array[Elements::ValidationError]
+      %a{rbs:test:skip}
       def self.validate: (untyped sheets, ?workbook_view: Elements::WorkbookView?, ?defined_names: Array[Elements::DefinedName]?, ?workbook_protection: Elements::WorkbookProtection?, ?custom_properties: Hash[String, Elements::CustomProperty]?, ?styles: Elements::Styles?, ?workbook_properties: Elements::WorkbookProperties?, ?app_properties: Elements::AppProperties?) -> Array[Elements::ValidationError]
 
       # What refers to a sheet, as Ooxml::SheetReferences names it, in the words of a message.

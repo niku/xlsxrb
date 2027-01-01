@@ -183,8 +183,11 @@ module Xlsxrb
       # run, and a text that is not there is empty.
       #
       # @api private
+      # @rbs %a{rbs:test:skip}
       #: (Elements::DrawingTextParagraph entry) -> Elements::DrawingTextParagraph
       def self.paragraph(entry)
+        Deprecation.warn_internal("Elements::Shape.paragraph")
+
         runs = entry.runs
         return entry if entry.text && runs.empty?
         return entry.with(runs: nil, text: entry.text || "") if runs.empty?

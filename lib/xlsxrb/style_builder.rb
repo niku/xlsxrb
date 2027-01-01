@@ -267,8 +267,11 @@ module Xlsxrb
     # @param style [Symbol, Integer, nil]
     # @return [Symbol, nil]
     # @api private
+    # @rbs %a{rbs:test:skip}
     #: (untyped style) -> Symbol?
     def self.normalize_border_style(style)
+      Deprecation.warn_internal("StyleBuilder.normalize_border_style")
+
       return nil if style.nil?
       return BORDER_INDEX_MAP[style] if style.is_a?(Integer)
 
@@ -280,8 +283,11 @@ module Xlsxrb
     # @param style [Symbol, Integer]
     # @return [Symbol]
     # @api private
+    # @rbs %a{rbs:test:skip}
     #: (Symbol | Integer style) -> Symbol
     def self.border_style!(style)
+      Deprecation.warn_internal("StyleBuilder.border_style!")
+
       if style.is_a?(Integer)
         return BORDER_INDEX_MAP.fetch(style) do
           raise ArgumentError, "Invalid border_style index: #{style.inspect} (expected Integer in 0..13)"
@@ -331,13 +337,28 @@ module Xlsxrb
     attr_reader :name #: (String | Symbol)?
 
     # @api private
-    attr_reader :font_props #: Hash[Symbol, untyped]
+    # @rbs %a{rbs:test:skip}
+    #: () -> Hash[Symbol, untyped]
+    def font_props
+      Deprecation.warn_internal("StyleBuilder#font_props")
+      @font_props
+    end
 
     # @api private
-    attr_reader :fill_props #: Hash[Symbol, untyped]
+    # @rbs %a{rbs:test:skip}
+    #: () -> Hash[Symbol, untyped]
+    def fill_props
+      Deprecation.warn_internal("StyleBuilder#fill_props")
+      @fill_props
+    end
 
     # @api private
-    attr_reader :border_props #: Hash[Symbol, untyped]
+    # @rbs %a{rbs:test:skip}
+    #: () -> Hash[Symbol, untyped]
+    def border_props
+      Deprecation.warn_internal("StyleBuilder#border_props")
+      @border_props
+    end
 
     # The types of the options that take a plain value; see {Elements::AttributeTypes}.
     ATTRIBUTE_TYPES = {

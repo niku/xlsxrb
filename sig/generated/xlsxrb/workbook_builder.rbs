@@ -39,7 +39,10 @@ module Xlsxrb
 
     # @return [Hash{String => StyleBuilder}]
     # @api private
-    attr_reader styles: Hash[String, StyleBuilder]
+    # @rbs %a{rbs:test:skip}
+    # : () -> Hash[String, StyleBuilder]
+    %a{rbs:test:skip}
+    def styles: () -> Hash[String, StyleBuilder]
 
     # Defines or configures a named cell style at the workbook level.
     #

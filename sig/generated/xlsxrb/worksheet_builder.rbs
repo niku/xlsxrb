@@ -28,7 +28,10 @@ module Xlsxrb
 
     # The defined names of the workbook, which include those added through this sheet.
     # @api private
-    attr_reader defined_names: Array[Hash[Symbol, untyped]]
+    # @rbs %a{rbs:test:skip}
+    # : () -> Array[Hash[Symbol, untyped]]
+    %a{rbs:test:skip}
+    def defined_names: () -> Array[Hash[Symbol, untyped]]
 
     # Defines or configures a named cell style.
     #

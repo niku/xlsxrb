@@ -721,7 +721,9 @@ module Xlsxrb
       # Returns whether +value+ can be an indexed or theme color number: nil or a non-negative Integer.
       #
       # @api private
+      # @rbs %a{rbs:test:skip}
       # : (untyped value) -> bool?
+      %a{rbs:test:skip}
       def self.valid_index?: (untyped value) -> bool?
 
       # Normalizes any supported SpreadsheetML color input to an {Elements::Color}, or returns nil.
@@ -738,7 +740,9 @@ module Xlsxrb
       # @param rgb [String, Symbol, nil]
       # @return [String, nil]
       # @api private
+      # @rbs %a{rbs:test:skip}
       # : (untyped rgb) -> String?
+      %a{rbs:test:skip}
       def self.normalize_rgb: (untyped rgb) -> String?
 
       # Folds legacy flat listener tab_color_* keys into a single :tab_color Elements::Color entry.

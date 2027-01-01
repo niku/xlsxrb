@@ -187,8 +187,11 @@ module Xlsxrb
       end
 
       # @api private
+      # @rbs %a{rbs:test:skip}
       #: (Hash[Symbol, untyped] transform) -> Hash[Symbol, untyped]
       def self.transform_from_ooxml(transform)
+        Deprecation.warn_internal("Elements::DrawingColor.transform_from_ooxml")
+
         type = Enums.from_xml(:color_transform, transform[:type])
         { type: type, value: DrawingUnits.from_ooxml(transform[:val], DEGREE_TRANSFORMS.include?(type) ? :degrees : :percent) }
       end

@@ -98,7 +98,12 @@ module Xlsxrb
 
     # The defined names of the workbook, which include those added through this sheet.
     # @api private
-    attr_reader :defined_names #: Array[Hash[Symbol, untyped]]
+    # @rbs %a{rbs:test:skip}
+    #: () -> Array[Hash[Symbol, untyped]]
+    def defined_names
+      Deprecation.warn_internal("WorksheetBuilder#defined_names")
+      @defined_names
+    end
 
     # Defines or configures a named cell style.
     #

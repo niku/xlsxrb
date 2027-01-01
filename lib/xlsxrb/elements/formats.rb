@@ -984,8 +984,11 @@ module Xlsxrb
       # Returns whether +value+ can be an indexed or theme color number: nil or a non-negative Integer.
       #
       # @api private
+      # @rbs %a{rbs:test:skip}
       #: (untyped value) -> bool?
       def self.valid_index?(value)
+        Deprecation.warn_internal("Elements::Color.valid_index?")
+
         case value
         when nil then true
         when Integer then value >= 0
@@ -1020,8 +1023,11 @@ module Xlsxrb
       # @param rgb [String, Symbol, nil]
       # @return [String, nil]
       # @api private
+      # @rbs %a{rbs:test:skip}
       #: (untyped rgb) -> String?
       def self.normalize_rgb(rgb)
+        Deprecation.warn_internal("Elements::Color.normalize_rgb")
+
         case rgb
         when nil
           nil

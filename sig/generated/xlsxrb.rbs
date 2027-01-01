@@ -77,6 +77,13 @@ module Xlsxrb
     %a{rbs:test:skip}
     def self.called_from_library?: (?through: String?) -> bool
 
+    # Warns that the method that calls this, which only the library uses, is not public in the next minor version, unless
+    # the library calls it. The methods that ask skip the wrapper of RBS runtime checks, as for {.called_from_library?}.
+    # @rbs %a{rbs:test:skip}
+    # : (String name) -> void
+    %a{rbs:test:skip}
+    def self.warn_internal: (String name) -> void
+
     # Code evaluated from a String has no absolute path, so its path is the one it was evaluated with.
     # : (Thread::Backtrace::Location location) -> bool
     def self.library_location?: (Thread::Backtrace::Location location) -> bool

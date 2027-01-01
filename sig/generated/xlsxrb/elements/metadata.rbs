@@ -422,19 +422,25 @@ module Xlsxrb
       # Infers the canonical custom property type from a Ruby value.
       #
       # @api private
+      # @rbs %a{rbs:test:skip}
       # : (untyped value) -> Symbol
+      %a{rbs:test:skip}
       def self.infer_type: (untyped value) -> Symbol
 
       # Validates an explicit custom property type symbol or infers it from +value+.
       #
       # @api private
+      # @rbs %a{rbs:test:skip}
       # : (untyped type, untyped value) -> Symbol
+      %a{rbs:test:skip}
       def self.normalize_type!: (untyped type, untyped value) -> Symbol
 
       # Normalizes a custom property value according to its canonical type.
       #
       # @api private
+      # @rbs %a{rbs:test:skip}
       # : (untyped value, Symbol type) -> untyped
+      %a{rbs:test:skip}
       def self.normalize_value: (untyped value, Symbol type) -> untyped
 
       # Parses an ISO-8601 / W3CDTF timestamp string into a UTC Time.

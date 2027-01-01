@@ -556,7 +556,9 @@ module Xlsxrb
       # @param value [Object, Hash] An element or the keywords for one.
       # @return [Object]
       # @api private
+      # @rbs %a{rbs:test:skip}
       # : (untyped klass, untyped value) -> untyped
+      %a{rbs:test:skip}
       def self.element: (untyped klass, untyped value) -> untyped
 
       # Like {element}, but nil stays nil.
@@ -584,7 +586,9 @@ module Xlsxrb
       # @return [Array<Elements::Hyperlink>]
       # @raise [ArgumentError] If links is a single object, or holds one that is no hyperlink.
       # @api private
+      # @rbs %a{rbs:test:skip}
       # : (untyped links) -> Array[Elements::Hyperlink]
+      %a{rbs:test:skip}
       def self.hyperlinks_of: (untyped links) -> Array[Elements::Hyperlink]
 
       # Returns the given list of parts of a sheet, or an empty Array for nil.
@@ -594,7 +598,9 @@ module Xlsxrb
       # @return [Array]
       # @raise [ArgumentError] If values is a single object.
       # @api private
+      # @rbs %a{rbs:test:skip}
       # : (Symbol name, untyped values) -> untyped
+      %a{rbs:test:skip}
       def self.list: (Symbol name, untyped values) -> untyped
 
       # Returns the given list with its Hashes turned into elements. Other objects are held as they are,
@@ -606,7 +612,9 @@ module Xlsxrb
       # @return [Array]
       # @raise [ArgumentError] If values is a single object.
       # @api private
+      # @rbs %a{rbs:test:skip}
       # : (Symbol name, untyped klass, untyped values) -> untyped
+      %a{rbs:test:skip}
       def self.with_elements: (Symbol name, untyped klass, untyped values) -> untyped
 
       # @api private

@@ -59,14 +59,18 @@ module Xlsxrb
       # Raises ArgumentError unless the anchor coordinate +value+ is an Integer.
       #
       # @api private
+      # @rbs %a{rbs:test:skip}
       # : (Symbol name, untyped value, ?String? context) -> void
+      %a{rbs:test:skip}
       def self.check_integer!: (Symbol name, untyped value, ?String? context) -> void
 
       # Returns the offset +value+ as a Float.
       #
       # @raise [ArgumentError] If it is no number of points.
       # @api private
+      # @rbs %a{rbs:test:skip}
       # : (Symbol name, untyped value) -> Float
+      %a{rbs:test:skip}
       def self.offset!: (Symbol name, untyped value) -> Float
 
       # Returns the box +anchor+ of a file, whose offsets are whole pixels, with its offsets in points.

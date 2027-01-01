@@ -771,8 +771,11 @@ module Xlsxrb
       # @param value [Object, Hash] An element or the keywords for one.
       # @return [Object]
       # @api private
+      # @rbs %a{rbs:test:skip}
       #: (untyped klass, untyped value) -> untyped
       def self.element(klass, value)
+        Deprecation.warn_internal("Elements::Worksheet.element")
+
         case value
         when klass then value
         else
@@ -813,8 +816,11 @@ module Xlsxrb
       # @return [Array<Elements::Hyperlink>]
       # @raise [ArgumentError] If links is a single object, or holds one that is no hyperlink.
       # @api private
+      # @rbs %a{rbs:test:skip}
       #: (untyped links) -> Array[Elements::Hyperlink]
       def self.hyperlinks_of(links)
+        Deprecation.warn_internal("Elements::Worksheet.hyperlinks_of")
+
         raise ArgumentError, "hyperlinks must be an Array of links, or a Hash with cell references as keys (got #{links.inspect})" unless links.nil? || links.is_a?(Hash) || links.is_a?(Array)
 
         (links || []).map do |entry|
@@ -833,8 +839,11 @@ module Xlsxrb
       # @return [Array]
       # @raise [ArgumentError] If values is a single object.
       # @api private
+      # @rbs %a{rbs:test:skip}
       #: (Symbol name, untyped values) -> untyped
       def self.list(name, values)
+        Deprecation.warn_internal("Elements::Worksheet.list")
+
         raise ArgumentError, "#{name} must be an Array (got #{values.inspect})" if values.is_a?(Hash) || !values.respond_to?(:to_a)
 
         values || []
@@ -849,8 +858,11 @@ module Xlsxrb
       # @return [Array]
       # @raise [ArgumentError] If values is a single object.
       # @api private
+      # @rbs %a{rbs:test:skip}
       #: (Symbol name, untyped klass, untyped values) -> untyped
       def self.with_elements(name, klass, values)
+        Deprecation.warn_internal("Elements::Worksheet.with_elements")
+
         entries = list(name, values)
         return entries unless entries.any?(Hash)
 

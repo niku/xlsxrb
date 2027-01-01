@@ -146,7 +146,9 @@ module Xlsxrb
       # run, and a text that is not there is empty.
       #
       # @api private
+      # @rbs %a{rbs:test:skip}
       # : (Elements::DrawingTextParagraph entry) -> Elements::DrawingTextParagraph
+      %a{rbs:test:skip}
       def self.paragraph: (Elements::DrawingTextParagraph entry) -> Elements::DrawingTextParagraph
 
       # Returns whether the shape is hidden.

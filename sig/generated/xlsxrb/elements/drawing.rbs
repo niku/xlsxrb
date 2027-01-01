@@ -133,7 +133,9 @@ module Xlsxrb
       def to_ooxml: () -> (String | Hash[Symbol, untyped])
 
       # @api private
+      # @rbs %a{rbs:test:skip}
       # : (Hash[Symbol, untyped] transform) -> Hash[Symbol, untyped]
+      %a{rbs:test:skip}
       def self.transform_from_ooxml: (Hash[Symbol, untyped] transform) -> Hash[Symbol, untyped]
     end
 

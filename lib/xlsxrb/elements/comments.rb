@@ -82,8 +82,11 @@ module Xlsxrb
       # Raises ArgumentError unless the anchor coordinate +value+ is an Integer.
       #
       # @api private
+      # @rbs %a{rbs:test:skip}
       #: (Symbol name, untyped value, ?String? context) -> void
       def self.check_integer!(name, value, context = nil)
+        Deprecation.warn_internal("Elements::Comment.check_integer!")
+
         case value
         when Integer then nil
         else raise ArgumentError, "comment #{name} must be an Integer#{context}, got #{value.inspect}"
@@ -94,8 +97,11 @@ module Xlsxrb
       #
       # @raise [ArgumentError] If it is no number of points.
       # @api private
+      # @rbs %a{rbs:test:skip}
       #: (Symbol name, untyped value) -> Float
       def self.offset!(name, value)
+        Deprecation.warn_internal("Elements::Comment.offset!")
+
         return value.to_f if AttributeTypes.number?(value)
 
         raise ArgumentError, "comment #{name} must be a number of points, got #{value.inspect}"

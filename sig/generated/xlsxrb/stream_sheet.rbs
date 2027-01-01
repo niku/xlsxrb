@@ -567,7 +567,9 @@ module Xlsxrb
 
     # Closes any underlying reader resources.
     # @api private
+    # @rbs %a{rbs:test:skip}
     # : () -> void
+    %a{rbs:test:skip}
     def close: () -> void
 
     # Returns the 0-based bounds of the dimension ref, or nil when there is no ref or it is not a cell range.

@@ -51,7 +51,12 @@ module Xlsxrb
 
     # @return [Hash{String => StyleBuilder}]
     # @api private
-    attr_reader :styles #: Hash[String, StyleBuilder]
+    # @rbs %a{rbs:test:skip}
+    #: () -> Hash[String, StyleBuilder]
+    def styles
+      Deprecation.warn_internal("StreamWriter#styles")
+      @styles
+    end
 
     # How many rows of a sheet are held to check the headers of its tables.
     HELD_ROWS = 16
@@ -2055,8 +2060,11 @@ module Xlsxrb
 
     # Internal: Start or switch to a named sheet (internal helper).
     # @api private
+    # @rbs %a{rbs:test:skip}
     #: (?String? name, ?state: Symbol) ?{ (WorksheetProxy) -> void } -> (WorksheetProxy | nil)
     def internal_sheet_setup(name = nil, state: :visible)
+      Deprecation.warn_internal("StreamWriter#internal_sheet_setup")
+
       flush_current_sheet
       name ||= "Sheet#{@sheets.size + 1}"
       @current_sheet = name
@@ -2137,8 +2145,11 @@ module Xlsxrb
     end
 
     # @api private
+    # @rbs %a{rbs:test:skip}
     #: () -> void
     def start_sheet_entry
+      Deprecation.warn_internal("StreamWriter#start_sheet_entry")
+
       return if @sheet_entry_started
 
       @sheet_entry_started = true

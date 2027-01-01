@@ -45,7 +45,9 @@ module Xlsxrb
     # @param style [Symbol, Integer, nil]
     # @return [Symbol, nil]
     # @api private
+    # @rbs %a{rbs:test:skip}
     # : (untyped style) -> Symbol?
+    %a{rbs:test:skip}
     def self.normalize_border_style: (untyped style) -> Symbol?
 
     # Normalizes a border style to a canonical Symbol, raising ArgumentError for an invalid style.
@@ -53,7 +55,9 @@ module Xlsxrb
     # @param style [Symbol, Integer]
     # @return [Symbol]
     # @api private
+    # @rbs %a{rbs:test:skip}
     # : (Symbol | Integer style) -> Symbol
+    %a{rbs:test:skip}
     def self.border_style!: (Symbol | Integer style) -> Symbol
 
     # Resolves a color symbol, string, or prefix to an aRGB hex string.
@@ -74,13 +78,22 @@ module Xlsxrb
     attr_reader name: (String | Symbol)?
 
     # @api private
-    attr_reader font_props: Hash[Symbol, untyped]
+    # @rbs %a{rbs:test:skip}
+    # : () -> Hash[Symbol, untyped]
+    %a{rbs:test:skip}
+    def font_props: () -> Hash[Symbol, untyped]
 
     # @api private
-    attr_reader fill_props: Hash[Symbol, untyped]
+    # @rbs %a{rbs:test:skip}
+    # : () -> Hash[Symbol, untyped]
+    %a{rbs:test:skip}
+    def fill_props: () -> Hash[Symbol, untyped]
 
     # @api private
-    attr_reader border_props: Hash[Symbol, untyped]
+    # @rbs %a{rbs:test:skip}
+    # : () -> Hash[Symbol, untyped]
+    %a{rbs:test:skip}
+    def border_props: () -> Hash[Symbol, untyped]
 
     # The types of the options that take a plain value; see {Elements::AttributeTypes}.
     ATTRIBUTE_TYPES: untyped

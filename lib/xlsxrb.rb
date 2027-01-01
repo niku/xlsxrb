@@ -124,6 +124,17 @@ module Xlsxrb
       location ? library_location?(location) : false
     end
 
+    # Warns that the method that calls this, which only the library uses, is not public in the next minor version, unless
+    # the library calls it. The methods that ask skip the wrapper of RBS runtime checks, as for {.called_from_library?}.
+    # @rbs %a{rbs:test:skip}
+    #: (String name) -> void
+    def self.warn_internal(name)
+      location = caller_locations(2, 1)&.first
+      return if location && library_location?(location)
+
+      warn("#{name} is not part of the public API, and will not be public in version 0.6.0.", uplevel: 2)
+    end
+
     # Code evaluated from a String has no absolute path, so its path is the one it was evaluated with.
     #: (Thread::Backtrace::Location location) -> bool
     def self.library_location?(location)

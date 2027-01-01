@@ -129,7 +129,9 @@ module Xlsxrb
       # @param index [Integer]
       # @return [Array<Elements::ValidationError>] List of errors.
       # @api private
+      # @rbs %a{rbs:test:skip}
       # : (untyped index) -> Array[Elements::ValidationError]
+      %a{rbs:test:skip}
       def self.validate: (untyped index) -> Array[Elements::ValidationError]
     end
   end
