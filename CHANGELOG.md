@@ -1,5 +1,8 @@
 ## [Unreleased]
 
+### Changed
+- The documentation says what equality a written workbook has from 1.0.0 on in two steps. A workbook that is built, streamed, or loaded from a file that Excel opens and not changed loads equal to what was written. One that was changed with `with`, assembled from `new`, or loaded from a file that Excel does not open, such as one that lacks a required attribute, is completed when it is written, and what is loaded from that file stays equal however often it is written and loaded again. This is about a workbook whose written file Excel opens, and not about one that `errors` reports as wrong. Before, only an assembled workbook was named as one that is completed. Nothing changes in what is written.
+
 ### Deprecated
 - `new` and `with` of `Elements::Image`, `BackgroundImage`, and `HeaderFooterImage` warn through `Xlsxrb::Deprecation` about a `filename:` or an `extension:` whose extension is not that of an image, such as `"logo.xml"`. It raises `ArgumentError` in 0.6.0. The extensions are the ones that `image` takes: `png`, `jpg`, `jpeg`, `gif`, `svg`, `tif`, `tiff`, `bmp`, `webp`, `emf`, and `wmf`. The workbook was written with any other one, and Excel does not open a file with a picture named `.xml`, `.rels`, or `.vml`. A name without an extension is taken as before, and the name that an image of a loaded file has is left alone.
 

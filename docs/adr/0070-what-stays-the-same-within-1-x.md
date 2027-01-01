@@ -1,6 +1,6 @@
 # ADR 0070: What Stays the Same Within 1.x
 
-* Status: Accepted
+* Status: Superseded by [ADR 0072](0072-a-written-workbook-is-completed-once.md)
 * Date: 2027-01-01
 * Deciders: xlsxrb maintainers
 * Relevant Components: [`Xlsxrb`](../../lib/xlsxrb.rb), [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md)

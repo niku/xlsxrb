@@ -1262,6 +1262,136 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     assert_equal(%w[reader_pivot_table_generated_by_sdk.xlsx], unequal.map { |path| File.basename(path) })
   end
 
+  # Ways to change a loaded workbook, or to make another one of it, after which the writer completes what the classes
+  # do not hold (ADR 0072).
+  COMPLETED_CHANGES = {
+    "numbers" => ->(book) { changed_cells(book) { |cell| cell.value.is_a?(Numeric) ? cell.with(value: cell.value + 1) : cell } },
+    "a formula without a value" => ->(book) { changed_cells(book) { |cell| cell.with(value: Xlsxrb.formula("B1")) } },
+    "other types" => ->(book) { changed_cells(book) { |cell| cell.with(value: [1.5, "t", true, nil, Xlsxrb.formula("B1", cached_value: 2)][cell.column_index % 5]) } },
+    "cells away" => ->(book) { changed_sheets(book) { |sheet| { rows: sheet.rows.drop(1) } } },
+    "no styles" => ->(book) { changed_cells(book) { |cell| cell.with(style_index: nil) } },
+    "order of sheets" => ->(book) { book.with(sheets: book.sheets.reverse) },
+    "a sheet away" => ->(book) { book.sheets.size > 1 ? book.with(sheets: book.sheets.drop(1)) : book },
+    "a new sheet" => ->(book) { book.with(sheets: [Xlsxrb::Elements::Worksheet.new(name: "New"), *book.sheets]) },
+    "order of drawings" => ->(book) { changed_sheets(book) { |sheet| drawings(sheet).transform_values(&:reverse) } },
+    "drawings of another sheet" => ->(book) { book.with(sheets: book.sheets.zip(book.sheets.rotate).map { |sheet, other| sheet.with(**drawings(other)) }) },
+    "drawings with another text" => ->(book) { changed_sheets(book) { |sheet| drawings(sheet).to_h { |kind, list| [kind, list.map { |object| changed_text(object) }] } } },
+    "new objects" => ->(book) { changed_sheets(book) { |sheet| drawings(sheet).merge(new_drawings(sheet.name)) { |_, held, added| [*added, *held, *added] } } },
+    "order of the rest" => lambda { |book|
+      changed_sheets(book) { |sheet| %i[comments hyperlinks merged_cells data_validations conditional_formats columns rows tables pivot_tables].to_h { |kind| [kind, sheet.public_send(kind).reverse] } }
+    },
+    "assembled from the sheets" => ->(book) { Xlsxrb::Elements::Workbook.new(sheets: book.sheets) },
+    "assembled from the values" => lambda { |book|
+      cells = ->(row) { row.cells.map { |cell| Xlsxrb::Elements::Cell.new(row_index: cell.row_index, column_index: cell.column_index, value: cell.value) } }
+      Xlsxrb::Elements::Workbook.new(sheets: book.sheets.map { |sheet| Xlsxrb::Elements::Worksheet.new(name: sheet.name, rows: sheet.rows.map { |row| Xlsxrb::Elements::Row.new(index: row.index, cells: cells.call(row)) }, **drawings(sheet)) })
+    }
+  }.freeze
+
+  class << self
+    private
+
+    def changed_sheets(book) = book.with(sheets: book.sheets.map { |sheet| sheet.with(**yield(sheet)) })
+
+    def changed_cells(book, &) = changed_sheets(book) { |sheet| { rows: sheet.rows.map { |row| row.with(cells: row.cells.map(&)) } } }
+
+    def drawings(sheet) = { images: sheet.images, charts: sheet.charts, shapes: sheet.shapes }
+
+    def changed_text(object) = object.with((object.is_a?(Xlsxrb::Elements::Chart) ? :title : :description) => "New", discard_unsupported: true)
+
+    def new_drawings(name)
+      cells = "'#{name.gsub("'", "''")}'!$A$1:$A$3"
+      {
+        images: [Xlsxrb::Elements::Image.new(filename: "new.png", data: MINIMAL_PNG, from_column: 1, from_row: 1)],
+        charts: [Xlsxrb::Elements::Chart.new(type: :bar, series: [Xlsxrb::Elements::ChartSeries.new(values: cells)], from_column: 1, from_row: 1, to_column: 5, to_row: 9)],
+        shapes: [Xlsxrb::Elements::Shape.new(text: "new", from_column: 1, from_row: 1, to_column: 3, to_row: 3)]
+      }
+    end
+  end
+
+  # The writer completes a workbook once: what is loaded from its file is written and loaded again as an equal one.
+  def assert_completed_once(workbook, message)
+    first = Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook)))
+    second = Xlsxrb.load(StringIO.new(Xlsxrb.write(first)))
+    assert_equal([], differing_attributes(attributes_of(first), attributes_of(second)), message) unless first == second
+    assert_equal(first, second, message)
+    first
+  end
+
+  def completed_book
+    @completed_book ||= lambda do |w|
+      w.defined_name("Total", "S!$A$1")
+      w.style("day", number_format: "yyyy-mm-dd")
+      w.sheet("S") do |s|
+        s.column(0, width: 12)
+        s.column(1, width: 14)
+        s.row(%w[h1 h2 h3])
+        4.times { |index| s.row([index, "t#{index}", index * 2]) }
+        s.row([Date.new(2026, 1, 2), Xlsxrb.formula("A2+1", cached_value: 3), true], cell_styles: ["day"])
+        2.times do |index|
+          s.image("#{MINIMAL_PNG}#{index}", from_column: index)
+          s.shape(text: "shape #{index}", from_row: index)
+          s.chart(type: :bar, series: [{ categories: "S!$B$2:$B$5", values: "#{%w[S T][index]}!$A$2:$A$3" }], from_row: index)
+          s.comment("A#{index + 1}", "comment #{index}")
+          s.hyperlink("B#{index + 1}", "https://example.com/#{index}")
+          s.merge("F#{index + 1}:G#{index + 1}")
+          s.data_validation("A#{index + 1}", type: :whole, operator: :greater_than, formula1: index.to_s)
+          s.conditional_format("A#{index + 1}", type: :expression, formulas: ["A1>#{index}"])
+        end
+      end
+      w.sheet("T") do |s|
+        s.row(%w[a b])
+        2.times { |index| s.row([index, index + 1]) }
+        s.table("A1:B3", columns: %w[a b], name: "Numbers")
+      end
+      w.sheet("P") { |s| s.pivot_table("S!A1:C5", row_fields: ["h1"], data_fields: [{ field: "h3" }], destination: "E3") }
+      w.sheet("H", state: :hidden) { |s| s.row(["z"]) }
+    end
+  end
+
+  def test_a_changed_workbook_is_completed_once
+    omit "Takes minutes with RBS runtime checks" if defined?(RBS::Test)
+
+    built = Xlsxrb.build(&completed_book)
+    loaded = Xlsxrb.load(StringIO.new(Xlsxrb.write(built)))
+    streamed = Xlsxrb.load(StringIO.new(Xlsxrb.write(&completed_book)))
+    # What was built, and what was loaded and not changed, is complete.
+    [built, loaded, streamed].each { |workbook| assert_equal(workbook, assert_completed_once(workbook, "unchanged")) }
+
+    sources = { "built" => built, "loaded" => loaded, "streamed" => streamed, **Dir["test/fixtures/excel/*.xlsx"].to_h { |path| [path, Xlsxrb.load(path)] } }
+    completed = COMPLETED_CHANGES.select do |change, block|
+      sources.map { |name, source| block.call(source).then { |workbook| assert_completed_once(workbook, "#{name}: #{change}") != workbook } }.any?
+    end
+    # These do complete something, so the test would notice if nothing was compared.
+    assert_empty(["numbers", "a formula without a value", "order of sheets", "drawings of another sheet", "new objects", "assembled from the values"] - completed.keys)
+
+    # One change after another.
+    COMPLETED_CHANGES.to_a.each_cons(2) do |(first, change), (second, other)|
+      assert_completed_once(other.call(change.call(loaded)), "#{first}, #{second}")
+    end
+  end
+
+  def test_a_changed_file_of_the_open_xml_sdk_is_completed_once
+    omit "Takes minutes with RBS runtime checks" if defined?(RBS::Test)
+    paths = Dir[File.expand_path("../fixtures/reader_generated/*.xlsx", __dir__)]
+    omit "The fixtures are not generated" if paths.empty?
+
+    changes = ["numbers", "a formula without a value", "drawings with another text", "new objects", "assembled from the values"]
+    paths.each do |path|
+      workbook = Xlsxrb.load(path)
+      changes.each { |change| assert_completed_once(COMPLETED_CHANGES.fetch(change).call(workbook), "#{File.basename(path)}: #{change}") }
+    end
+  end
+
+  def test_an_assembled_cell_is_completed_once
+    values = [1, 1.0, 1e300, 10**20, BigDecimal("1.10"), "a", "", " a\n", "a\r\nb", "_x000D_", "12", "TRUE", true, false, nil, Date.new(2026, 1, 2), DateTime.new(2026, 1, 2, 3, 4, 5), Time.utc(2026, 1, 2, 3, 4, 5.5r),
+              :word, Xlsxrb::Elements::CellError.new(code: "#N/A"), Xlsxrb.formula("A1"), Xlsxrb.formula("A1", cached_value: "x"), Xlsxrb.formula("A1", cached_value: Date.new(2026, 1, 2))]
+    values.product([false, true]).each do |value, date1904|
+      cell = Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 0, value: value)
+      sheet = Xlsxrb::Elements::Worksheet.new(name: "S", rows: [Xlsxrb::Elements::Row.new(index: 0, cells: [cell])])
+      assert_completed_once(Xlsxrb::Elements::Workbook.new(sheets: [sheet], date1904: date1904), "#{value.inspect}, #{date1904}")
+    end
+  end
+
   # A loaded workbook is written without what its file leaves out, as long as nothing that a caller changed needs it.
   def test_what_a_file_leaves_out_is_not_filled_in
     base = Xlsxrb.write(Xlsxrb.build do |workbook|
