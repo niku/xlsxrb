@@ -1168,6 +1168,23 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     end
   end
 
+  # The styles of a build and of a stream have the same flags as before, whatever is kept of a loaded file.
+  def test_the_styles_of_a_builder_say_what_they_apply_and_leave_out_flags_that_are_off
+    define = lambda do |workbook|
+      workbook.cell_style("Mine", font: { bold: false, italic: true }, fill_color: "FF0000", number_format: "0.00", align_horizontal: :center, locked: false)
+      workbook.cell_style("Plain")
+      workbook.sheet("S") { |sheet| sheet.row([1], cell_styles: ["Mine"]) }
+    end
+    built = Xlsxrb.build(&define)
+    assert_equal(built, Xlsxrb.load(StringIO.new(Xlsxrb.write(built))))
+    [Xlsxrb.write(built), Xlsxrb.write(&define)].each do |bytes|
+      xml = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/styles.xml") }
+      applied = xml[%r{<cellStyleXfs.*</cellStyleXfs>}m].scan(/<xf [^>]*>/).map { |tag| tag.scan(/apply\w+="\d"/).sort }
+      assert_equal([[], %w[applyAlignment="1" applyFill="1" applyFont="1" applyNumberFormat="1" applyProtection="1"], []], applied)
+      assert_not_include(xml, "<b ")
+    end
+  end
+
   # The files of Excel in the fixtures, and the parts of other files that a writer once changed.
   def test_a_file_that_is_loaded_and_written_is_loaded_as_the_same_workbook
     Dir["test/fixtures/excel/*.xlsx"].each do |path|

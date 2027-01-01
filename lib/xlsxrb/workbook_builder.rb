@@ -1289,7 +1289,7 @@ module Xlsxrb
       # Extract style definitions from the writer that can be reused
       # This captures the fonts, fills, borders, xf entries, and named cell styles
       result = {
-        fonts: writer.fonts.dup,
+        fonts: writer.style_fonts,
         fills: writer.fills.dup,
         borders: writer.borders.dup,
         cell_formats: writer.xf_entries.dup,

@@ -488,6 +488,13 @@ module Xlsxrb
         style_place(@fonts, opts)
       end
 
+      # Returns the fonts as the styles of a workbook hold them. A flag that a style of a builder has off is left out, as
+      # the file means it without it.
+      #: () -> Array[Hash[Symbol, untyped]]
+      def style_fonts
+        @fonts.map { |font| font.reject { |_name, value| value == false } }
+      end
+
       # Registers a fill and returns its fill_id. Opts: pattern, foreground_color, background_color.
       # : (**untyped opts) -> untyped
       def add_fill(**opts)
@@ -536,6 +543,8 @@ module Xlsxrb
         entry = { number_format_id: number_format_id, font_id: font_id, fill_id: fill_id, border_id: border_id }
         entry[:alignment] = alignment if alignment
         entry[:protection] = protection if protection
+        { number_format: number_format_id, font: font_id, fill: fill_id, border: border_id }.each { |part, id| entry[:"apply_#{part}"] = true if id.to_i.positive? }
+        { alignment: alignment, protection: protection }.each { |part, given| entry[:"apply_#{part}"] = true if given }
         held = @cell_style_names.index { |style| style[:name].casecmp?(name) }
         cell_style_format_id = held ? @cell_style_names[held][:cell_style_format_id] : @cell_style_formats.size
         @cell_style_formats[cell_style_format_id] = entry

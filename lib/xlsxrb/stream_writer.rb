@@ -2415,7 +2415,7 @@ module Xlsxrb
         ExcelInput.check_style_index(@last_style_index, @style_writer.xf_entries.size)
       end
       styles_definition = {
-        fonts: @style_writer.fonts.dup,
+        fonts: @style_writer.style_fonts,
         fills: @style_writer.fills.dup,
         borders: @style_writer.borders.dup,
         cell_formats: @style_writer.xf_entries.dup,

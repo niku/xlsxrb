@@ -193,6 +193,11 @@ module Xlsxrb
       # : (**untyped opts) -> untyped
       def add_font: (**untyped opts) -> untyped
 
+      # Returns the fonts as the styles of a workbook hold them. A flag that a style of a builder has off is left out, as
+      # the file means it without it.
+      # : () -> Array[Hash[Symbol, untyped]]
+      def style_fonts: () -> Array[Hash[Symbol, untyped]]
+
       # Registers a fill and returns its fill_id. Opts: pattern, foreground_color, background_color.
       # : (**untyped opts) -> untyped
       def add_fill: (**untyped opts) -> untyped
