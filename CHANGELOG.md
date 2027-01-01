@@ -5,6 +5,7 @@
 
 ### Fixed
 - A surface or contour chart with `band_formats:` whose series refer to cells that the workbook does not hold no longer makes Excel quit when it opens the file. This was the case for two areas as in `"(S!$A$1,S!$A$3)"`, a constant such as `"{1,2,3}"`, and cells of another workbook or of a sheet that is not there. The series get an empty cache of numbers, and the chart of a loaded file without one gets it too when the workbook is written.
+- `images`, `charts`, and `shapes` of a loaded sheet that `with` gives in another order are written in that order, which is also the one from back to front in Excel. They were written in the order of the file. Those that `with` adds are behind the ones of the file in the list, and the objects of a group stay in it, as before.
 
 ## [0.5.1] - 2027-01-01
 

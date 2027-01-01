@@ -675,9 +675,11 @@ module Xlsxrb
         attr_reader :part #: ChartPart?
         # Whether the object of the anchor has another place than the anchor.
         attr_reader :moved #: bool
+        # Whether the object was the only one read from its anchor.
+        attr_reader :alone #: bool
 
-        #: (drawing: DrawingSource, place: Integer, member: Integer, id: Integer?, anchor: Anchor?, ?part: ChartPart?, ?moved: bool) -> void
-        def initialize(drawing:, place:, member:, id:, anchor:, part: nil, moved: false)
+        #: (drawing: DrawingSource, place: Integer, member: Integer, id: Integer?, anchor: Anchor?, ?part: ChartPart?, ?moved: bool, ?alone: bool) -> void
+        def initialize(drawing:, place:, member:, id:, anchor:, part: nil, moved: false, alone: false)
           @drawing = drawing
           @place = place
           @member = member
@@ -685,6 +687,7 @@ module Xlsxrb
           @anchor = anchor
           @part = part
           @moved = moved
+          @alone = alone
           freeze
         end
 
@@ -698,7 +701,7 @@ module Xlsxrb
           part = renaming.part(@part)
           return self if [drawing, anchor, part].zip([@drawing, @anchor, @part]).all? { |new, old| new.equal?(old) }
 
-          self.class.new(drawing: drawing, place: @place, member: @member, id: @id, anchor: anchor, part: part, moved: @moved)
+          self.class.new(drawing: drawing, place: @place, member: @member, id: @id, anchor: anchor, part: part, moved: @moved, alone: @alone)
         end
 
         # Returns +original+ if +changed+ is equal to it, and otherwise +changed+ with what still holds:
@@ -718,7 +721,7 @@ module Xlsxrb
           elsif @anchor&.movable_to?(changed)
             framed = moved = original.deconstruct_keys(nil).except(*PLACE_KEYS) == changed.deconstruct_keys(nil).except(*PLACE_KEYS)
           end
-          source = self.class.new(drawing: @drawing, place: @place, member: @member, id: @id, anchor: (@anchor if framed), part: (@part if content), moved: moved || false)
+          source = self.class.new(drawing: @drawing, place: @place, member: @member, id: @id, anchor: (@anchor if framed), part: (@part if content), moved: moved || false, alone: @alone)
           KeptParts.keep(changed, source)
         end
       end
@@ -1035,7 +1038,7 @@ module Xlsxrb
             member = 0
             after.each_with_index do |stop, kind|
               (before.fetch(kind)...stop).each do |index|
-                sources.fetch(kind) << ObjectSource.new(drawing: drawing, place: place, member: member, id: id, anchor: anchor, part: (chart_parts[index] if kind == 2))
+                sources.fetch(kind) << ObjectSource.new(drawing: drawing, place: place, member: member, id: id, anchor: anchor, part: (chart_parts[index] if kind == 2), alone: members == 1)
                 member += 1
               end
             end
@@ -1165,18 +1168,22 @@ module Xlsxrb
 
       # Returns what the drawing of +sheet+ is written from, in its order: a Hash with the :kind and
       # the :index for each image, chart, and shape, and one with the :anchor for each anchor that is
-      # written as it was read. An object in another place than its anchor is the :moved one.
+      # written as it was read. An object in another place than its anchor is the :moved one. The objects of a
+      # kind that were alone in their anchors share the places of these anchors in the order of their list.
       #: (Elements::Worksheet sheet, WorkbookSource workbook) -> Array[Hash[Symbol, untyped]]
       def self.drawing_entries(sheet, workbook)
         drawing = of(sheet)
         drawing = nil unless drawing&.file.equal?(workbook.file)
         kinds = { pic: sheet.images, chart: sheet.charts, sp: sheet.shapes } #: Hash[Symbol, Array[untyped]]
         objects = kinds.flat_map do |kind, list|
-          list.each_with_index.map do |object, index|
+          entries = list.each_with_index.map do |object, index|
             source = of(object)
             source = nil unless source&.file.equal?(workbook.file)
             { kind: kind, index: index, source: source, id: source&.id, part: source&.part, place: (source.place if source && source.drawing.equal?(drawing)) }
           end
+          movable = entries.select { |entry| entry[:place] && entry[:source].alone }
+          movable.zip(movable.map { |entry| entry[:place] }.sort) { |entry, place| entry[:place] = place }
+          entries
         end
 
         entries = with_whole_anchors(objects)

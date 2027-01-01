@@ -372,8 +372,11 @@ module Xlsxrb
         # Whether the object of the anchor has another place than the anchor.
         attr_reader moved: bool
 
-        # : (drawing: DrawingSource, place: Integer, member: Integer, id: Integer?, anchor: Anchor?, ?part: ChartPart?, ?moved: bool) -> void
-        def initialize: (drawing: DrawingSource, place: Integer, member: Integer, id: Integer?, anchor: Anchor?, ?part: ChartPart?, ?moved: bool) -> void
+        # Whether the object was the only one read from its anchor.
+        attr_reader alone: bool
+
+        # : (drawing: DrawingSource, place: Integer, member: Integer, id: Integer?, anchor: Anchor?, ?part: ChartPart?, ?moved: bool, ?alone: bool) -> void
+        def initialize: (drawing: DrawingSource, place: Integer, member: Integer, id: Integer?, anchor: Anchor?, ?part: ChartPart?, ?moved: bool, ?alone: bool) -> void
 
         # : () -> Object
         def file: () -> Object
@@ -612,7 +615,8 @@ module Xlsxrb
 
       # Returns what the drawing of +sheet+ is written from, in its order: a Hash with the :kind and
       # the :index for each image, chart, and shape, and one with the :anchor for each anchor that is
-      # written as it was read. An object in another place than its anchor is the :moved one.
+      # written as it was read. An object in another place than its anchor is the :moved one. The objects of a
+      # kind that were alone in their anchors share the places of these anchors in the order of their list.
       # : (Elements::Worksheet sheet, WorkbookSource workbook) -> Array[Hash[Symbol, untyped]]
       def self.drawing_entries: (Elements::Worksheet sheet, WorkbookSource workbook) -> Array[Hash[Symbol, untyped]]
 

@@ -185,6 +185,44 @@ class KeptPartsTest < Test::Unit::TestCase
     assert_equal 3, drawing_of(with_sheet(workbook, shapes: [first.with(name: "One"), second])).scan("<xdr:style>").size
   end
 
+  test "the objects of a kind are written in the order that the sheet has them in" do
+    bytes = with_drawing(anchor(shape(3, "One")), anchor(picture(4, "rId3")), anchor(connector(9, 3, 5)), anchor(shape(5, "Two")), anchor(shape(6, "Three")),
+                         rels: [["rId3", "image", "../media/image1.png"]], parts: { "xl/media/image1.png" => PNG })
+    workbook = read(bytes)
+    names = ->(book) { drawing_of(book).scan(/<xdr:cNvPr [^>]*name="([^"]*)"/).flatten }
+    one, two, three = workbook[0].shapes
+    held = names.call(workbook)
+    assert_equal ["One", "Line 9", "Two", "Three"], held - [held[1]]
+    { [three, two, one] => %w[Three Two One], [two, one, three] => %w[Two One Three], [three, one] => %w[Three One] }.each do |shapes, order|
+      changed = with_sheet(workbook, shapes: shapes)
+      # The places are those of the objects that are written, so the picture and the line stay between them.
+      assert_equal order, names.call(changed) - [held[1], "Line 9"]
+      assert_equal changed, read(Xlsxrb.write(changed))
+      # They are written as they were read, and so is the line.
+      assert_equal shapes.size + 1, drawing_of(changed).scan("<xdr:style>").size
+    end
+    assert_equal ["Three", held[1], "Line 9", "Two", "One"], names.call(with_sheet(workbook, shapes: [three, two, one]))
+
+    # An object that is changed, or in another place, keeps its turn.
+    renamed = with_sheet(workbook, shapes: [three.with(name: "New", discard_unsupported: true), two.with(from_row: 20, to_row: 22), one])
+    assert_equal ["New", held[1], "Line 9", "Two", "One"], names.call(renamed)
+    assert_equal renamed, read(Xlsxrb.write(renamed))
+  end
+
+  test "the pictures and the charts of a loaded sheet are written in another order" do
+    workbook = read(Xlsxrb.write do |w|
+      w.sheet("S") do |s|
+        s.row([1, 2])
+        2.times { |index| s.image("#{PNG}#{index}", from_column: index) }
+        %w[S!$A$1 S!$B$1].each { |cell| s.chart(:bar, title: cell, series: [{ values: cell }]) }
+      end
+    end)
+    %i[images charts].each do |kind|
+      changed = with_sheet(workbook, kind => workbook[0].public_send(kind).reverse)
+      assert_equal changed, read(Xlsxrb.write(changed)), kind.inspect
+    end
+  end
+
   test "a picture with a line, a source rectangle, and an opacity is unchanged by the attributes that it has" do
     workbook = read(with_drawing(anchor(framed_picture(4, "rId3")), rels: [["rId3", "image", "../media/image1.png"]], parts: { "xl/media/image1.png" => PNG }))
     image = workbook[0].images.first
