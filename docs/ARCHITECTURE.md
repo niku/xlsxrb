@@ -44,6 +44,19 @@ Even in cases where proxy patterns (e.g. `WorksheetProxy`) or OOXML builder mapp
 - A security fix keeps to the rules above, so that the version number keeps telling whether an upgrade is compatible. A fix that would change the result for valid input, meaning a file that Excel opens or a call that the documentation describes, is made in the next minor release, after a warning where one can be given. A patch release carries the security fixes that leave valid input as it was: they may reject input that is not valid, such as a row number beyond Excel's last row, and may report it with the error class the documentation names.
 - The one exception is severe harm, for example behavior through which input from someone the caller does not trust can read or write a file the caller did not name, or run code. Whether harm is severe is left to the maintainers' judgment. Such behavior may be changed or removed in any release, a patch release included, without a warning first. The `Security` section of `CHANGELOG.md` then says what changed, what to use instead, and what the behavior allowed, and an ADR records why the change could not wait.
 
+- What the rules cover from 1.0.0 on ([ADR 0070](adr/0070-what-stays-the-same-within-1-x.md) has the options and the reasons):
+
+  | | Within 1.x |
+  | :--- | :--- |
+  | Names, arguments, types of return values, default values, classes of exceptions, and meaning of what is `@api public` | Stay. A minor release may add to them |
+  | The text of exceptions and warnings; the bytes of a written file; numbers for speed and memory; what is `@api private`; everything under `Xlsxrb::Ooxml` | Not promised. A written file opens in Excel without a repair, and loads as an equal workbook. The one exception is a workbook that a caller assembled from `Elements::Workbook.new` and the other `new` methods: it is completed when it is written, so the loaded one holds what it left out, such as the raw value and the date system of its cells, the styles, and the selected first sheet. Load what was written, or use `Xlsxrb.build`, to get the completed form |
+  | Input with which Excel does not open the file | May be rejected in a minor release, after a warning in the minor release before |
+  | Input that Excel opens | Newly rejected only in a major release |
+  | `errors` | May report more in a minor release |
+  | A String from a reader of an enumeration | Stands for a word that xlsxrb does not know. A minor release may return a Symbol for it |
+  | An element that xlsxrb learns to read | May add attributes and keys of `to_h`, and leave `unmapped_data`, in a minor release. Those that exist do not change |
+  | A Ruby version whose maintenance has ended | May be dropped in a minor release, not in a patch release |
+
 3. Block-Yielded Objects are Public APIs:
    All builder objects yielded into blocks (e.g., `writer` in `Xlsxrb.write { |writer| }`, `sheet` in `writer.sheet { |sheet| }`, `chart` in `sheet.chart { |chart| }`) are explicitly marked as `@api public`. Their exposed methods constitute the DSL and are covered by the SemVer contract.
 
