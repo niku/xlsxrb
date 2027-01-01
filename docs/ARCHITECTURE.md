@@ -60,6 +60,11 @@ Even in cases where proxy patterns (e.g. `WorksheetProxy`) or OOXML builder mapp
 3. Block-Yielded Objects are Public APIs:
    All builder objects yielded into blocks (e.g., `writer` in `Xlsxrb.write { |writer| }`, `sheet` in `writer.sheet { |sheet| }`, `chart` in `sheet.chart { |chart| }`) are explicitly marked as `@api public`. Their exposed methods constitute the DSL and are covered by the SemVer contract.
 
+4. Internal Entry Points That Stay Callable:
+   Ruby cannot hide a method from callers and show it to another class of the library, so some methods tagged `@api private` are public to Ruby. They are not promised, and can change in any release. These stay callable on purpose. The first group is called for each row or cell, where a check of the caller would cost time. The second is used by libraries that build on xlsxrb, such as adapters to other APIs; a change to it is worth a note in `CHANGELOG.md`.
+   - For each row or cell: `Elements::Cell.fast_create`, `.validate`, `.normalize_formula`, `.coerce_typed_value`, `.calculate_column_index`, `.calculate_column_letter`, `._column_index`, and `._serial`; `Elements::Cell#_given_date` and `#_foreign_date?`; `Elements::Row.validate`; `StreamRow.fast_create`.
+   - For libraries that build on xlsxrb: `Elements::Cell.fast_create`, `Elements::Workbook#shared_strings`, `StreamSheet.new`, `StreamWriter.new` and `#close`, `DslHelpers.normalize_data_validation` and `.normalize_conditional_format`, `Ooxml::WorksheetParser.parse_hyperlinks`, and the other classes under `Xlsxrb::Ooxml`.
+
 ---
 
 ## Directory Structure
