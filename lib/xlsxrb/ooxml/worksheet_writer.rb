@@ -1788,12 +1788,12 @@ module Xlsxrb
           sg_attrs[:type] = type unless type == "line" # The type without the attribute.
           disp_empty = group[:display_empty_cells_as]
           sg_attrs[:displayEmptyCellsAs] = Elements::Enums.to_xml(:display_empty_cells_as, disp_empty) if disp_empty
-          sg_attrs[:markers] = "1" if group[:markers]
-          sg_attrs[:high] = "1" if group[:high]
-          sg_attrs[:low] = "1" if group[:low]
-          sg_attrs[:first] = "1" if group[:first]
-          sg_attrs[:last] = "1" if group[:last]
-          sg_attrs[:negative] = "1" if group[:negative]
+          sg_attrs[:markers] = flag_text(group[:markers])
+          sg_attrs[:high] = flag_text(group[:high])
+          sg_attrs[:low] = flag_text(group[:low])
+          sg_attrs[:first] = flag_text(group[:first])
+          sg_attrs[:last] = flag_text(group[:last])
+          sg_attrs[:negative] = flag_text(group[:negative])
           max_val = group[:manual_max]
           min_val = group[:manual_min]
           sg_attrs[:manualMax] = max_val.to_s if max_val
@@ -1801,9 +1801,9 @@ module Xlsxrb
           sg_attrs[:lineWeight] = group[:line_weight].to_s if group[:line_weight]
           sg_attrs[:minAxisType] = Elements::Enums.to_xml(:sparkline_axis_type, group[:min_axis_type]) if group[:min_axis_type]
           sg_attrs[:maxAxisType] = Elements::Enums.to_xml(:sparkline_axis_type, group[:max_axis_type]) if group[:max_axis_type]
-          sg_attrs[:displayXAxis] = "1" if group[:display_x_axis]
-          sg_attrs[:displayHidden] = "1" if group[:display_hidden]
-          sg_attrs[:rightToLeft] = "1" if group[:right_to_left]
+          sg_attrs[:displayXAxis] = flag_text(group[:display_x_axis])
+          sg_attrs[:displayHidden] = flag_text(group[:display_hidden])
+          sg_attrs[:rightToLeft] = flag_text(group[:right_to_left])
 
           @builder.open_tag("x14:sparklineGroup", sg_attrs)
 
@@ -1835,6 +1835,13 @@ module Xlsxrb
         @builder.close_tag("x14:sparklineGroups")
         @builder.close_tag("ext")
         @builder.close_tag("extLst")
+      end
+
+      # A flag that is given is written, also when it says what the file means without it. nil writes nothing.
+      def flag_text(flag)
+        return if flag.nil?
+
+        flag ? "1" : "0"
       end
 
       def write_sparkline_color(tag, color)

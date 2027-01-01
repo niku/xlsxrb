@@ -8223,7 +8223,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     groups = {
       { manual_max: 5, color_axis: "FF0000", right_to_left: true } => 'manualMax="5" maxAxisType="custom" displayXAxis="1" rightToLeft="1"',
       { manual_min: 0, max_axis_type: :group, display_hidden: true } => 'manualMin="0" minAxisType="custom" maxAxisType="group" displayHidden="1"',
-      { manual_min: 1, min_axis_type: :individual, color_axis: "FF0000", display_x_axis: false } => 'manualMin="1" minAxisType="individual"'
+      { manual_min: 1, min_axis_type: :individual, color_axis: "FF0000", display_x_axis: false } => 'manualMin="1" minAxisType="individual" displayXAxis="0"'
     }
     groups.each do |options, attributes|
       built_and_streamed("xl/worksheets/sheet1.xml") { |s| s.sparkline_group(sparklines: data, **options) }.each do |xml, warnings|

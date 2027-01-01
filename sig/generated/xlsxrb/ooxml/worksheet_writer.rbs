@@ -249,6 +249,9 @@ module Xlsxrb
 
       def write_sparklines: (untyped groups) -> untyped
 
+      # A flag that is given is written, also when it says what the file means without it. nil writes nothing.
+      def flag_text: (untyped flag) -> untyped
+
       def write_sparkline_color: (untyped tag, untyped color) -> untyped
 
       def write_columns: (untyped columns) -> untyped

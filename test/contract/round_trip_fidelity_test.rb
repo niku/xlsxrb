@@ -1078,6 +1078,16 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     assert_equal({ "A1" => 1 }, styles.call(Xlsxrb.load(StringIO.new(Xlsxrb.write(given)))))
   end
 
+  def test_the_flags_of_sparklines_that_are_given_as_false_are_read_as_false
+    flags = %i[markers high low first last negative display_x_axis display_hidden right_to_left].to_h { |flag| [flag, false] }
+    content = ->(workbook) { workbook.sheet("S") { |sheet| sheet.sparkline_group(sparklines: [{ sqref: "D1", formula: "S!A1:C1" }], **flags) } }
+    built = Xlsxrb.build(&content).sheet(0).sparkline_groups
+    assert_equal(flags, built.first.to_h.slice(*flags.keys))
+    [Xlsxrb.write(Xlsxrb.build(&content)), Xlsxrb.write(&content)].each do |file|
+      assert_equal(built, Xlsxrb.load(StringIO.new(file)).sheet(0).sparkline_groups)
+    end
+  end
+
   private
 
   # Compares two workbooks of each example, which the block picks, by == and by every attribute, and checks that
