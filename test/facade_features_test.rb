@@ -7236,7 +7236,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     {
       { title: 2024 } => warned.call("title:", title, 2024), { title: { text: 1 } } => warned.call("title text:", text, 1), { value_axis: { title: [1] } } => warned.call("value_axis title:", title, [1]),
       { value_axis: { number_format: 1 } } => warned.call("value_axis number_format:", "a String or a Hash", 1), { category_axis: { type: "date" } } => warned.call("category_axis type:", ":date", "date"),
-      { title: { text: label, fill: "FF0000" } } => "#{warned.call("title fill:", "a Hash", "FF0000")}; use fill: { color: }", { name: 1 } => warned.call("name:", "a String", 1), { description: :x } => warned.call("description:", "a String", :x),
+      { title: { text: label, fill: "FF0000" } } => "#{warned.call("title fill:", "a Hash", "FF0000")}; use fill: { color: }", { name: 1 } => warned.call("name:", "a String", 1), { description: 1 } => warned.call("description:", "a String", 1),
       { data_labels: { show_value: true, separator: 1 } } => warned.call("data_labels separator:", text, 1),
       { series: [{ **series, trendlines: { type: :linear, name: 1 } }] } => warned.call("series trendlines name:", text, 1),
       { print_settings: { header_footer: { odd_header: 1 } } } => warned.call("print_settings header_footer odd_header:", "a String", 1),

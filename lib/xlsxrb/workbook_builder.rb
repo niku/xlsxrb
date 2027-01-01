@@ -665,12 +665,12 @@ module Xlsxrb
     # @raise [ArgumentError] In +strict_excel_mode+, if +name+ differs only by letter case from the
     #   name of a property given earlier. Excel takes the two for one name and does not open the file.
     # @api public
-    #: (String name, String | Numeric | bool | Time | Date value, ?type: ::Symbol?, ?link_target: String?) -> void
+    #: (String | ::Symbol name, String | ::Symbol | Numeric | bool | Time | Date value, ?type: ::Symbol?, ?link_target: (String | ::Symbol)?) -> void
     def custom_property(name, value, type: nil, link_target: nil)
       check_open!
       raise ArgumentError, "custom property value must not be nil" if value.nil?
 
-      DslHelpers.check_option_types(:custom_property, { link_target: link_target })
+      link_target = DslHelpers.check_option_types(:custom_property, { link_target: link_target }).fetch(:link_target)
 
       name = DslHelpers.given_name("the name of a custom property", name)
       if @strict_excel_mode

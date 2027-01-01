@@ -163,6 +163,10 @@ module Xlsxrb
       # : (Elements::Formula? formula, (Symbol | String)? type, untyped ref, untyped shared_index, untyped always) -> String
       def formula_attributes: (Elements::Formula? formula, (Symbol | String)? type, untyped ref, untyped shared_index, untyped always) -> String
 
+      # Writes the text of a Symbol that is given for the value of a cell (ADR 0069), after the start of the cell.
+      # : (String buf, Symbol value, untyped shared_strings) -> void
+      def append_symbol: (String buf, Symbol value, untyped shared_strings) -> void
+
       # Writes a cell for write_styled_cells whose value is a formula, rich text, BigDecimal,
       # cell error, or another value that write_styled_cells does not write itself.
       def write_complex_cell: (untyped buf, untyped col_ref, untyped row_num_str, untyped value, untyped style_id, untyped shared_strings) -> untyped

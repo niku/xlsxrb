@@ -294,8 +294,9 @@ module Xlsxrb
       #
       # @raise [ArgumentError] If the name is not a String.
       # @api private
-      #: (String filename) -> String
+      #: (String | Symbol filename) -> String
       def self.content_type_of(filename)
+        filename = filename.name if filename.is_a?(Symbol)
         DslHelpers.reject_value("Elements::Image filename", "a String", filename) unless filename.is_a?(String)
         MIME_TYPES.fetch(File.extname(filename).delete_prefix(".").downcase, "application/octet-stream")
       end

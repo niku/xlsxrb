@@ -326,7 +326,7 @@ module Xlsxrb
   # @example Create a formula that spills its results
   #   formula = Xlsxrb.formula("UNIQUE(A1:A10)", dynamic: true)
   #
-  # @param expression [String] The formula expression without leading '=' (e.g. "SUM(A1:A10)").
+  # @param expression [String, Symbol] The formula expression without leading '=' (e.g. "SUM(A1:A10)").
   # @param cached_value [Object, nil] Optional precomputed value for readers that do not evaluate formulas.
   # @param type [Symbol, nil] Formula type (:shared, :array, etc.).
   # @param ref [String, nil] Target cell or range reference (e.g. "A1:C1").
@@ -334,9 +334,9 @@ module Xlsxrb
   # @param dynamic [Boolean, nil] Whether the results spill into as many cells as they need, as those of UNIQUE,
   #   SORT, and FILTER do when they are entered in Excel. Excel shows only the first result of such a formula without it.
   # @return [Elements::Formula]
-  # @raise [ArgumentError] If +expression+ is not a String, or is empty in a formula that is not shared.
+  # @raise [ArgumentError] If +expression+ is neither a String nor a Symbol, or is empty in a formula that is not shared.
   # @api public
-  #: (String expression, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil), ?type: Symbol?, ?ref: (String | Symbol)?, ?shared_index: Integer?, ?dynamic: bool?) -> Elements::Formula
+  #: ((String | Symbol) expression, ?cached_value: (String | Symbol | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil), ?type: Symbol?, ?ref: (String | Symbol)?, ?shared_index: Integer?, ?dynamic: bool?) -> Elements::Formula
   def self.formula(expression, cached_value: nil, type: nil, ref: nil, shared_index: nil, dynamic: nil)
     normalized_type = Elements::Enums.normalize_input!(:formula_type, type, name: :type) || (shared_index ? :shared : nil)
     expression = check_formula_expression!(expression, "formula", allow_empty: normalized_type == :shared)
@@ -361,13 +361,13 @@ module Xlsxrb
   # @example Create a shared formula follower
   #   formula = Xlsxrb.shared_formula(shared_index: 0)
   #
-  # @param expression [String, nil] The formula expression (nil for follower cells).
+  # @param expression [String, Symbol, nil] The formula expression (nil for follower cells).
   # @param shared_index [Integer, nil] Shared formula group index (0-based).
   # @param ref [String, nil] Target range for master cell (e.g. "B2:B10").
   # @param cached_value [Object, nil] Optional precomputed value.
   # @return [Elements::Formula]
   # @api public
-  #: (?String? expression, ?shared_index: Integer?, ?ref: (String | Symbol)?, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil)) -> Elements::Formula
+  #: (?(String | Symbol)? expression, ?shared_index: Integer?, ?ref: (String | Symbol)?, ?cached_value: (String | Symbol | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil)) -> Elements::Formula
   def self.shared_formula(expression = nil, shared_index: nil, ref: nil, cached_value: nil)
     raise ArgumentError, "shared_index is required for shared formula" if shared_index.nil?
 
@@ -392,12 +392,12 @@ module Xlsxrb
   # @example Create a dynamic array formula
   #   formula = Xlsxrb.array_formula("SORT(UNIQUE(A1:A10))", ref: "D1")
   #
-  # @param expression [String] The formula expression without leading '='.
+  # @param expression [String, Symbol] The formula expression without leading '='.
   # @param ref [String, nil] Target cell or range reference (keyword).
   # @param cached_value [Object, nil] Optional precomputed value.
   # @return [Elements::Formula]
   # @api public
-  #: (String expression, ?ref: (String | Symbol)?, ?cached_value: (String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil), **untyped attrs) -> Elements::Formula
+  #: ((String | Symbol) expression, ?ref: (String | Symbol)?, ?cached_value: (String | Symbol | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil), **untyped attrs) -> Elements::Formula
   def self.array_formula(expression, ref: nil, cached_value: nil, **attrs)
     expression = check_formula_expression!(expression, "array_formula", allow_empty: false)
     ref = DslHelpers.range_ref!(ref, context: "array_formula") unless ref.nil?
@@ -1519,11 +1519,12 @@ module Xlsxrb
   class << self
     private
 
-    # Returns +expression+ in UTF-8, or raises ArgumentError unless it is a String with something after an optional
+    # Returns +expression+ in UTF-8, or raises ArgumentError unless it is a String or a Symbol with something after an optional
     # leading "=". A cell that follows a shared formula has no expression of its own, so an
     # empty one is allowed there.
     #: (untyped expression, String context, allow_empty: bool) -> String
     def check_formula_expression!(expression, context, allow_empty:)
+      expression = expression.name if expression.is_a?(Symbol)
       raise ArgumentError, "#{context} expression must be a String (got #{expression.inspect})" unless expression.is_a?(String)
 
       expression = Ooxml::XmlBuilder.valid_text!(Ooxml::Utils.utf8_text(expression))

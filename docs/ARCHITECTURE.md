@@ -456,6 +456,7 @@ The images, shapes, charts, and pivot tables of a loaded workbook have no `unmap
 * What `Elements::*.new` and `with` reject, and what they leave to `errors`:
   - A keyword that the class does not have, a value of another type than the attribute has, and a Symbol that is no value of the enumeration raise `ArgumentError`. No file can hold them as they are given.
   - A number outside the range of the file format or of Excel, and a combination that Excel does not open, make an object, and `errors` names them. A file that is read can have them.
+  - A Symbol given for a text in the caller's words is held as a String, by the builders and by the value objects ([ADR 0069](adr/0069-a-symbol-given-for-a-text-is-held-as-a-string.md)). A text whose words Excel or the specification fixes, such as a number format or a language, takes no Symbol; its type in the tables of `DslHelpers` is `:word`.
   - A String that a file has where the library knows no Symbol for it is kept, so that the file is written as it was read.
   - The word that a file has for a value, such as `"landscape"`, raises too: the attributes take the Symbol. `DslHelpers.check_given_values` compares what a caller gives with the types that the builders check. It does not run for the calls of the library, so that a file is read as it is. The attributes that take another value are listed with their reasons in `GIVEN_EXCEPTIONS` in `test/contract/removed_names_test.rb`.
 

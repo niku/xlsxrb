@@ -228,7 +228,13 @@ module Xlsxrb
       while col_index < max_len
         val = col_index < values.size ? values[col_index] : nil
         supported = val.nil? || val.is_a?(String) || val.is_a?(Integer) || (val.is_a?(Numeric) && Elements::Cell.valid_number?(val)) || val.is_a?(TrueClass) || val.is_a?(FalseClass) || val.is_a?(Date) || val.is_a?(Time) || val.is_a?(Elements::Formula) || val.is_a?(Elements::RichText) || val.is_a?(Elements::CellError)
-        raise DslHelpers.unsupported_cell_value(val, "#{Elements::Cell._column_letter(col_index)}#{row_index + 1}") unless supported
+        unless supported
+          raise DslHelpers.unsupported_cell_value(val, "#{Elements::Cell._column_letter(col_index)}#{row_index + 1}") unless val.is_a?(Symbol)
+
+          values = values.dup unless values_copied
+          values_copied = true
+          val = values[col_index] = val.name
+        end
 
         if val.is_a?(String) && !val.encoding.equal?(Encoding::UTF_8) && !val.ascii_only?
           unless values_copied
@@ -900,7 +906,7 @@ module Xlsxrb
     # @param provider_id [String, nil] Optional provider ID.
     # @return [void]
     # @api public
-    #: (String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
+    #: (String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?id: (String | Symbol)?, ?parent_id: (String | Symbol)?, ?resolved: bool?, ?author_id: (String | Symbol)?, ?provider_id: String?) -> void
     def threaded_comment(cell, text, author: "Author", created: nil, id: nil, parent_id: nil, resolved: false, author_id: nil, provider_id: nil)
       check_open!
       ref_str = DslHelpers.cell_ref!(cell, context: "threaded_comment")
@@ -1510,7 +1516,7 @@ module Xlsxrb
       case data
       when Hash
         DslHelpers.reject_removed_keywords(data, { removed: { ext: :extension, file_data: :data } }, "background_image")
-        inferred_ext = data[:extension] || (data[:filename] && File.extname(data[:filename]).delete_prefix("."))
+        inferred_ext = data[:extension] || (data[:filename] && File.extname(data[:filename].to_s).delete_prefix("."))
         data = data[:data]
       when Elements::Image
         inferred_ext = File.extname(data.filename).delete_prefix(".").downcase

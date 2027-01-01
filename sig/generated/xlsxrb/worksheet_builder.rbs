@@ -406,8 +406,8 @@ module Xlsxrb
     # @param provider_id [String, nil] Optional provider ID.
     # @return [void]
     # @api public
-    # : (String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
-    def threaded_comment: (String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
+    # : (String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?id: (String | Symbol)?, ?parent_id: (String | Symbol)?, ?resolved: bool?, ?author_id: (String | Symbol)?, ?provider_id: String?) -> void
+    def threaded_comment: (String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?id: (String | Symbol)?, ?parent_id: (String | Symbol)?, ?resolved: bool?, ?author_id: (String | Symbol)?, ?provider_id: String?) -> void
 
     # Adds a sparkline group to the sheet.
     #

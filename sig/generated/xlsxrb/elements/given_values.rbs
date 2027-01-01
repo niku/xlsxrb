@@ -15,6 +15,15 @@ module Xlsxrb
     # : untyped
     GIVEN_KINDS: untyped
 
+    # Returns +given+ with a String in the place of each Symbol that is given for a text in the caller's words (ADR 0069).
+    #
+    # @param klass [Class] The class of the object.
+    # @param given [Hash{Symbol => Object}] The keywords that it is made with.
+    # @return [Hash{Symbol => Object}]
+    # @api private
+    # : (untyped klass, Hash[Symbol, untyped] given) -> Hash[Symbol, untyped]
+    def self.held_strings: (untyped klass, Hash[Symbol, untyped] given) -> Hash[Symbol, untyped]
+
     # Returns what a caller gives to a value object and what its attributes do not take:
     # a value of another type, a Symbol that is no value of the enumeration, and the word that a file has for one
     # that is. nil and a String that the library knows no Symbol for are taken. A part that is given as a

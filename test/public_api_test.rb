@@ -472,7 +472,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "formula helpers raise for an expression that is not a String or is empty" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
-    [nil, 1, :a].each do |expression|
+    [nil, 1, ["a"]].each do |expression|
       assert_raise(ArgumentError.new("formula expression must be a String (got #{expression.inspect})")) { Xlsxrb.formula(expression) }
       assert_raise(ArgumentError.new("array_formula expression must be a String (got #{expression.inspect})")) { Xlsxrb.array_formula(expression, ref: "A1:A2") }
     end
@@ -837,7 +837,7 @@ class PublicApiTest < Test::Unit::TestCase
   test "cell values that a cell cannot hold are rejected when built and when streamed" do
     modes = { build: ->(&block) { Xlsxrb.build(&block) }, write: ->(&block) { Xlsxrb.write(StringIO.new, &block) } }
     cell = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([1]) } }.sheets.first.rows.first.cells.first
-    [1r / 3, Complex(1, 2), :a, cell].each do |value|
+    [1r / 3, Complex(1, 2), /a/, cell].each do |value|
       shown = value.inspect.then { |text| text.length > 100 ? "#{text[0, 100]}..." : text }
       message = "Invalid cell value type or value: #{value.class} for value #{shown}; give its text, such as value.to_s, or a number (cell A1)"
       message = "An Elements::Cell is no value of a cell; give its value, as cell.value or row.values (cell A1)" if value.is_a?(Xlsxrb::Elements::Cell)
@@ -961,7 +961,7 @@ class PublicApiTest < Test::Unit::TestCase
       { font: { italic: 1 } } => "Invalid italic: 1 (expected true or false)",
       { font_size: -1 } => "Invalid font_size: -1 (expected a number in 1.0..409.0)",
       { font: { size: "12" } } => 'Invalid font_size: "12" (expected a number in 1.0..409.0)',
-      { font_name: :Arial } => "Invalid font_name: :Arial (expected a String)",
+      { font_name: 1 } => "Invalid font_name: 1 (expected a String)",
       { text_rotation: 999 } => "Invalid text_rotation: 999 (expected an Integer in -90..180 or an Integer in 255..255)",
       { alignment: { indent: "2" } } => 'Invalid indent: "2" (expected an Integer in 0..250)',
       { alignment: { reading_order: :rtl } } => "Invalid reading_order: :rtl (expected an Integer in 0..2)",

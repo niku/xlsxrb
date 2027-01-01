@@ -200,7 +200,9 @@ module Xlsxrb
 
     # Checks attribute values against the types that a value object declares in ATTRIBUTE_TYPES.
     #
-    # A type is +:boolean+ (true or false), +:string+, +:number+ (a finite Integer or Float),
+    # A type is +:boolean+ (true or false), +:string+ (a text in the caller's words, for which a Symbol is held
+    # as a String, see {strings}), +:word+ (a String whose words Excel or the specification
+    # fixes, or the bytes of a file), +:number+ (a finite Integer or Float),
     # a Range of Integers (an Integer inside it), a Range of Floats (a finite Integer or Float
     # inside it), or an Array of types (a value that matches any of them). nil matches every type,
     # because every attribute can be left out.
@@ -243,6 +245,21 @@ module Xlsxrb
       # @raise [ArgumentError] If a value does not match its declared type.
       # : (Class klass, Hash[Symbol, untyped] attributes) -> Hash[Symbol, untyped]
       def self.check!: (Class klass, Hash[Symbol, untyped] attributes) -> Hash[Symbol, untyped]
+
+      # The types of a text in the caller's words.
+      STRINGS: untyped
+
+      # Returns +given+ with a String in the place of each Symbol that is given for a text in the caller's words (ADR 0069).
+      #
+      # @param types [Hash{Symbol => Object}] The types by the names of the attributes.
+      # @param given [Hash{Symbol => Object}] Attribute values by name.
+      # @return [Hash{Symbol => Object}]
+      # : (Hash[Symbol, untyped] types, Hash[Symbol, untyped] given) -> Hash[Symbol, untyped]
+      def self.strings: (Hash[Symbol, untyped] types, Hash[Symbol, untyped] given) -> Hash[Symbol, untyped]
+
+      # Whether +type+ is that of a text in the caller's words.
+      # : (untyped type) -> bool
+      def self.string?: (untyped type) -> bool
 
       # Returns whether +value+ matches +type+.
       # : (untyped type, untyped value) -> bool

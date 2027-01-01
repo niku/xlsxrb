@@ -2550,7 +2550,7 @@ module Xlsxrb
     # canonical Symbol of the category +argument+, given as its OOXML token), +:number+ (a number
     # as {drawing_number} takes it for +argument+), +:text_points+ (a number of points in the
     # Range +argument+, given in hundredths of a point), +:integer+ (an Integer in the Range
-    # +argument+), +:string+ (a String), +:part+ (a Hash of the keys +argument+), +:list+ (an
+    # +argument+), +:string+ (a String, or a Symbol for its text), +:word+ (a String), +:part+ (a Hash of the keys +argument+), +:list+ (an
     # Array of such Hashes), or the name of the method that converts the value.
     #
     # @api private
@@ -4401,7 +4401,7 @@ module Xlsxrb
     #
     # @param method [Symbol] A key of OPTION_TYPES.
     # @param options [Hash{Symbol => Object}] The options by the names they are held under.
-    # @return [Hash{Symbol => Object}] +options+
+    # @return [Hash{Symbol => Object}] +options+, with a String for each Symbol that is a text in the caller's words
     # @raise [ArgumentError] If there is one.
     # @api private
     # : (Symbol method, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]

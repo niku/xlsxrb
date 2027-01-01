@@ -245,7 +245,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_raise(ArgumentError.new('Invalid fit_to_page: "yes" (expected true or false)')) do
       Xlsxrb::DslHelpers.normalize_sheet_properties_options(fit_to_page: "yes", tab_color: "not a color")
     end
-    assert_raise(ArgumentError.new("Invalid code_name: :a (expected a String)")) { Xlsxrb::DslHelpers.normalize_sheet_properties_options(code_name: :a) }
+    assert_raise(ArgumentError.new("Invalid code_name: 1 (expected a String)")) { Xlsxrb::DslHelpers.normalize_sheet_properties_options(code_name: 1) }
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
     assert_raise_message(/unknown keyword: "fit_to_page"/) { Xlsxrb::DslHelpers.normalize_sheet_properties_options("fit_to_page" => true) }
@@ -4990,7 +4990,7 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     )
     assert_equal({ f_locks_text: true, no_grp: 0, no_rot: true }, helpers.held_shape_keywords({ locks_text: true, no_group: false, no_rotation: true, text_link: nil }, "shape"))
     {
-      { text_link: :a1 } => "Invalid shape text_link: :a1 (expected a String)", { locks_text: 1 } => "Invalid shape locks_text: 1 (expected true or false)",
+      { text_link: 1 } => "Invalid shape text_link: 1 (expected a String)", { locks_text: 1 } => "Invalid shape locks_text: 1 (expected true or false)",
       { no_group: "yes" } => "Invalid shape no_group: \"yes\" (expected true or false)", { no_rotation: 0 } => "Invalid shape no_rotation: 0 (expected true or false)",
       { adjust_values: [{ formula: "val 1" }] } => "Missing shape adjust_values: [{ name: }]",
       { adjust_values: [{ name: "adj", formula: 25_000 }] } => "Invalid shape adjust_values: [{ formula: }]: 25000 (expected a String)",
@@ -5079,7 +5079,9 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
     assert_equal({ scheme: "accent1" }, helpers.shape_value(:shape_held_color, nil, { scheme: :accent1 }, [:k], "shape"))
     assert_raise(ArgumentError.new("Invalid chart a: { k: }: 1 (expected true or false)")) { helpers.shape_value(:mark, nil, 1, %i[a k], "chart") }
     assert_raise(ArgumentError.new("Invalid chart a: { k: }: 410 (expected a number from 1 to 409, in points)")) { helpers.shape_value(:text_points, 1..409, 410, %i[a k], "chart") }
-    assert_raise(ArgumentError.new("Invalid chart a: { k: }: :arial (expected a String)")) { helpers.shape_value(:string, nil, :arial, %i[a k], "chart") }
+    assert_equal("arial", helpers.shape_value(:string, nil, :arial, %i[a k], "chart"))
+    assert_raise(ArgumentError.new("Invalid chart a: { k: }: 1 (expected a String)")) { helpers.shape_value(:string, nil, 1, %i[a k], "chart") }
+    assert_raise(ArgumentError.new("Invalid chart a: { k: }: :\"en-US\" (expected a String)")) { helpers.shape_value(:word, nil, :"en-US", %i[a k], "chart") }
     assert_equal("ctr", helpers.shape_value(:enum, :rect_alignment, :center, [:k], "shape"))
     assert_equal("ctr", helpers.shape_value(:enum, :text_anchor, :center, [:k], "shape"))
     assert_equal("just", helpers.shape_value(:enum, :text_anchor, :justify, [:k], "shape"))
@@ -5179,8 +5181,8 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
       { type: :none, size: 0.5 } => "Invalid chart paragraph: { bullet: { size: } }: 0.5 (expected a number from 1 to 4000, in points)",
       { type: :auto_number, auto_type: :arabic_period, start_at: 0 } => "Invalid chart paragraph: { bullet: { start_at: } }: 0 (expected an Integer from 1 to 32767)",
       { type: :auto_number, auto_type: :arabic_period, start_at: 32_768 } => "Invalid chart paragraph: { bullet: { start_at: } }: 32768 (expected an Integer from 1 to 32767)",
-      { type: :character, character: :star } => "Invalid chart paragraph: { bullet: { character: } }: :star (expected a String)",
-      { type: :none, font_name: :arial } => "Invalid chart paragraph: { bullet: { font_name: } }: :arial (expected a String)",
+      { type: :character, character: 1 } => "Invalid chart paragraph: { bullet: { character: } }: 1 (expected a String)",
+      { type: :none, font_name: 1 } => "Invalid chart paragraph: { bullet: { font_name: } }: 1 (expected a String)",
       { type: :none, char: "*" } => "unknown keyword: :char for #{label}; use :character",
       { type: :none, color: { rgb: "FF0000", alpha: 1 } } => "chart paragraph: { bullet: { color: } } takes alpha: and transforms: with scheme: only; with rgb: they are not available for chart yet",
       5 => "Invalid #{label} 5 (expected a Hash)"
@@ -5319,7 +5321,7 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
       [{ runs: [{ font: {} }] }] => "Missing chart paragraphs: [{ runs: [{ text: }] }]",
       [{ runs: ["a"] }] => "Invalid chart paragraphs: [{ runs: }] \"a\" (expected a Hash)",
       [{ runs: "a" }] => "Invalid chart paragraphs: [{ runs: }]: \"a\" (expected an Array of Hashes)",
-      [{ runs: [{ text: :a }] }] => "Invalid chart paragraphs: [{ runs: [{ text: }] }]: :a (expected a String)",
+      [{ runs: [{ text: 1 }] }] => "Invalid chart paragraphs: [{ runs: [{ text: }] }]: 1 (expected a String)",
       [{ runs: [{ text: "a", font: { size: 1400 } }] }] => "Invalid chart paragraphs: [{ runs: [{ font: { size: } }] }]: 1400 (expected a number from 1 to 409, in points)",
       ["a"] => "Invalid chart paragraphs: \"a\" (expected a Hash)",
       "a" => "Invalid chart paragraphs: \"a\" (expected an Array of Hashes)",
@@ -5519,7 +5521,7 @@ class DslHelpersShapeKeywordsTest < Test::Unit::TestCase
       { kerning: 4001 } => "Invalid shape font: { kerning: }: 4001 (expected a number from 0 to 4000, in points)",
       { bold: 1 } => "Invalid shape font: { bold: }: 1 (expected true or false)",
       { underline_fill_follows_text: "yes" } => "Invalid shape font: { underline_fill_follows_text: }: \"yes\" (expected true or false)",
-      { name: :arial } => "Invalid shape font: { name: }: :arial (expected a String)",
+      { name: 1 } => "Invalid shape font: { name: }: 1 (expected a String)",
       { kern: 1 } => "unknown keyword: :kern for shape font:; use :kerning",
       { ea_font: "x" } => "unknown keyword: :ea_font for shape font:; use :east_asian_font",
       { line_color: "FF0000" } => "unknown keyword: :line_color for shape font:",
@@ -6879,7 +6881,7 @@ class DslHelpersPasswordTest < Test::Unit::TestCase
     end
     %i[legacy_password_hash legacy_revisions_password_hash].each do |key|
       [Class.new(String).new("aB09"), nil].each { |value| assert_equal(value, helpers.normalize_workbook_protection({ key => value })[key]) }
-      ["ABC", "ABCDE", "ABCG", 1234, :ABCD].each do |value|
+      ["ABC", "ABCDE", "ABCG", 1234, :ABC].each do |value|
         assert_raise(ArgumentError.new("#{key} must be a 4-character hexadecimal string")) { helpers.normalize_workbook_protection({ key => value }) }
       end
     end

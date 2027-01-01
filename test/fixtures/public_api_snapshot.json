@@ -701,7 +701,7 @@
     "Xlsxrb.array_formula": {
       "kind": "method",
       "signatures": [
-        "(String expression, ?ref: (String | Symbol)?, ?cached_value: String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil, **untyped attrs) -> Elements::Formula"
+        "(String | Symbol expression, ?ref: (String | Symbol)?, ?cached_value: String | Symbol | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil, **untyped attrs) -> Elements::Formula"
       ],
       "deprecated": false
     },
@@ -771,7 +771,7 @@
     "Xlsxrb.formula": {
       "kind": "method",
       "signatures": [
-        "(String expression, ?cached_value: String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil, ?type: Symbol?, ?ref: (String | Symbol)?, ?shared_index: Integer?, ?dynamic: bool?) -> Elements::Formula"
+        "(String | Symbol expression, ?cached_value: String | Symbol | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil, ?type: Symbol?, ?ref: (String | Symbol)?, ?shared_index: Integer?, ?dynamic: bool?) -> Elements::Formula"
       ],
       "deprecated": false
     },
@@ -848,7 +848,7 @@
     "Xlsxrb.shared_formula": {
       "kind": "method",
       "signatures": [
-        "(?String? expression, ?shared_index: Integer?, ?ref: (String | Symbol)?, ?cached_value: String | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil) -> Elements::Formula"
+        "(?(String | Symbol)? expression, ?shared_index: Integer?, ?ref: (String | Symbol)?, ?cached_value: String | Symbol | Numeric | bool | Date | Time | _TimeLike | Elements::CellError | nil) -> Elements::Formula"
       ],
       "deprecated": false
     },
@@ -13268,7 +13268,7 @@
     "Xlsxrb::StreamWriter#custom_property": {
       "kind": "method",
       "signatures": [
-        "(String name, String | Numeric | bool | Time | Date value, ?type: ::Symbol?, ?link_target: String?) -> void"
+        "(String | ::Symbol name, String | ::Symbol | Numeric | bool | Time | Date value, ?type: ::Symbol?, ?link_target: (String | ::Symbol)?) -> void"
       ],
       "deprecated": false
     },
@@ -14054,7 +14054,7 @@
     "Xlsxrb::StreamWriter::WorksheetProxy#threaded_comment": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void"
+        "(String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?id: (String | Symbol)?, ?parent_id: (String | Symbol)?, ?resolved: bool?, ?author_id: (String | Symbol)?, ?provider_id: String?) -> void"
       ],
       "deprecated": false
     },
@@ -14911,7 +14911,7 @@
     "Xlsxrb::WorkbookBuilder#custom_property": {
       "kind": "method",
       "signatures": [
-        "(String name, String | Numeric | bool | Time | Date value, ?type: ::Symbol?, ?link_target: String?) -> void"
+        "(String | ::Symbol name, String | ::Symbol | Numeric | bool | Time | Date value, ?type: ::Symbol?, ?link_target: (String | ::Symbol)?) -> void"
       ],
       "deprecated": false
     },
@@ -15690,7 +15690,7 @@
     "Xlsxrb::WorksheetBuilder#threaded_comment": {
       "kind": "method",
       "signatures": [
-        "(String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void"
+        "(String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?id: (String | Symbol)?, ?parent_id: (String | Symbol)?, ?resolved: bool?, ?author_id: (String | Symbol)?, ?provider_id: String?) -> void"
       ],
       "deprecated": false
     },

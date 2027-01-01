@@ -355,7 +355,7 @@ class StyleBuilderTest < Test::Unit::TestCase
       bold: ["false", boolean], italic: [1, boolean], strike: [0, boolean], outline: [:a, boolean], shadow: ["", boolean],
       condense: [1, boolean], extend: [1, boolean], superscript: ["x", boolean], subscript: ["x", boolean],
       wrap_text: ["yes", boolean], shrink_to_fit: [1, boolean], locked: [0, boolean], hidden: ["x", boolean], border_outline: [1, boolean],
-      font_name: [:Arial, "(expected a String)"], font_size: [0.5, "(expected a number in 1.0..409.0)"],
+      font_name: [1, "(expected a String)"], font_size: [0.5, "(expected a number in 1.0..409.0)"],
       indent: [251, "(expected an Integer in 0..250)"], text_rotation: [181, "(expected an Integer in -90..180 or an Integer in 255..255)"],
       number_format: [:date, "(expected an Integer in 0..4294967295 or a String)"]
     }.each do |name, (value, expected)|

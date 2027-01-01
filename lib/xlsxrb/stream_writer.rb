@@ -993,7 +993,7 @@ module Xlsxrb
       # @param provider_id [String, nil] Optional provider ID.
       # @return [void]
       # @api public
-      #: (String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
+      #: (String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?id: (String | Symbol)?, ?parent_id: (String | Symbol)?, ?resolved: bool?, ?author_id: (String | Symbol)?, ?provider_id: String?) -> void
       def threaded_comment(...)
         raise inactive_sheet_error if @writer.current_sheet != @sheet_name
 
@@ -2354,12 +2354,12 @@ module Xlsxrb
     # @raise [ArgumentError] In +strict_excel_mode+, if +name+ differs only by letter case from the
     #   name of a property given earlier. Excel takes the two for one name and does not open the file.
     # @api public
-    #: (String name, String | Numeric | bool | Time | Date value, ?type: ::Symbol?, ?link_target: String?) -> void
+    #: (String | ::Symbol name, String | ::Symbol | Numeric | bool | Time | Date value, ?type: ::Symbol?, ?link_target: (String | ::Symbol)?) -> void
     def custom_property(name, value, type: nil, link_target: nil)
       check_open!
       raise ArgumentError, "custom property value must not be nil" if value.nil?
 
-      DslHelpers.check_option_types(:custom_property, { link_target: link_target })
+      link_target = DslHelpers.check_option_types(:custom_property, { link_target: link_target }).fetch(:link_target)
 
       name = DslHelpers.given_name("the name of a custom property", name)
       if @strict_excel_mode
@@ -3173,7 +3173,7 @@ module Xlsxrb
       case data
       when Hash
         DslHelpers.reject_removed_keywords(data, { removed: { ext: :extension, file_data: :data } }, "background_image")
-        inferred_ext = data[:extension] || (data[:filename] && File.extname(data[:filename]).delete_prefix("."))
+        inferred_ext = data[:extension] || (data[:filename] && File.extname(data[:filename].to_s).delete_prefix("."))
         data = data[:data]
       when Elements::Image
         inferred_ext = File.extname(data.filename).delete_prefix(".").downcase
@@ -3678,7 +3678,9 @@ module Xlsxrb
       values = lambda do |row|
         next [] if row >= @current_row_index
 
-        @current_held_rows[row] || (@current_last_values if row == @current_last_index)
+        held = @current_held_rows[row] || (@current_last_values if row == @current_last_index)
+        # The values are held as they were given, and a Symbol is written as a text.
+        held&.map { |value| value.is_a?(Symbol) ? value.name : value }
       end
       @current_tables.each do |table|
         ExcelInput.check_table_header(table, &values)

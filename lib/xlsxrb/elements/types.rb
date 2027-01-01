@@ -86,7 +86,7 @@ module Xlsxrb
       # @rbs %a{rbs:test:skip}
       #: (*untyped args, **untyped kwargs) -> untyped
       def new(*args, **kwargs)
-        kwargs = StrictKeywords.normalize(self, kwargs)
+        kwargs = DslHelpers.held_strings(self, StrictKeywords.normalize(self, kwargs))
         object = super
         DslHelpers.check_given_values(object, kwargs) if DslHelpers.rejected_values(object, kwargs).any? && !Deprecation.called_from_library?(through: "new")
         object
@@ -149,6 +149,7 @@ module Xlsxrb
       # @rbs %a{rbs:test:skip}
       #: (**untyped kwargs) -> untyped
       def new(**kwargs)
+        kwargs = DslHelpers.held_strings(self, kwargs)
         object = super
         DslHelpers.check_given_values(object, kwargs) if DslHelpers.rejected_values(object, kwargs).any? && !Deprecation.called_from_library?(through: "new")
         object
@@ -279,6 +280,7 @@ module Xlsxrb
         # @rbs %a{rbs:test:skip}
         #: (**untyped kwargs) -> untyped
         def new(**kwargs)
+          kwargs = DslHelpers.held_strings(self, kwargs)
           DslHelpers.check_part_values(self, kwargs) unless Deprecation.called_from_library?
           super
         end
@@ -292,6 +294,7 @@ module Xlsxrb
       # @rbs %a{rbs:test:skip}
       #: (**untyped changes) -> self
       def with(**changes)
+        changes = DslHelpers.held_strings(self.class, changes)
         DslHelpers.check_part_values(self.class, changes, to_h) unless Deprecation.called_from_library?(through: "with")
         super
       end
@@ -299,7 +302,9 @@ module Xlsxrb
 
     # Checks attribute values against the types that a value object declares in ATTRIBUTE_TYPES.
     #
-    # A type is +:boolean+ (true or false), +:string+, +:number+ (a finite Integer or Float),
+    # A type is +:boolean+ (true or false), +:string+ (a text in the caller's words, for which a Symbol is held
+    # as a String, see {strings}), +:word+ (a String whose words Excel or the specification
+    # fixes, or the bytes of a file), +:number+ (a finite Integer or Float),
     # a Range of Integers (an Integer inside it), a Range of Floats (a finite Integer or Float
     # inside it), or an Array of types (a value that matches any of them). nil matches every type,
     # because every attribute can be left out.
@@ -317,7 +322,7 @@ module Xlsxrb
       NON_NEGATIVE = (0.0..) #: Range[Float]
 
       NAMES = {
-        boolean: "true or false", string: "a String", base64: "a String in Base64", length: "a length with its unit, such as \"210mm\"", text: "a String or a Symbol", number: "a finite number",
+        boolean: "true or false", string: "a String", word: "a String", base64: "a String in Base64", length: "a length with its unit, such as \"210mm\"", text: "a String or a Symbol", number: "a finite number",
         integer: "an Integer", time: "a Time, a Date, or a String in ISO 8601",
         formula: "a formula, a number, a date, or true or false"
       }.freeze #: Hash[Symbol, String]
@@ -350,10 +355,32 @@ module Xlsxrb
       # @raise [ArgumentError] If a value does not match its declared type.
       #: (Class klass, Hash[Symbol, untyped] attributes) -> Hash[Symbol, untyped]
       def self.check!(klass, attributes)
+        attributes = strings(klass.const_get(:ATTRIBUTE_TYPES), attributes)
         message = errors(klass, attributes).first
         raise ArgumentError, message if message
 
         attributes
+      end
+
+      # The types of a text in the caller's words.
+      STRINGS = %i[string base64 length].freeze
+
+      # Returns +given+ with a String in the place of each Symbol that is given for a text in the caller's words (ADR 0069).
+      #
+      # @param types [Hash{Symbol => Object}] The types by the names of the attributes.
+      # @param given [Hash{Symbol => Object}] Attribute values by name.
+      # @return [Hash{Symbol => Object}]
+      #: (Hash[Symbol, untyped] types, Hash[Symbol, untyped] given) -> Hash[Symbol, untyped]
+      def self.strings(types, given)
+        return given if given.none? { |name, value| value.is_a?(Symbol) && string?(types[name]) }
+
+        given.to_h { |name, value| [name, value.is_a?(Symbol) && string?(types[name]) ? value.name : value] }
+      end
+
+      # Whether +type+ is that of a text in the caller's words.
+      #: (untyped type) -> bool
+      def self.string?(type)
+        type.is_a?(Array) ? type.any? { |alternative| string?(alternative) } : STRINGS.include?(type)
       end
 
       # Returns whether +value+ matches +type+.
@@ -362,7 +389,7 @@ module Xlsxrb
         case type
         when Array then type.any? { |alternative| match?(alternative, value) }
         when :boolean then [true, false].include?(value)
-        when :string then value.is_a?(String)
+        when :string, :word then value.is_a?(String)
         when :base64 then value.is_a?(String) && value.match?(BASE64)
         when :length then value.is_a?(String) && value.match?(LENGTH)
         when :text then value.is_a?(String) || value.instance_of?(Symbol)
@@ -638,6 +665,8 @@ module Xlsxrb
         case cached_value
         when nil, String, Numeric, true, false, Date, CellError
           nil
+        when Symbol
+          cached_value = cached_value.name
         else
           # is_a? also takes a value that claims to be a Time without being one, such as ActiveSupport::TimeWithZone.
           unless cached_value.is_a?(Time)
@@ -852,6 +881,7 @@ module Xlsxrb
       # @raise [ArgumentError] If +message+ is not a String.
       #: (message: String, ?sheet_index: Integer?, ?sheet_name: String?, ?row_index: Integer?, ?column_index: Integer?) -> void
       def initialize(message:, sheet_index: nil, sheet_name: nil, row_index: nil, column_index: nil)
+        message = message.name if message.is_a?(Symbol)
         raise ArgumentError, "message must be a String (got #{message.inspect})" unless message.is_a?(String)
 
         @message = -message

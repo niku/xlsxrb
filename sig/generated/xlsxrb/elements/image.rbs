@@ -201,8 +201,8 @@ module Xlsxrb
       #
       # @raise [ArgumentError] If the name is not a String.
       # @api private
-      # : (String filename) -> String
-      def self.content_type_of: (String filename) -> String
+      # : (String | Symbol filename) -> String
+      def self.content_type_of: (String | Symbol filename) -> String
 
       # Returns whether the image is hidden.
       #

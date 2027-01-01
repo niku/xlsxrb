@@ -79,6 +79,7 @@ module Xlsxrb
       def initialize(row_index:, column_index:, value: nil, formula: nil, style_index: nil, unmapped_data: nil, errors: nil, hyperlink: nil, comment: nil, raw_value: nil, number_format: nil, date1904: nil, threaded_comments: nil)
         @row_index = row_index
         @column_index = column_index
+        value = value.name if value.is_a?(Symbol)
         # A formula given as the value, as a row of a builder takes it, is the formula of the cell.
         if value.is_a?(Formula)
           formula ||= value

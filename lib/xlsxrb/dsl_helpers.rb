@@ -712,6 +712,7 @@ module Xlsxrb
       single = single.compact
       single.except(*values.keys).each_key { |key| reject_unwritten_keyword(key, (":filters without type:" if type == :filters && key == :filters), context) }
       # The specification of a worksheet has the type of a dynamic filter next to its own.
+      single = Elements::AttributeTypes.strings(values, single)
       check_criterion_values(*[single, values].map { |given| given.transform_keys(dynamic_type: :type) }, context)
       Elements::FilterColumn.from_spec(0, { type: type, **single, **held }).to_spec
     end
@@ -736,7 +737,7 @@ module Xlsxrb
       reject_value(context, form, parts) unless parts.is_a?(Array) && parts.all?(Hash)
       reject_value(context, "one or two conditions", parts) if values.key?(:operator) && !parts.size.between?(1, 2)
       parts.map do |part|
-        held = symbol_keys(part)
+        held = Elements::AttributeTypes.strings(values, symbol_keys(part))
         held.except(*values.keys).each_key { |key| reject_unwritten_keyword(key, nil, context) }
         check_criterion_values(held, values, context)
         held
@@ -1809,7 +1810,10 @@ module Xlsxrb
     def self.hash_password_option(opts)
       normalized = symbol_keys(opts)
       password = normalized.delete(:password)
-      %i[legacy_password_hash legacy_revisions_password_hash].each { |key| validate_legacy_password_hash!(key, normalized[key]) }
+      %i[legacy_password_hash legacy_revisions_password_hash].each do |key|
+        normalized[key] = normalized.fetch(key).name if normalized[key].is_a?(Symbol)
+        validate_legacy_password_hash!(key, normalized[key])
+      end
       return normalized if password.nil?
       raise ArgumentError, "password must be a non-empty String" unless password.is_a?(String) && !password.empty?
       raise ArgumentError, "cannot combine password with legacy_password_hash or pre-hashed SHA-512 fields" if normalized.values_at(*PREHASHED_PASSWORD_KEYS).any?
@@ -2145,6 +2149,7 @@ module Xlsxrb
     #: (untyped value, date1904: untyped) -> untyped
     def self.chart_cell_value(value, date1904:)
       value = value.cached_value if value.is_a?(Elements::Formula)
+      value = value.name if value.is_a?(Symbol)
       return value unless date?(value)
 
       system = date1904 ? true : false
@@ -3084,8 +3089,8 @@ module Xlsxrb
       return nil if columns.nil?
 
       case columns
-      when Integer, Symbol
-        letter = Elements::Cell._column_letter(Elements::Cell._column_index(columns))
+      when Integer
+        letter = Elements::Cell._column_letter(columns)
         "#{letter}:#{letter}"
       when Range
         run = column_run(columns)
@@ -4348,7 +4353,7 @@ module Xlsxrb
                                          bold: %i[bold flag], italic: %i[italic flag], size: [:size, :text_points, (1..409)],
                                          underline: %i[underline enum text_underline], strike: %i[strike enum text_strike], baseline: [:baseline, :number, ANY_PERCENT],
                                          spacing: [:spacing, :text_points, (-4000..4000)], kerning: [:kern, :text_points, (0..4000)], capitals: %i[cap enum text_capitals],
-                                         language: %i[lang string], alternative_language: %i[alt_lang string], no_proof: %i[no_proof flag],
+                                         language: %i[lang word], alternative_language: %i[alt_lang word], no_proof: %i[no_proof flag],
                                          normalize_height: %i[normalize_h flag], kumimoji: %i[kumimoji flag], dirty: %i[dirty flag], smart_tag_clean: %i[smt_clean flag],
                                          error: %i[err flag], bookmark: %i[bmk string], color: %i[color shape_held_color], highlight: %i[highlight shape_held_color],
                                          name: %i[name string], east_asian_font: %i[ea_font string], complex_script_font: %i[cs_font string], symbol_font: %i[sym_font string],
@@ -4426,7 +4431,7 @@ module Xlsxrb
     SHAPE_BULLET_KEYS = { "none" => %i[type].freeze, "char" => %i[type char].freeze, "auto" => %i[type auto_type start_at].freeze }.freeze
     SHAPE_AUTOFIT_KEYS = { "none" => %i[type].freeze, "shape" => %i[type].freeze, "normal" => %i[type font_scale ln_spc_reduction].freeze }.freeze
     # The keys of an entry of +adjust_values:+ that gives its formula as +formula:+.
-    SHAPE_ADJUST_VALUE = Ractor.make_shareable({ name: [:name, :string, nil, true], formula: [:fmla, :string, nil, true] })
+    SHAPE_ADJUST_VALUE = Ractor.make_shareable({ name: [:name, :word, nil, true], formula: [:fmla, :string, nil, true] })
     private_constant :SHAPE_NESTED_KEYWORDS, :SHAPE_FILL_COLOR, :SHAPE_LINE_COLOR, :SHAPE_LINE_NAMES,
                      :SHAPE_TEXT_KEYWORDS, :SHAPE_FONT, :SHAPE_FONT_LINE_NAMES, :SHAPE_COORDINATE, :SHAPE_TEXT_MARGIN, :SHAPE_TEXT_INDENT,
                      :SHAPE_SPACING_PERCENT, :SHAPE_SPACING, :SHAPE_TAB_STOP, :SHAPE_BULLET, :SHAPE_BULLET_NEEDS, :SHAPE_BULLET_PAIRS, :SHAPE_PARAGRAPH,
@@ -4550,7 +4555,7 @@ module Xlsxrb
       case key
       when :line then shape_line(value, context)
       when :fill then shape_fill(value, context)
-      when :text_link then { textlink: shape_string(value, [key], context).delete_prefix("=") }
+      when :text_link then { textlink: shape_string(value.is_a?(Symbol) ? value.name : value, [key], context).delete_prefix("=") }
       when :adjust_values then { adjust_values: shape_value(:list, SHAPE_ADJUST_VALUE, value, [key], context) }
       when :paragraph then shape_part(value, SHAPE_PARAGRAPH, [key], context).transform_keys { |name| :"text_#{name}" }
       else shape_field(SHAPE_PARTS.fetch(key), value, [key], context)
@@ -4598,7 +4603,7 @@ module Xlsxrb
     # canonical Symbol of the category +argument+, given as its OOXML token), +:number+ (a number
     # as {drawing_number} takes it for +argument+), +:text_points+ (a number of points in the
     # Range +argument+, given in hundredths of a point), +:integer+ (an Integer in the Range
-    # +argument+), +:string+ (a String), +:part+ (a Hash of the keys +argument+), +:list+ (an
+    # +argument+), +:string+ (a String, or a Symbol for its text), +:word+ (a String), +:part+ (a Hash of the keys +argument+), +:list+ (an
     # Array of such Hashes), or the name of the method that converts the value.
     #
     # @api private
@@ -4609,7 +4614,7 @@ module Xlsxrb
       when :bool then drawing_flag(value, path, context)
       when :mark then drawing_flag(value, path, context) || nil
       when :text_points then shape_text_points(value, argument, path, context)
-      when :string then shape_string(value, path, context)
+      when :string, :word then shape_string(kind == :string && value.is_a?(Symbol) ? value.name : value, path, context)
       when :integer then shape_integer(value, argument, path, context)
       when :list then drawing_list(value, path, context).map { |item| shape_part(item, argument, [*path[...-1], [path.last]], context) }
       when :enum then drawing_enum(argument, value, path, context)
@@ -4844,7 +4849,7 @@ module Xlsxrb
       when :number then Elements::DrawingUnits.from_ooxml(value, argument.fetch(1))
       when :list then nested_shape_list(value, argument) if value
       when :part then nested_shape_hash(value, argument) if value
-      when :string, :integer then value
+      when :string, :word, :integer then value
       else public_send(:"nested_#{kind}", value) if value
       end
     end
@@ -5249,6 +5254,8 @@ module Xlsxrb
         check_characters(format)
         return format
       else
+        value = value.name if type == :string && value.is_a?(Symbol)
+        value = value.map { |entry| entry.is_a?(Symbol) ? entry.name : entry } if %i[cache number_cache].include?(type) && value.is_a?(Array)
         form = chart_value_form(type, value)
         reject_value("#{chart_context(path)} #{key}", form, value) if form
       end
@@ -6513,7 +6520,7 @@ module Xlsxrb
       reject_dxf_of_font_and_fill(opts[:differential_format])
       opts = opts.except(*TARGET_KEYS)
 
-      check_option_types(:conditional_format, opts)
+      opts = check_option_types(:conditional_format, opts)
       opts[:text] = own_text(opts[:text].to_s) if opts[:text]
       type = opts[:type] || infer_conditional_format_type(opts)
       opts[:type] = type if type
@@ -7183,7 +7190,7 @@ module Xlsxrb
         opts = object_options(text, opts, { author: "Author", resolved: false }, "threaded_comment")
         text = text.text
       end
-      check_option_types(:threaded_comment, { text: text, **opts })
+      opts = check_option_types(:threaded_comment, { text: text, **opts })
       parent_id = opts[:parent_id]
       reject_value("threaded_comment parent_id", "the GUID of the comment that it answers", parent_id) if parent_id.is_a?(String) && !guid(parent_id).match?(GUID)
       check_comment_text("The threaded comment on #{ref}", text)
@@ -8321,11 +8328,12 @@ module Xlsxrb
 
     # The types of the options of the methods that write what they are given without declaring a type,
     # as {Elements::AttributeTypes} takes them, by the method and by the name the option is held under.
-    # A String that is held as it is given has the type +:string+, and one that is converted +:text+.
+    # A text for which a Symbol is held as a String has the type +:string+, one that the method converts itself
+    # +:text+, and a String whose words Excel or the specification fixes +:word+ (ADR 0069).
     option_typed = ->(type, *names) { names.to_h { |name| [name, type] }.freeze }
     option_integer = (-2_147_483_648..2_147_483_647)
     option_hash = {
-      algorithm_name: :string, **option_typed.call(:base64, :hash_value, :salt_value), spin_count: Elements::AttributeTypes::UNSIGNED_INT
+      algorithm_name: :word, **option_typed.call(:base64, :hash_value, :salt_value), spin_count: Elements::AttributeTypes::UNSIGNED_INT
     }.freeze
     option_drawing = {
       **option_typed.call(:string, :name, :title, :description, :macro),
@@ -8354,12 +8362,13 @@ module Xlsxrb
       workbook_protection: {
         **option_hash, **option_hash.transform_keys { |key| :"revisions_#{key}" },
         **option_typed.call(:boolean, :lock_structure, :lock_windows, :lock_revision),
-        **option_typed.call(:string, :workbook_password_character_set, :revisions_password_character_set)
+        **option_typed.call(:word, :workbook_password_character_set, :revisions_password_character_set)
       }.freeze,
       core_properties: {
         **option_typed.call(
-          :string, :title, :subject, :creator, :keywords, :description, :last_modified_by, :category, :content_status, :language
+          :string, :title, :subject, :creator, :keywords, :description, :last_modified_by, :category, :content_status
         ),
+        language: :word,
         revision: [:string, Elements::AttributeTypes::UNSIGNED_INT].freeze
       }.freeze,
       app_properties: {
@@ -8387,7 +8396,7 @@ module Xlsxrb
       }.freeze,
       comment: { text: %i[text number].freeze, author: :text, visible: :boolean }.freeze,
       hyperlink: { url: :text, **option_typed.call(%i[text number].freeze, :display, :tooltip, :location) }.freeze,
-      threaded_comment: { text: %i[text number].freeze, **option_typed.call(:string, :author, :author_id, :provider_id, :parent_id), resolved: :boolean }.freeze,
+      threaded_comment: { text: %i[text number].freeze, **option_typed.call(:string, :author, :author_id, :parent_id), provider_id: :word, resolved: :boolean }.freeze,
       defined_name: { hidden: :boolean, sheet: :text, comment: %i[text number].freeze }.freeze,
       cell_style: {
         **option_typed.call(:boolean, :hidden, :custom_builtin), builtin_id: Elements::AttributeTypes::UNSIGNED_INT, outline_level: Elements::AttributeTypes::OUTLINE_LEVEL
@@ -8395,7 +8404,7 @@ module Xlsxrb
       sort_state: option_typed.call(:boolean, *SORT_STATE_FLAGS),
       sheet: { **option_typed.call(:boolean, :active, :hidden), code_name: :text }.freeze,
       custom_property: { link_target: :string }.freeze,
-      image: { **option_drawing, **option_typed.call(:string, :filename, :content_type), **option_typed.call(:boolean, :no_change_aspect, :no_crop) }.freeze,
+      image: { **option_drawing, filename: :string, content_type: :word, **option_typed.call(:boolean, :no_change_aspect, :no_crop) }.freeze,
       shape: { id: Elements::AttributeTypes::UNSIGNED_INT, **option_drawing, text: %i[text number].freeze }.freeze
     }.freeze
     private_constant :OPTION_TYPES
@@ -8404,11 +8413,12 @@ module Xlsxrb
     #
     # @param method [Symbol] A key of OPTION_TYPES.
     # @param options [Hash{Symbol => Object}] The options by the names they are held under.
-    # @return [Hash{Symbol => Object}] +options+
+    # @return [Hash{Symbol => Object}] +options+, with a String for each Symbol that is a text in the caller's words
     # @raise [ArgumentError] If there is one.
     # @api private
     #: (Symbol method, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
     def self.check_option_types(method, options)
+      options = Elements::AttributeTypes.strings(OPTION_TYPES.fetch(method), options)
       OPTION_TYPES.fetch(method).each do |key, type|
         value = options[key]
         form = value_form(type, value)
@@ -8576,7 +8586,7 @@ module Xlsxrb
     # @api private
     #: (Hash[untyped, untyped] cache) -> Hash[Symbol, untyped]
     def self.pivot_cache(cache)
-      cache = symbol_keys(cache)
+      cache = Elements::AttributeTypes.strings(PIVOT_VALUE_TYPES.fetch(:cache_source), symbol_keys(cache))
       cache.except(*PIVOT_CACHE_SETTINGS, *PIVOT_CACHE_CONTENTS).each_key { |key| reject_unwritten_keyword(key, nil, "pivot_table cache") }
       reject_value("pivot_table cache source_type", ":worksheet", cache.fetch(:source_type)) unless [nil, :worksheet].include?(cache[:source_type])
       check_pivot_part_values(:cache_source, cache, "pivot_table cache")
@@ -8602,7 +8612,7 @@ module Xlsxrb
       name, enums = PIVOT_PART_LISTS.fetch(kind)
       allowed = Elements.const_get(name).const_get(:ALLOWED_KEYWORDS)
       parts.map do |part|
-        part = validate_enum_fields!(validate_allowed_keywords(part, allowed: allowed, context: context), enums)
+        part = Elements::AttributeTypes.strings(PIVOT_VALUE_TYPES.fetch(kind), validate_enum_fields!(validate_allowed_keywords(part, allowed: allowed, context: context), enums))
         check_pivot_part_values(kind, part, context)
         part[:items] ? { **part, items: pivot_part_list(:items, part.fetch(:items), "#{context} items") } : part
       end
@@ -8741,7 +8751,10 @@ module Xlsxrb
     # @api private
     #: (Symbol kind, Hash[Symbol, untyped] part, String context) -> void
     def self.check_pivot_part_values(kind, part, context)
-      PIVOT_VALUE_TYPES.fetch(kind).each do |key, type|
+      types = PIVOT_VALUE_TYPES.fetch(kind)
+      # The value object of the part holds a Symbol as a String.
+      part = Elements::AttributeTypes.strings(types, part)
+      types.each do |key, type|
         value = part[key]
         form = value_form(type, value)
         reject_value("#{context} #{key}", form, value) if form

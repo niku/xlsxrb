@@ -6592,7 +6592,7 @@ class ElementsTest < Test::Unit::TestCase
   test "Image picks a content type from the file extension, defaults from_column to zero, and freezes hash options" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
-    [1, nil, :a].each do |name|
+    [1, nil, ["a"]].each do |name|
       message = "Elements::Image filename: takes a String, got #{name.inspect}"
       assert_equal([message] * 3, [{}, { content_type: "image/png" }].map { |more| rejection { Xlsxrb::Elements::Image.new(filename: name, **more) } } +
         [rejection { Xlsxrb::Elements::Image.new(filename: "a.png").with(filename: name) }])
@@ -8319,7 +8319,7 @@ class ElementsTest < Test::Unit::TestCase
 
   test "Workbook.validate gives each error the sheet, row, and column it was found in" do
     elements = Xlsxrb::Elements
-    cell = elements::Cell.fast_create(5, 2, :bad)
+    cell = elements::Cell.fast_create(5, 2, 1r)
     formula = elements::Cell.fast_create(5, 3, elements::Formula.new(expression: "A1", ref: "zz"))
     sheet = elements::Worksheet.new(
       name: "Bad/Name", merged_cells: ["bad"], page_setup: elements::PageSetup.new(scale: 1),
@@ -8345,7 +8345,7 @@ class ElementsTest < Test::Unit::TestCase
       ],
       found
     )
-    assert_true(workbook.errors[9].to_s.start_with?('Sheet "Bad/Name" (index 1): row 5, column 2: unsupported value type: Symbol (:bad)'))
+    assert_true(workbook.errors[9].to_s.start_with?('Sheet "Bad/Name" (index 1): row 5, column 2: unsupported value type: Rational ((1/1))'))
     assert_true(workbook.errors.all?(elements::ValidationError))
     assert_true(workbook.errors.frozen?)
 
@@ -8407,7 +8407,7 @@ class ElementsTest < Test::Unit::TestCase
   test "ValidationError.new raises for a message that is not a String" do
     omit "Passes values the signatures do not allow, which RBS runtime checks reject first" if defined?(RBS::Test)
 
-    [nil, :m, 1].each do |message|
+    [nil, ["m"], 1].each do |message|
       assert_raise(ArgumentError.new("message must be a String (got #{message.inspect})")) { Xlsxrb::Elements::ValidationError.new(message: message) }
     end
     assert_raise(ArgumentError) { Xlsxrb::Elements::ValidationError.new(message: "m", cell: "A1") }
@@ -8909,7 +8909,7 @@ class ElementsTest < Test::Unit::TestCase
       assert_true(held.frozen?, value.inspect) unless value.equal?(time_like)
     end
 
-    { :sym => "Symbol", [1] => "Array", { value: 1 } => "Hash", Xlsxrb::Elements::Formula.new(expression: "B1") => "Xlsxrb::Elements::Formula" }.each do |value, name|
+    { /a/ => "Regexp", [1] => "Array", { value: 1 } => "Hash", Xlsxrb::Elements::Formula.new(expression: "B1") => "Xlsxrb::Elements::Formula" }.each do |value, name|
       error = assert_raise(ArgumentError) { Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: value) }
       assert_equal(
         "unsupported cached_value type #{name} for Xlsxrb::Elements::Formula; " \
@@ -8918,9 +8918,9 @@ class ElementsTest < Test::Unit::TestCase
       )
     end
     formula = Xlsxrb::Elements::Formula.new(expression: "A1", cached_value: 1)
-    assert_raise(ArgumentError) { formula.with(cached_value: :sym) }
+    assert_raise(ArgumentError) { formula.with(cached_value: /a/) }
     # The signature of Xlsxrb.formula names the kinds of cached value, so RBS runtime checks reject a Symbol first.
-    assert_raise(ArgumentError) { Xlsxrb.formula("A1", cached_value: :sym) } unless defined?(RBS::Test)
+    assert_raise(ArgumentError) { Xlsxrb.formula("A1", cached_value: /a/) } unless defined?(RBS::Test)
   end
 
   test "DataValidation holds the drop-down flag as hide_drop_down and rejects show_drop_down" do

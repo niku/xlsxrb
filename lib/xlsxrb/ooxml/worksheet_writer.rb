@@ -702,6 +702,10 @@ module Xlsxrb
 
               buf << "<c r=\"#{col_ref}#{row_num_str}\"><v>#{decimal_text(value)}</v></c>"
             else
+              if value.is_a?(Symbol)
+                append_symbol(buf << '<c r="' << col_ref << row_num_str << '"', value, shared_strings)
+                next
+              end
               raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_num_str}") unless value.is_a?(Xlsxrb::Elements::RichText)
 
               ExcelInput.check_rich_text(value, "#{col_ref}#{row_num_str}") if @strict_excel_mode
@@ -932,6 +936,8 @@ module Xlsxrb
             end
             s_attr = style_attrs[time_style_id] ||= -%(" s="#{time_style_id}) if time_style_id.is_a?(Integer)
             buf << '<c r="' << col_ref << row_num_str << s_attr << '"><v>' << Xlsxrb::Ooxml::Utils.datetime_to_serial(TimeLike.to_time(value), date1904: @date1904).to_s << "</v></c>"
+          when Symbol
+            append_symbol(buf << '<c r="' << col_ref << row_num_str << s_attr << '"', value, shared_strings)
           else
             write_complex_cell(buf, col_ref, row_num_str, value, style_id, shared_strings)
           end
@@ -1022,6 +1028,18 @@ module Xlsxrb
         attrs << ' ca="1"' if always
         attrs << ' bx="1"' if formula&.assign_to_name?
         attrs
+      end
+
+      # Writes the text of a Symbol that is given for the value of a cell (ADR 0069), after the start of the cell.
+      #: (String buf, Symbol value, untyped shared_strings) -> void
+      def append_symbol(buf, value, shared_strings)
+        text = value.name
+        DslHelpers.check_cell_text_length!(text) if @strict_excel_mode && text.bytesize > DslHelpers::MAX_CELL_TEXT_LENGTH
+        if shared_strings
+          buf << ' t="s"><v>' << (shared_strings.texts[text] || shared_text_index(text, shared_strings)).to_s << "</v></c>"
+        else
+          write_inline_text(buf << ' t="inlineStr"', text)
+        end
       end
 
       # Writes a cell for write_styled_cells whose value is a formula, rich text, BigDecimal,

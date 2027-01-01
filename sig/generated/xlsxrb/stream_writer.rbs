@@ -632,8 +632,8 @@ module Xlsxrb
       # @param provider_id [String, nil] Optional provider ID.
       # @return [void]
       # @api public
-      # : (String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
-      def threaded_comment: (String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?id: String?, ?parent_id: String?, ?resolved: bool?, ?author_id: String?, ?provider_id: String?) -> void
+      # : (String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?id: (String | Symbol)?, ?parent_id: (String | Symbol)?, ?resolved: bool?, ?author_id: (String | Symbol)?, ?provider_id: String?) -> void
+      def threaded_comment: (String | Symbol cell, String | Symbol | Numeric | Elements::ThreadedComment text, ?author: untyped, ?created: untyped, ?id: (String | Symbol)?, ?parent_id: (String | Symbol)?, ?resolved: bool?, ?author_id: (String | Symbol)?, ?provider_id: String?) -> void
 
       # Adds a Pivot Table to the sheet.
       #
@@ -1483,8 +1483,8 @@ module Xlsxrb
     # @raise [ArgumentError] In +strict_excel_mode+, if +name+ differs only by letter case from the
     #   name of a property given earlier. Excel takes the two for one name and does not open the file.
     # @api public
-    # : (String name, String | Numeric | bool | Time | Date value, ?type: ::Symbol?, ?link_target: String?) -> void
-    def custom_property: (String name, String | Numeric | bool | Time | Date value, ?type: ::Symbol?, ?link_target: String?) -> void
+    # : (String | ::Symbol name, String | ::Symbol | Numeric | bool | Time | Date value, ?type: ::Symbol?, ?link_target: (String | ::Symbol)?) -> void
+    def custom_property: (String | ::Symbol name, String | ::Symbol | Numeric | bool | Time | Date value, ?type: ::Symbol?, ?link_target: (String | ::Symbol)?) -> void
 
     # Returns custom document properties.
     #

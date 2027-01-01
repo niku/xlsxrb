@@ -20,7 +20,7 @@ module Xlsxrb
     }.freeze
     # The fields of a shape, without the parts, whose value objects are checked themselves.
     given_fields = lambda do |fields|
-      kinds = { flag: :boolean, bool: :boolean, mark: :boolean, number: :number, text_points: :number, string: :string }
+      kinds = { flag: :boolean, bool: :boolean, mark: :boolean, number: :number, text_points: :number, string: :string, word: :word }
       fields.filter_map { |name, (_key, kind, argument)| [name, kinds.fetch(kind, argument)] if kinds.key?(kind) || %i[enum integer].include?(kind) }.to_h
     end
     given_gradient, given_pattern = SHAPE_FILL.values_at(:gradient, :pattern).map { |field| field.fetch(2) } #: untyped
@@ -36,7 +36,7 @@ module Xlsxrb
       CoreProperties: OPTION_TYPES.fetch(:core_properties),
       AppProperties: OPTION_TYPES.fetch(:app_properties),
       # A theme version that is no number is held as the text of the file.
-      WorkbookProperties: { **given_own.call(:WorkbookProperties), default_theme_version: [given_integer, :string] },
+      WorkbookProperties: { **given_own.call(:WorkbookProperties), default_theme_version: [given_integer, :word] },
       # A sheet is given to workbook_view by its index or by its name, so these two take both.
       WorkbookView: given_own.call(:WorkbookView),
       CalculationProperties: given_own.call(:CalculationProperties),
@@ -58,13 +58,13 @@ module Xlsxrb
       FreezePane: { row: given_integer, top_left_cell: :text },
       SplitPane: { x_split: :number, y_split: :number, top_left_cell: :text },
       Selection: { active_cell_id: given_integer, **given_typed.call(:text, :active_cell, :sqref) },
-      BackgroundImage: { filename: :string, extension: :text, data: :string, content_type: :string },
+      BackgroundImage: { filename: :string, extension: :text, data: :word, content_type: :word },
       PageSetup: given_own.call(:PageSetup),
       PageMargins: given_own.call(:PageMargins),
       HeaderFooter: given_own.call(:HeaderFooter),
       PrintOptions: given_own.call(:PrintOptions),
       PageBreak: { **given_typed.call(given_integer, :id, :max, :min), manual: :boolean, pivot_table: :boolean },
-      HeaderFooterImage: { filename: :string, extension: :text, data: :string, content_type: :string, width: :number, height: :number },
+      HeaderFooterImage: { filename: :string, extension: :text, data: :word, content_type: :word, width: :number, height: :number },
       DataValidation: { **OPTION_TYPES.fetch(:data_validation), sqref: :text },
       ConditionalFormat: { **OPTION_TYPES.fetch(:conditional_format), sqref: :text },
       Sparkline: { sqref: :text, formula: :formula },
@@ -86,7 +86,7 @@ module Xlsxrb
       PivotItem: PIVOT_VALUE_TYPES.fetch(:items),
       PivotCache: { **PIVOT_VALUE_TYPES.fetch(:cache), **PIVOT_VALUE_TYPES.fetch(:cache_source) },
       PivotCacheField: PIVOT_VALUE_TYPES.fetch(:cache_fields),
-      Font: { **OPTION_TYPES.fetch(:rich_text), size: %i[number string], underline: %i[underline boolean] },
+      Font: { **OPTION_TYPES.fetch(:rich_text), size: %i[number word], underline: %i[underline boolean] },
       GradientStop: { position: :number },
       GradientFill: given_typed.call(:number, :degree, :left, :right, :top, :bottom),
       BorderSide: { style: [:border_style, given_integer] },
@@ -103,13 +103,13 @@ module Xlsxrb
         )
       },
       CellStyle: { **OPTION_TYPES.fetch(:cell_style), name: :text, cell_style_format_id: given_integer },
-      NumberFormat: { number_format_id: given_integer, format_code: :string },
+      NumberFormat: { number_format_id: given_integer, format_code: :word },
       TableStyleElement: { size: given_integer, differential_format_id: given_integer },
       TableStyle: { name: :text, pivot: :boolean, table: :boolean },
       TableStyles: { default_table_style: :text, default_pivot_style: :text },
       SourceRect: given_typed.call(:number, :top, :bottom, :left, :right),
       Chart: given_place,
-      ChartNumberFormat: { format_code: :string, source_linked: :boolean },
+      ChartNumberFormat: { format_code: :word, source_linked: :boolean },
       Image: { **OPTION_TYPES.fetch(:image), **given_place, rotation: :number },
       Shape: {
         **OPTION_TYPES.fetch(:shape), **given_place, rotation: :number, text_link: :string, **given_typed.call(:boolean, :locks_text, :no_group, :no_rotation)
@@ -120,7 +120,7 @@ module Xlsxrb
       DrawingGradient: given_fields.call(given_gradient),
       DrawingGradientStop: { position: :number },
       # An edge can be a percentage in the other form that a file has for it, "50%".
-      DrawingTileRect: given_typed.call(%i[number string], *SHAPE_RECT.keys),
+      DrawingTileRect: given_typed.call(%i[number word], *SHAPE_RECT.keys),
       DrawingFill: { none: :boolean },
       DrawingDashStop: { dash: :number, space: :number },
       DrawingLineEnd: given_fields.call(SHAPE_LINE_END),
@@ -208,6 +208,25 @@ module Xlsxrb
       }.transform_keys { |name| Elements.const_get(name) }
     )
     private_constant :GIVEN_TYPES, :GIVEN_TRANSFORM, :GIVEN_DATA, :GIVEN_KINDS
+
+    # Returns +given+ with a String in the place of each Symbol that is given for a text in the caller's words (ADR 0069).
+    #
+    # @param klass [Class] The class of the object.
+    # @param given [Hash{Symbol => Object}] The keywords that it is made with.
+    # @return [Hash{Symbol => Object}]
+    # @api private
+    #: (untyped klass, Hash[Symbol, untyped] given) -> Hash[Symbol, untyped]
+    def self.held_strings(klass, given)
+      types = GIVEN_TYPES[klass] or return given
+      held = nil
+      given.each do |name, value|
+        next unless value.is_a?(Symbol) && types[name]&.last&.include?(:string)
+
+        held ||= given.dup
+        held[name] = value.name
+      end
+      held || given
+    end
 
     # Returns what a caller gives to a value object and what its attributes do not take:
     # a value of another type, a Symbol that is no value of the enumeration, and the word that a file has for one
@@ -314,7 +333,7 @@ module Xlsxrb
 
         return value.is_a?(String) || Elements::Enums.form(category, value).nil?
       end
-      Elements::AttributeTypes.match?(kinds, value) || (value.is_a?(Elements::RichText) && kinds.include?(:text))
+      Elements::AttributeTypes.match?(kinds, value) || (value.is_a?(Elements::RichText) && kinds.include?(:text)) || (value.is_a?(Symbol) && kinds.include?(:string))
     end
 
     # Whether +object+ holds a number of another class, such as a Rational, as the Float that is written for it.

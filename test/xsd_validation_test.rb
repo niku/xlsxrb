@@ -1870,7 +1870,7 @@ class XsdValidationTest < Test::Unit::TestCase
     assert_shape_raises(
       "Invalid shape font: { size: }: 1400 (expected a number from 1 to 409, in points)" => { text: "x", font: { size: 1400 } },
       "Invalid shape font: { bold: }: 1 (expected true or false)" => { text: "x", font: { bold: 1 } },
-      "Invalid shape font: { name: }: :arial (expected a String)" => { text: "x", font: { name: :arial } },
+      "Invalid shape font: { name: }: 1 (expected a String)" => { text: "x", font: { name: 1 } },
       "unknown keyword: :kern for shape font:; use :kerning" => { text: "x", font: { kern: 1200 } },
       "shape font: { color: } takes alpha: and transforms: with scheme: only; with rgb: they are not available for shape yet" =>
         { text: "x", font: { color: { rgb: "FF0000", alpha: 50 } } },
@@ -2118,7 +2118,7 @@ class XsdValidationTest < Test::Unit::TestCase
 
   def test_shape_renamed_keywords_raise_where_they_are_given
     assert_shape_raises(
-      "Invalid shape text_link: :a1 (expected a String)" => { text_link: :a1 },
+      "Invalid shape text_link: 1 (expected a String)" => { text_link: 1 },
       "Invalid shape locks_text: 1 (expected true or false)" => { locks_text: 1 },
       "Invalid shape no_group: \"yes\" (expected true or false)" => { no_group: "yes" },
       "Invalid shape adjust_values: [{ formula: }]: 25000 (expected a String)" => { adjust_values: [{ name: "adj", formula: 25_000 }] },

@@ -346,7 +346,7 @@ module Xlsxrb
       wrap_text: :boolean, shrink_to_fit: :boolean, indent: (0..250), text_rotation: [(-90..180), (255..255)].freeze,
       reading_order: (0..2), justify_last_line: :boolean, relative_indent: (-2_147_483_648..2_147_483_647),
       locked: :boolean, hidden: :boolean, border_outline: :boolean,
-      number_format: [Elements::AttributeTypes::UNSIGNED_INT, :string].freeze
+      number_format: [Elements::AttributeTypes::UNSIGNED_INT, :word].freeze
     }.freeze # :nodoc:
     private_constant :ATTRIBUTE_TYPES
 
@@ -1560,8 +1560,7 @@ module Xlsxrb
     # Returns +value+ after checking it against the type declared for the option +name+.
     #: (Symbol name, untyped value) -> untyped
     def typed(name, value)
-      Elements::AttributeTypes.check!(StyleBuilder, { name => value })
-      value
+      Elements::AttributeTypes.check!(StyleBuilder, { name => value }).fetch(name)
     end
 
     # Sets the gradient that is given as a Hash or as an Elements::GradientFill, and none for nil.
