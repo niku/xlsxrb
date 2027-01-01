@@ -1,4 +1,4 @@
-## [Unreleased]
+## [0.5.0] - 2027-01-01
 
 Upgrading from 0.4.x: see [docs/UPGRADING-0.5.md](docs/UPGRADING-0.5.md). This release makes the breaking changes that 0.4.x warned about or announced.
 
