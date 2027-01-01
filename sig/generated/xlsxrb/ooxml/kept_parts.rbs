@@ -406,6 +406,13 @@ module Xlsxrb
         # The elements that hold references, those of the extensions too, and the pivot table that the chart shows.
         FORMULA: ::Regexp
 
+        BAND_FORMAT: ::Regexp
+
+        # The values of a series up to the end of their formula, and the ones that have numbers.
+        SERIES_FORMULA: ::Regexp
+
+        SERIES_NUMBERS: ::Regexp
+
         PIVOT_SOURCE: ::Regexp
 
         # : (Renaming renaming) -> ChartPart
@@ -416,6 +423,11 @@ module Xlsxrb
         # each, or nil for a reference that is not to a changed sheet.
         # : () { (String) -> [Integer, Array[[Integer, untyped]]]? } -> String
         def with_values: () { (String) -> [ Integer, Array[[ Integer, untyped ]] ]? } -> String
+
+        # Returns +xml+, the text of the part of a chart, with an empty cache for the values of each series if it has
+        # band formats and no series with numbers. Excel quits when it opens such a file.
+        # : (String xml) -> String
+        def self.with_series_cache: (String xml) -> String
 
         private
 

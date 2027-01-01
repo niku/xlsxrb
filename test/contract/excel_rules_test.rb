@@ -361,6 +361,73 @@ class ExcelRulesTest < Test::Unit::TestCase
     end
   end
 
+  test "a surface or contour chart with band formats has a cache, also when no cell of its series is known" do
+    unknown = ["(S!$A$1,S!$A$3)", "[1]S!$A$1:$A$3", "{1,2,3}", "Nope!$A$1:$A$3"]
+    define = lambda do |type, values, **more|
+      lambda do |w|
+        w.sheet("S") do |s|
+          s.row([1])
+          s.chart(type, series: values.map { |reference| { values: reference } }, **more)
+        end
+      end
+    end
+    bands = { band_formats: [{ index: 0, fill: { color: "FF0000" } }] }
+    empty = '<c:numCache><c:ptCount val="0"/></c:numCache>'
+    chart = ->(data) { Xlsxrb::Ooxml::ZipReader.new(StringIO.new(data)).read_all.fetch("xl/charts/chart1.xml").dup.force_encoding(Encoding::UTF_8) }
+    %i[surface surface3d].product(unknown).each do |type, reference|
+      definition = define.call(type, [reference, reference], **bands)
+      built = Xlsxrb.build(&definition)
+      data = Xlsxrb.write(built)
+      loaded = Xlsxrb.load(StringIO.new(data))
+      assert_equal(built, loaded, reference)
+      retitled = loaded.with(sheets: [loaded[0].with(charts: [loaded[0].charts[0].with(title: "T")])])
+      [data, Xlsxrb.write(&definition), Xlsxrb.write(loaded), Xlsxrb.write(retitled)].each do |written|
+        assert_no_violations(written, reference)
+        assert_equal(2, chart.call(written).scan(empty).size, reference)
+      end
+    end
+    # The cells of one series are enough, and a chart without band formats needs none.
+    assert_not_include(chart.call(Xlsxrb.write(Xlsxrb.build(&define.call(:surface, ["S!$A$1", *unknown], **bands)))), empty)
+    [{}, { band_formats: [] }].each { |more| assert_not_include(chart.call(Xlsxrb.write(Xlsxrb.build(&define.call(:surface, unknown, **more)))), "numCache") }
+    assert_no_violations(Xlsxrb.write(Xlsxrb.build { |w| w.sheet("S") { |s| s.chart(:surface, series: [{ name: "a" }], **bands) } }), "without values")
+  end
+
+  test "a loaded chart with band formats and no cache is reported, and gets an empty one when it is written" do
+    parts = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(Xlsxrb.write(Xlsxrb.build do |w|
+      w.sheet("S") do |s|
+        s.row([1, 2])
+        s.chart(:surface, series: [{ categories: "S!$A$1", values: "S!$A$1" }, { values: "S!$B$1" }], band_formats: [{ index: 0 }])
+      end
+    end))).read_all
+    name = "xl/charts/chart1.xml"
+    root = ->(text) { text.dup.force_encoding(Encoding::UTF_8).sub(/\A<\?xml.*?\?>\s*/, "") }
+    cache = %r{<c:numCache>.*?</c:numCache>}
+    xml = root.call(parts.fetch(name))
+    repacked = lambda do |changed|
+      io = StringIO.new
+      Xlsxrb::Ooxml::ZipWriter.open(io) { |zip| parts.merge(name => changed).each { |entry, text| zip.add_entry(entry, text) } }
+      io.string
+    end
+    written = ->(data) { Xlsxrb.write(Xlsxrb.load(StringIO.new(data))) }
+    chart = ->(data) { root.call(Xlsxrb::Ooxml::ZipReader.new(StringIO.new(data)).read_all.fetch(name)) }
+
+    bare = repacked.call(xml.gsub(cache, ""))
+    assert_equal([:chart_band_formats], rules(bare))
+    assert_no_violations(written.call(bare), "loaded")
+    assert_equal(xml.gsub(cache, '<c:numCache><c:ptCount val="0"/></c:numCache>'), chart.call(written.call(bare)))
+    assert_equal(Xlsxrb.load(StringIO.new(bare)), Xlsxrb.load(StringIO.new(written.call(bare))))
+    # Another prefix, and an extension after the formula.
+    other = xml.gsub(cache, '<c:extLst><c:ext uri="{x}"/></c:extLst>').gsub("<c:", "<q:").gsub("</c:", "</q:").sub("xmlns:c=", "xmlns:q=")
+    assert_equal(other.gsub("<q:extLst><q:ext uri", '<q:numCache><q:ptCount val="0"/></q:numCache><q:extLst><q:ext uri'), chart.call(written.call(repacked.call(other))))
+    # One series with numbers, numbers that are no reference, and no band formats are left as they are.
+    literal = "<c:numLit><c:ptCount val=\"1\"/><c:pt idx=\"0\"><c:v>1</c:v></c:pt></c:numLit>"
+    [xml.sub(cache, ""), xml.gsub(%r{<c:numRef>.*?</c:numRef>}, literal), xml.gsub(cache, "").sub(%r{<c:bandFmts>.*</c:bandFmts>}, "")].each do |kept|
+      data = repacked.call(kept)
+      assert_empty(rules(data))
+      assert_equal(kept, chart.call(written.call(data)))
+    end
+  end
+
   test "inverted twoCellAnchor drawing coordinates are reported" do
     data = Xlsxrb.write do |w|
       w.sheet("Charts") do |s|

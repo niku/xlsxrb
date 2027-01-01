@@ -1114,11 +1114,15 @@ module Xlsxrb
 
         # Writes the numbers of the cells of a reference. Excel does not open a file with a text, a
         # flag, or an error here, such as that of the header above the values. A cell without a number
-        # has no point, as an empty one, and Excel reads all of them again from the sheet.
-        # : (untyped xml, ::String ref, ::Array[untyped]? cached) -> void
-        def write_num_cache_xml(xml, ref, cached)
+        # has no point, as an empty one, and Excel reads all of them again from the sheet. With +required+,
+        # a reference whose cells are not known has an empty cache.
+        # : (untyped xml, ::String ref, ::Array[untyped]? cached, ?required: bool) -> void
+        def write_num_cache_xml(xml, ref, cached, required: false)
           count, values = cached_points(ref, cached)
-          return unless values
+          unless values
+            xml.tag("c:numCache") { xml.empty_tag("c:ptCount", { val: 0 }) } if required
+            return
+          end
 
           xml.tag("c:numCache") do
             xml.text_tag("c:formatCode", "General")
@@ -1424,7 +1428,8 @@ module Xlsxrb
             write_flag_xml(xml, "c:varyColors", chart[:vary_colors])
             write_flag_xml(xml, "c:wireframe", chart[:wireframe])
 
-            group[:series].each { |series, index| write_chart_series_xml(xml, series, index, type, chart) }
+            bare = chart[:band_formats]&.any? && group[:series].none? { |series, _| series[:values] && cached_points(series[:values], series[:values_cache]) }
+            group[:series].each { |series, index| write_chart_series_xml(xml, series, index, type, chart, cache_required: bare || false) }
             write_data_labels_xml(xml, chart[:data_labels]) if group_labels?(group[:series], chart[:data_labels])
 
             write_band_fmts_xml(xml, chart[:band_formats]) if chart[:band_formats]
@@ -1486,8 +1491,10 @@ module Xlsxrb
           SheetReferences.series_name?(name, @sheets.keys)
         end
 
-        # : (untyped xml, ::Hash[::Symbol, untyped] series, ::Integer index, ::String type, ::Hash[::Symbol, untyped] chart) -> void
-        def write_chart_series_xml(xml, series, index, type, chart)
+        # Writes a series. Excel quits when it opens a chart with band formats and no cache in any of its series,
+        # so each of them gets one with +cache_required+.
+        # : (untyped xml, ::Hash[::Symbol, untyped] series, ::Integer index, ::String type, ::Hash[::Symbol, untyped] chart, ?cache_required: bool) -> void
+        def write_chart_series_xml(xml, series, index, type, chart, cache_required: false)
           _, series = DslHelpers.chart_options_of_type(CHART_TYPE_MAP.key(type), {}, series)
           xml.tag("c:ser") do
             xml.empty_tag("c:idx", { val: index })
@@ -1510,7 +1517,7 @@ module Xlsxrb
             points = XY_CHARTS.include?(type)
             numbers = points || series[:category_ref_type] == :number
             write_series_data_xml(xml, points ? "c:xVal" : "c:cat", series[:categories], series[:categories_cache], numbers: numbers)
-            write_series_data_xml(xml, points ? "c:yVal" : "c:val", series[:values], series[:values_cache])
+            write_series_data_xml(xml, points ? "c:yVal" : "c:val", series[:values], series[:values_cache], required: cache_required)
             write_series_data_xml(xml, "c:bubbleSize", series[:bubble_sizes], series[:bubble_sizes_cache])
             # Excel does not open a file with this element of the chart itself, which the schema has too.
             write_flag_xml(xml, "c:bubble3D", chart[:bubble_3d]) if type == "bubbleChart"
@@ -1520,14 +1527,14 @@ module Xlsxrb
         end
 
         # Writes the reference to the cells of the data of a series, with the values that they have.
-        # : (untyped xml, ::String tag, ::String? ref, ::Array[untyped]? cached, ?numbers: bool) -> void
-        def write_series_data_xml(xml, tag, ref, cached, numbers: true)
+        # : (untyped xml, ::String tag, ::String? ref, ::Array[untyped]? cached, ?numbers: bool, ?required: bool) -> void
+        def write_series_data_xml(xml, tag, ref, cached, numbers: true, required: false)
           return unless ref
 
           xml.tag(tag) do
             xml.tag(numbers ? "c:numRef" : "c:strRef") do
               xml.text_tag("c:f", ref)
-              numbers ? write_num_cache_xml(xml, ref, cached) : write_str_cache_xml(xml, ref, cached)
+              numbers ? write_num_cache_xml(xml, ref, cached, required: required) : write_str_cache_xml(xml, ref, cached)
             end
           end
         end

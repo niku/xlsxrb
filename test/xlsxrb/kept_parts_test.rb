@@ -146,6 +146,8 @@ class KeptPartsTest < Test::Unit::TestCase
       before, after = [File.binread(path), Xlsxrb.write(loaded)].map do |bytes|
         Xlsxrb::Ooxml::ZipReader.open(bytes) { |zip| zip.entry_names.sort.grep(%r{charts?/chart[^/]*\.xml\z}).map { |name| body.call(zip.read_entry(name)) } }
       end
+      # Excel does not open the file whose chart has band formats and no cache, so the chart gets an empty one.
+      before = before.map { |xml| xml.sub(%r{(?<=</c:f>)(?=</c:numRef>)}, '<c:numCache><c:ptCount val="0"/></c:numCache>') } if File.basename(path).include?("band_fmts")
       assert_equal before, after, path
       read(Xlsxrb.write(loaded)).sheets.zip(loaded.sheets) do |written, sheet|
         assert_equal [sheet.charts, sheet.shapes, sheet.images.map(&:data)], [written.charts, written.shapes, written.images.map(&:data)], path

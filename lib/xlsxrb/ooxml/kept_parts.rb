@@ -740,8 +740,12 @@ module Xlsxrb
         FORMAT_CODE = %r{<((?:[\w.-]++:)?)formatCode>[^<]*+</\1formatCode>}
         # The elements that hold references, those of the extensions too, and the pivot table that the chart shows.
         FORMULA = %r{(<((?:[\w.-]++:)?)(f|sqref)(?:\s[^<>]*+)?>)([^<]++)(?=</\2\3>)}
+        BAND_FORMAT = /<(?:[\w.-]++:)?bandFmt[\s>]/
+        # The values of a series up to the end of their formula, and the ones that have numbers.
+        SERIES_FORMULA = %r{<((?:[\w.-]++:)?)val(?:\s[^<>]*+)?>\s*+<\1numRef(?:\s[^<>]*+)?>\s*+<\1f(?:\s[^<>]*+)?>[^<]*+</\1f\s*+>\s*+(?=</\1numRef[\s>]|<\1extLst[\s/>])}
+        SERIES_NUMBERS = %r{<((?:[\w.-]++:)?)val(?:\s[^<>]*+)?>\s*+<\1num(?:Lit[\s>]|Ref(?:\s[^<>]*+)?>\s*+<\1f(?:\s[^<>]*+)?>[^<]*+</\1f\s*+>\s*+<\1numCache[\s>])}
         PIVOT_SOURCE = /(<(?:[\w.-]++:)?pivotSource(?:\s[^<>]*+)?>\s*+<(?:[\w.-]++:)?name>)([^<]*+)(?=<)/
-        private_constant :REFERENCE, :POINT, :FORMAT_CODE, :FORMULA, :PIVOT_SOURCE
+        private_constant :REFERENCE, :POINT, :FORMAT_CODE, :FORMULA, :BAND_FORMAT, :SERIES_FORMULA, :SERIES_NUMBERS, :PIVOT_SOURCE
 
         #: (Renaming renaming) -> ChartPart
         def renamed(renaming)
@@ -770,6 +774,15 @@ module Xlsxrb
 
             [match[1], cache(match[2].to_s, match[4].to_s, match[5].to_s[FORMAT_CODE], count, points)].join
           end
+        end
+
+        # Returns +xml+, the text of the part of a chart, with an empty cache for the values of each series if it has
+        # band formats and no series with numbers. Excel quits when it opens such a file.
+        #: (String xml) -> String
+        def self.with_series_cache(xml)
+          return xml if !xml.match?(BAND_FORMAT) || xml.match?(SERIES_NUMBERS)
+
+          xml.gsub(SERIES_FORMULA) { |text| %(#{text}<#{Regexp.last_match(1)}numCache><#{Regexp.last_match(1)}ptCount val="0"/></#{Regexp.last_match(1)}numCache>) }
         end
 
         private

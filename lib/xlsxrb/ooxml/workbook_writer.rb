@@ -584,7 +584,7 @@ module Xlsxrb
         end
         changed = @changed_sheets ||= @sheets.select { |sheet| sheet[:cells_changed] }
         xml = changed.empty? ? part.xml : part.with_values { |reference| chart_values(reference, changed, chart_writer) }
-        zip.add_entry("xl/charts/#{name}", XmlBuilder::XML_HEADER + xml)
+        zip.add_entry("xl/charts/#{name}", XmlBuilder::XML_HEADER + KeptParts::ChartPart.with_series_cache(xml))
         zip.add_entry("xl/charts/_rels/#{name}.rels", build_sheet_rels_from_list(relationships)) unless relationships.empty?
       end
 

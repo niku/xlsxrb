@@ -223,9 +223,10 @@ module Xlsxrb
 
         # Writes the numbers of the cells of a reference. Excel does not open a file with a text, a
         # flag, or an error here, such as that of the header above the values. A cell without a number
-        # has no point, as an empty one, and Excel reads all of them again from the sheet.
-        # : (untyped xml, ::String ref, ::Array[untyped]? cached) -> void
-        def write_num_cache_xml: (untyped xml, untyped ref, untyped cached) -> untyped
+        # has no point, as an empty one, and Excel reads all of them again from the sheet. With +required+,
+        # a reference whose cells are not known has an empty cache.
+        # : (untyped xml, ::String ref, ::Array[untyped]? cached, ?required: bool) -> void
+        def write_num_cache_xml: (untyped xml, untyped ref, untyped cached, ?required: untyped) -> untyped
 
         # The text of a number in a file.
         CACHED_NUMBER: ::Regexp
@@ -310,12 +311,14 @@ module Xlsxrb
         # : (::String name) -> bool
         def series_name_reference?: (untyped name) -> untyped
 
-        # : (untyped xml, ::Hash[::Symbol, untyped] series, ::Integer index, ::String type, ::Hash[::Symbol, untyped] chart) -> void
-        def write_chart_series_xml: (untyped xml, untyped series, untyped index, untyped type, untyped chart) -> untyped
+        # Writes a series. Excel quits when it opens a chart with band formats and no cache in any of its series,
+        # so each of them gets one with +cache_required+.
+        # : (untyped xml, ::Hash[::Symbol, untyped] series, ::Integer index, ::String type, ::Hash[::Symbol, untyped] chart, ?cache_required: bool) -> void
+        def write_chart_series_xml: (untyped xml, untyped series, untyped index, untyped type, untyped chart, ?cache_required: untyped) -> untyped
 
         # Writes the reference to the cells of the data of a series, with the values that they have.
-        # : (untyped xml, ::String tag, ::String? ref, ::Array[untyped]? cached, ?numbers: bool) -> void
-        def write_series_data_xml: (untyped xml, untyped tag, untyped ref, untyped cached, ?numbers: untyped) -> untyped
+        # : (untyped xml, ::String tag, ::String? ref, ::Array[untyped]? cached, ?numbers: bool, ?required: bool) -> void
+        def write_series_data_xml: (untyped xml, untyped tag, untyped ref, untyped cached, ?numbers: untyped, ?required: untyped) -> untyped
 
         # : (untyped xml, untyped marker) -> void
         def write_marker_xml: (untyped xml, untyped marker) -> untyped

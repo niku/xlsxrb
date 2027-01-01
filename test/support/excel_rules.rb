@@ -52,6 +52,7 @@ module ExcelRules
       merged_cells(parts, docs),
       drawing_anchors(parts, docs),
       chart_axes(parts, docs),
+      chart_band_formats(parts, docs),
       text_lengths(parts, docs)
     ].flatten
   end
@@ -549,6 +550,19 @@ module ExcelRules
 
         [*missing, Violation.new(:chart_axes, part, "#{chart.name} has no series axis")]
       end
+    end
+  end
+
+  # A chart with band formats has a series with numbers, if any of its series has values. An empty cache is enough.
+  # Excel quits when it opens a workbook that breaks this.
+  def chart_band_formats(parts, docs)
+    parts.keys.grep(%r{\Axl/charts/chart\d+\.xml\z}).filter_map do |part|
+      next if elements(docs[part], "bandFmt").empty?
+
+      values = elements(docs[part], "val")
+      next if values.empty? || values.any? { |node| (elements(node, "numCache") + elements(node, "numLit")).any? }
+
+      Violation.new(:chart_band_formats, part, "has band formats, and no series has a numCache")
     end
   end
 

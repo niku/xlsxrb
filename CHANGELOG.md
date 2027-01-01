@@ -3,6 +3,9 @@
 ### Deprecated
 - `new` and `with` of `Elements::Image`, `BackgroundImage`, and `HeaderFooterImage` warn through `Xlsxrb::Deprecation` about a `filename:` or an `extension:` whose extension is not that of an image, such as `"logo.xml"`. It raises `ArgumentError` in 0.6.0. The extensions are the ones that `image` takes: `png`, `jpg`, `jpeg`, `gif`, `svg`, `tif`, `tiff`, `bmp`, `webp`, `emf`, and `wmf`. The workbook was written with any other one, and Excel does not open a file with a picture named `.xml`, `.rels`, or `.vml`. A name without an extension is taken as before, and the name that an image of a loaded file has is left alone.
 
+### Fixed
+- A surface or contour chart with `band_formats:` whose series refer to cells that the workbook does not hold no longer makes Excel quit when it opens the file. This was the case for two areas as in `"(S!$A$1,S!$A$3)"`, a constant such as `"{1,2,3}"`, and cells of another workbook or of a sheet that is not there. The series get an empty cache of numbers, and the chart of a loaded file without one gets it too when the workbook is written.
+
 ## [0.5.1] - 2027-01-01
 
 ### Added
