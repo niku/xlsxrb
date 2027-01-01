@@ -3325,6 +3325,13 @@ module Xlsxrb
     # : (String context, Hash[Symbol, untyped] given, Hash[Symbol, untyped] types) -> void
     def self.check_value_types: (String context, Hash[Symbol, untyped] given, Hash[Symbol, untyped] types) -> void
 
+    # Warns about a value that is taken today and that 0.6.0 rejects.
+    #
+    # @param problem [String] What the ArgumentError will say.
+    # @api private
+    # : (String problem) -> void
+    def self.warn_rejected_value: (String problem) -> void
+
     # The types of the keywords of {Xlsxrb.formula} and of the two methods for the other kinds of a formula.
     FORMULA_TYPES: untyped
 

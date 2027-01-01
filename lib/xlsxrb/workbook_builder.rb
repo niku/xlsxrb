@@ -442,6 +442,7 @@ module Xlsxrb
       code_name = opts.delete(:code_name) if opts.key?(:code_name)
       tab_color = opts.delete(:tab_color) if opts.key?(:tab_color)
       DslHelpers.check_option_types(:sheet, { active: active, hidden: hidden })
+      DslHelpers.warn_rejected_value("sheet code_name: takes a String or a Symbol, got false") if code_name.equal?(false)
       state ||= :hidden if hidden
       state = Elements::Enums.normalize_input!(:sheet_state, state, name: :state) || :visible
 
@@ -766,6 +767,8 @@ module Xlsxrb
 
                           idx
                         end
+
+      raise ArgumentError, "First sheet index #{first_sheet_idx} out of bounds" if @strict_excel_mode && first_sheet_idx && processed_sheets[first_sheet_idx].nil?
 
       wb_view = @workbook_view.dup
       wb_view[:active_sheet_index] = active_tab_idx unless active_tab_idx.nil?

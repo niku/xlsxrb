@@ -1,5 +1,8 @@
 ## [Unreleased]
 
+### Deprecated
+- `sheet(code_name: false)` in `Xlsxrb.build` warns through `Xlsxrb::Deprecation`. It is taken as no code name, and raises `ArgumentError` in 0.6.0, as it does in a stream. Leave the keyword out, or give nil.
+
 ### Fixed
 - `Elements::Cell.new` and `Cell#with` take a Date with a part of a day, such as `Date.new(2026, 1, 2) + Rational(1, 4)`, and hold the day, as a row of a builder does. They raised `ArgumentError: cannot load complex into simple` since 0.5.0, and `unmapped_data:` with such a Date raised it before.
 - `line:` of a shape, of a chart, and of a part of a chart takes `none: true` with a width, a dash, and the other settings but the color, and writes them, as Excel does for a scatter chart without lines ([ADR 0068](docs/adr/0068-a-line-that-is-switched-off-keeps-its-other-settings.md)). `chart(**chart.to_h)` raised `ArgumentError` for such a chart. A shape that is read has these settings in `line` too; they were left out.
@@ -13,6 +16,7 @@
 - `Worksheet.new(**sheet.to_h)` takes a sheet of a file whose frozen pane has neither a row nor a column, such as `<pane state="frozen"/>`. It raised `ArgumentError`, although `Xlsxrb.load` held the pane.
 - The data labels of a chart are written next to its series where the series have others, and where they show nothing, as in the charts that Excel makes. A chart that was written again had the labels of its series as `Chart#data_labels`, and a series without labels had those of the chart.
 - Parts of a loaded workbook that changed when it was written are kept, so that the workbook loaded again equals it: the flags `apply_*` that a cell style of the file leaves out (they became `true`), the fraction of a second of `created` and `modified`, an empty text of `header_footer`, `false` for `bold` and the other flags of a font, the flags that a file gives with their default value (`grid_lines_set`, `scale_with_document`, `align_with_margins`, `use_printer_defaults`), and an empty `table_styles`.
+- `Xlsxrb.build` raises `ArgumentError` for a `first_sheet_index:` of `workbook_view` that the workbook does not have, as a stream does. It made a workbook that raised when it was written.
 
 ## [0.5.0] - 2027-01-01
 

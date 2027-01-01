@@ -6127,6 +6127,15 @@ module Xlsxrb
       end
     end
 
+    # Warns about a value that is taken today and that 0.6.0 rejects.
+    #
+    # @param problem [String] What the ArgumentError will say.
+    # @api private
+    #: (String problem) -> void
+    def self.warn_rejected_value(problem)
+      Deprecation.warn("#{problem}. It will raise ArgumentError in version 0.6.0.", uplevel: nil)
+    end
+
     # The types of the keywords of {Xlsxrb.formula} and of the two methods for the other kinds of a formula.
     FORMULA_TYPES = { ref: :text, shared_index: :integer, dynamic: :boolean }.freeze
 

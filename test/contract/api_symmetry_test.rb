@@ -571,4 +571,13 @@ class ApiSymmetryTest < Test::Unit::TestCase
       Xlsxrb.write(StringIO.new, &fill)
     end
   end
+
+  test "a first sheet that the workbook does not have is rejected by a build as by a stream" do
+    define = ->(index) { ->(w) { w.sheet("S") && w.workbook_view(first_sheet_index: index) } }
+    [->(block) { Xlsxrb.build(&block) }, ->(block) { Xlsxrb.write(&block) }].each do |mode|
+      error = assert_raise(ArgumentError) { mode.call(define.call(5)) }
+      assert_equal("First sheet index 5 out of bounds", error.message)
+      assert_nothing_raised { mode.call(define.call(0)) }
+    end
+  end
 end
