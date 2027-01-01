@@ -1116,6 +1116,15 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     end
   end
 
+  def test_a_workbook_of_the_1904_date_system_is_made_again_from_its_to_h
+    workbook = Xlsxrb::Elements::Workbook.new(sheets: [Xlsxrb::Elements::Worksheet.new(name: "S")], date1904: true)
+    assert_equal(workbook, Xlsxrb::Elements::Workbook.new(**workbook.to_h))
+    assert_true(Xlsxrb.load(StringIO.new(Xlsxrb.write(workbook))).date1904?)
+    properties = { workbook_properties: { code_name: "Book" } }
+    kept = Xlsxrb::Elements::Workbook.new(sheets: workbook.sheets, unmapped_data: properties, date1904: true)
+    assert_equal({ code_name: "Book", date1904: true }, Xlsxrb.load(StringIO.new(Xlsxrb.write(kept))).workbook_properties.to_h.slice(:code_name, :date1904))
+  end
+
   private
 
   # Compares two workbooks of each example, which the block picks, by == and by every attribute, and checks that

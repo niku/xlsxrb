@@ -9957,15 +9957,15 @@ class ElementsTest < Test::Unit::TestCase
     assert_equal([errors, true], workbook.new(sheets: sheets, errors: ["e"]).errors.then { |list| [list, list.frozen?] })
   end
 
-  test "Workbook date1904: adds the flag to its properties and to the unmapped ones" do
+  test "Workbook date1904: adds the flag to its properties and leaves the unmapped ones" do
     workbook = Xlsxrb::Elements::Workbook
     unmapped = { workbook_properties: { code_name: "Book" }, other: 1 }
     dated = workbook.new(date1904: true, unmapped_data: unmapped)
     assert_true(dated.date1904?)
     assert_equal("Book", dated.code_name)
-    assert_equal({ workbook_properties: { code_name: "Book", date1904: true }, other: 1 }, dated.unmapped_data)
+    assert_equal({ workbook_properties: { code_name: "Book" }, other: 1 }, dated.unmapped_data)
     assert_equal({ workbook_properties: { code_name: "Book" }, other: 1 }, unmapped)
-    assert_equal({ workbook_properties: { date1904: true } }, workbook.new(date1904: true).unmapped_data)
+    assert_equal({}, workbook.new(date1904: true).unmapped_data)
 
     properties = Xlsxrb::Elements::WorkbookProperties.new(date1904: true)
     given = workbook.new(date1904: true, workbook_properties: properties)

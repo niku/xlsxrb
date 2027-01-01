@@ -101,10 +101,7 @@ module Xlsxrb
                      custom_properties: nil, date1904: false)
         unmapped_data ||= EMPTY_HASH
         properties = record(WorkbookProperties, workbook_properties || unmapped_data[:workbook_properties])
-        if date1904 && !properties.date1904?
-          properties = properties.with(date1904: true)
-          unmapped_data = unmapped_data.merge(workbook_properties: { **unmapped_data[:workbook_properties], date1904: true })
-        end
+        properties = properties.with(date1904: true) if date1904 && !properties.date1904?
 
         @sheets = sheets.freeze
         @shared_strings = Elements.frozen_value(shared_strings.freeze)
