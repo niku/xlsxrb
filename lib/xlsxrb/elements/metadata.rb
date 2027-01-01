@@ -167,6 +167,20 @@ module Xlsxrb
     #
     # @api private
     module ParagraphName # :nodoc: all
+      # Gives the constructor the formatting of a paragraph under its new name.
+      module Keywords
+        # @rbs %a{rbs:test:skip}
+        #: (**untyped kwargs) -> untyped
+        def new(**kwargs)
+          super(**DslHelpers.paragraph_properties(kwargs, name))
+        end
+      end
+
+      #: (Module base) -> void
+      def self.included(base)
+        base.singleton_class.prepend(Keywords)
+      end
+
       # Returns {#paragraph_properties}.
       #
       # @deprecated Use {#paragraph_properties}. 0.6.0 removes this name.
@@ -185,7 +199,7 @@ module Xlsxrb
       # @return [Hash{Symbol => Object}]
       #: () -> Hash[Symbol, untyped]
       def to_h
-        super.transform_keys { |key| key == :paragraph_properties ? :paragraph : key }.freeze
+        super.to_h { |key, value| key == :paragraph_properties ? [:paragraph, Elements.handed_out(value)] : [key, value] }.freeze
       end
 
       # Returns the attributes for a pattern under both names.
@@ -193,7 +207,11 @@ module Xlsxrb
       def deconstruct_keys(keys)
         return super if keys && !keys.include?(:paragraph)
 
-        { **super, paragraph: @paragraph_properties }.freeze
+        # Both are known as the ones of this object, so that the other one is taken where a caller gives one.
+        properties = @paragraph_properties && Elements.handed_out(@paragraph_properties)
+        held = super
+        held = { **held, paragraph_properties: properties } if held.key?(:paragraph_properties)
+        { **held, paragraph: properties }.freeze
       end
 
       #: () -> Hash[Symbol, untyped]

@@ -4455,29 +4455,35 @@ module Xlsxrb
     # @api private
     #: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.shape_keywords(opts)
-      opts = validate_allowed_keywords(paragraph_properties(opts, "shape"), allowed: SHAPE_KEYS, context: "shape", aliases: REMOVED_SHAPE_KEYWORDS)
+      opts = validate_allowed_keywords(paragraph_properties(opts.transform_keys(PARAGRAPH_NAMES), "shape"), allowed: SHAPE_KEYS, context: "shape", aliases: REMOVED_SHAPE_KEYWORDS)
       validate_enum_fields!(opts, { edit_as: :edit_as })
     end
 
+    # The two names of the formatting of a paragraph as Strings, which +shape+ and the entries of +paragraphs:+ take.
+    PARAGRAPH_NAMES = { "paragraph" => :paragraph, "paragraph_properties" => :paragraph_properties }.freeze
+    private_constant :PARAGRAPH_NAMES
+
     # Returns +given+ with the formatting of a paragraph under +paragraph_properties:+, which was named
-    # +paragraph:+ before 0.5.1. The old name warns, except with a frozen Hash: to_h gives one under the old
-    # name in 0.5, and what it returns is taken without a warning.
+    # +paragraph:+ before 0.5.1. The old name warns, except with what to_h or deconstruct_keys gives under it in
+    # 0.5. Such a value also gives way to one that is given beside it under the other name.
     #
     # @param given [Hash{Symbol => Object}]
     # @param context [String] What takes the keywords, for messages.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If both are given.
+    # @raise [ArgumentError] If a caller gives both.
     # @api private
     #: (Hash[untyped, untyped] given, String context) -> Hash[untyped, untyped]
     def self.paragraph_properties(given, context)
       return given unless given.key?(:paragraph)
 
       context = context.delete_prefix("Xlsxrb::")
-      properties = given[:paragraph]
-      raise ArgumentError, "#{context} takes paragraph_properties: or paragraph:, its name before 0.5.1, not both" unless properties.nil? || given[:paragraph_properties].nil?
+      named, old = given.values_at(:paragraph_properties, :paragraph)
+      old_handed = Elements.handed_out?(old)
+      old_taken = !given.key?(:paragraph_properties) || Elements.handed_out?(named) || (named.nil? && !old.nil? && !old_handed)
+      raise ArgumentError, "#{context} takes paragraph_properties: or paragraph:, its name before 0.5.1, not both" unless old_taken || old.nil? || old_handed
 
-      Deprecation.warn("paragraph: of #{context} is named paragraph_properties:. The old name will raise ArgumentError in version 0.6.0.", uplevel: nil) unless properties.is_a?(Hash) && properties.frozen?
-      { **given.except(:paragraph), paragraph_properties: properties.nil? ? given[:paragraph_properties] : properties }
+      Deprecation.warn("paragraph: of #{context} is named paragraph_properties:. The old name will raise ArgumentError in version 0.6.0.", uplevel: nil) if old_taken && !old_handed
+      { **given.except(:paragraph), paragraph_properties: old_taken ? old : named }
     end
 
     # Returns +opts+ with the nested keywords of a shape in the units and tokens of DrawingML, under the
@@ -4733,7 +4739,7 @@ module Xlsxrb
     #: (untyped value, Array[untyped] path, String context) -> Array[Hash[Symbol, untyped]]
     def self.shape_paragraphs(value, path, context)
       label = drawing_label(path, context)
-      value = value.map { |entry| (entry = drawing_value(entry)).is_a?(Hash) ? paragraph_properties(entry, label) : entry } if value.is_a?(Array)
+      value = value.map { |entry| (entry = drawing_value(entry)).is_a?(Hash) ? paragraph_properties(entry.transform_keys(PARAGRAPH_NAMES), label) : entry } if value.is_a?(Array)
       entries = shape_value(:list, SHAPE_PARAGRAPHS, own_value(value), path, context)
       entries.map do |entry|
         next entry unless entry.key?(:runs) && (entry.key?(:text) || entry.key?(:font))

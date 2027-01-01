@@ -1761,8 +1761,7 @@ module Xlsxrb
       # @param paragraph [Elements::DrawingParagraph, Hash, nil] The name of +paragraph_properties+ before 0.5.1, which warns.
       # @raise [ArgumentError] If a part is neither its class, a Hash of its keywords, nor nil.
       #: (?text: String?, ?runs: Array[untyped]?, ?font: untyped, ?paragraph_properties: untyped, ?end_paragraph_font: untyped, ?paragraph: untyped) -> void
-      def initialize(text: nil, runs: nil, font: nil, paragraph_properties: nil, end_paragraph_font: nil, paragraph: nil)
-        paragraph_properties = DslHelpers.paragraph_properties({ paragraph: paragraph, paragraph_properties: paragraph_properties }, self.class.name)[:paragraph_properties] if paragraph
+      def initialize(text: nil, runs: nil, font: nil, paragraph_properties: nil, end_paragraph_font: nil, paragraph: nil) # rubocop:disable Lint/UnusedMethodArgument
         @text = text
         @runs = MetadataRecord.list(DrawingTextRun, :runs, runs)
         @font = MetadataRecord.part(DrawingFont, :font, font)

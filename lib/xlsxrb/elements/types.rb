@@ -37,6 +37,27 @@ module Xlsxrb
       end
     end
 
+    # Returns a copy of +value+ that is known as what the library gave a caller under a name, or in a place, that version
+    # 0.6.0 changes, so that it can be given back without a warning. Version 0.6.0 removes this method and {.handed_out?}.
+    #
+    # @api private
+    # @param value [Object]
+    # @return [Object]
+    #: (untyped value) -> untyped
+    def self.handed_out(value)
+      copy = value.dup
+      copy.instance_variable_set(:@handed_out, true)
+      copy.freeze
+    end
+
+    # Returns whether {.handed_out} returned +value+. What a caller makes of it, such as with Hash#merge, is not frozen.
+    #
+    # @api private
+    #: (untyped value) -> bool
+    def self.handed_out?(value)
+      value.frozen? && value.instance_variable_defined?(:@handed_out)
+    end
+
     # Returns the style index +value+ of a cell, a row, or a column.
     #
     # @api private

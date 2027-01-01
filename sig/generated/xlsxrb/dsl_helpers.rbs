@@ -2450,14 +2450,17 @@ module Xlsxrb
     # : (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
     def self.shape_keywords: (Hash[untyped, untyped] opts) -> Hash[Symbol, untyped]
 
+    # The two names of the formatting of a paragraph as Strings, which +shape+ and the entries of +paragraphs:+ take.
+    PARAGRAPH_NAMES: untyped
+
     # Returns +given+ with the formatting of a paragraph under +paragraph_properties:+, which was named
-    # +paragraph:+ before 0.5.1. The old name warns, except with a frozen Hash: to_h gives one under the old
-    # name in 0.5, and what it returns is taken without a warning.
+    # +paragraph:+ before 0.5.1. The old name warns, except with what to_h or deconstruct_keys gives under it in
+    # 0.5. Such a value also gives way to one that is given beside it under the other name.
     #
     # @param given [Hash{Symbol => Object}]
     # @param context [String] What takes the keywords, for messages.
     # @return [Hash{Symbol => Object}]
-    # @raise [ArgumentError] If both are given.
+    # @raise [ArgumentError] If a caller gives both.
     # @api private
     # : (Hash[untyped, untyped] given, String context) -> Hash[untyped, untyped]
     def self.paragraph_properties: (Hash[untyped, untyped] given, String context) -> Hash[untyped, untyped]

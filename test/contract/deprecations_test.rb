@@ -53,6 +53,22 @@ class DeprecationsTest < Test::Unit::TestCase
     end
   end
 
+  test "the String paragraph as a key of a shape and of its paragraphs" do
+    given = { "alignment" => :center }
+    message = ->(context) { "paragraph: of #{context} is named paragraph_properties:. The old name will raise ArgumentError in version 0.6.0." }
+    shape = E::Shape.new(text: "a", paragraph_properties: { alignment: :center })
+    entry = { "text" => "a", "paragraph" => given }
+    assert_equal(shape, assert_deprecated(message.call("Elements::Shape paragraphs:")) { E::Shape.new(paragraphs: [entry]) })
+    assert_equal(shape, assert_deprecated(message.call("Elements::Shape paragraphs:")) { E::Shape.new.with(paragraphs: [entry]) })
+    assert_equal(shape, assert_quiet { E::Shape.new(paragraphs: [{ "text" => "a", "paragraph_properties" => given }]) })
+    [Xlsxrb.method(:build), ->(&define) { Xlsxrb.load(StringIO.new(Xlsxrb.write(&define))) }].each do |mode|
+      held = ->(&define) { mode.call { |w| w.sheet("S", &define) }.sheets[0].shapes[0].paragraph_properties.to_h }
+      assert_equal({ alignment: :center }, assert_deprecated(message.call("shape")) { held.call { |s| s.shape(text: "a", "paragraph" => given) } })
+      assert_equal({ alignment: :center }, assert_deprecated(message.call("shape paragraphs:")) { held.call { |s| s.shape(paragraphs: [entry]) } })
+      assert_equal({ alignment: :center }, assert_quiet { held.call { |s| s.shape(text: "a", "paragraph_properties" => given) } })
+    end
+  end
+
   test "the reader paragraph warns, and to_h and a pattern keep the old name in 0.5" do
     shape = E::Shape.new(text: "a", paragraph_properties: { alignment: :center })
     { shape => "Elements::Shape", shape.paragraphs[0] => "Elements::DrawingTextParagraph" }.each do |object, name|
@@ -65,6 +81,23 @@ class DeprecationsTest < Test::Unit::TestCase
       assert_equal(%i[text paragraph_properties], object.deconstruct_keys(%i[text paragraph_properties]).keys)
       assert_equal({ paragraph: object.paragraph_properties }, object.deconstruct_keys(%i[paragraph]))
     end
+    # What to_h and deconstruct_keys give is taken, and gives way to what a caller gives beside it.
+    [shape, shape.paragraphs[0], E::Shape.new(text: "a"), E::DrawingTextParagraph.new(text: "a")].each do |object|
+      pattern = object.deconstruct_keys(nil).compact.except(:paragraphs)
+      assert_equal(object, assert_quiet { object.class.new(**pattern) })
+      assert_equal(object, assert_quiet { object.class.new(**object.deconstruct_keys(nil).except(:paragraphs)) })
+      assert_equal(object, assert_quiet { object.with(**pattern) })
+      right = { alignment: :right }
+      changed = assert_quiet { object.with(paragraph_properties: right) }
+      [pattern, object.to_h].each { |given| assert_equal(changed, assert_quiet { object.class.new(**given, paragraph_properties: right) }) }
+      name = object.class.name.delete_prefix("Xlsxrb::")
+      message = "paragraph: of #{name} is named paragraph_properties:. The old name will raise ArgumentError in version 0.6.0."
+      assert_equal(changed, assert_deprecated(message) { object.class.new(**pattern, paragraph: right) })
+      assert_nil(assert_quiet { object.class.new(**object.to_h, paragraph_properties: nil) }.paragraph_properties)
+      # A frozen Hash and a changed copy are the caller's.
+      assert_equal(changed, assert_deprecated(message) { object.class.new(text: "a", paragraph: right.freeze) })
+    end
+    assert_deprecated("paragraph: of Elements::Shape is named paragraph_properties:. The old name will raise ArgumentError in version 0.6.0.") { E::Shape.new(text: "a", paragraph: shape.to_h[:paragraph].merge(level: 1)) }
     several = E::Shape.new(paragraphs: [{ text: "a", paragraph_properties: { level: 1 } }, { runs: [{ text: "b" }, { text: "c" }] }])
     assert_equal(several, assert_quiet { E::Shape.new(**several.to_h) })
     workbook = assert_quiet { Xlsxrb.build { |w| w.sheet("S") { |s| [shape, several].each { |held| s.shape(**held.to_h) } } } }

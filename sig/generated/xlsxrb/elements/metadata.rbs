@@ -101,6 +101,17 @@ module Xlsxrb
     #
     # @api private
     module ParagraphName
+      # Gives the constructor the formatting of a paragraph under its new name.
+      module Keywords
+        # @rbs %a{rbs:test:skip}
+        # : (**untyped kwargs) -> untyped
+        %a{rbs:test:skip}
+        def new: (**untyped kwargs) -> untyped
+      end
+
+      # : (Module base) -> void
+      def self.included: (Module base) -> void
+
       # Returns {#paragraph_properties}.
       #
       # @deprecated Use {#paragraph_properties}. 0.6.0 removes this name.
