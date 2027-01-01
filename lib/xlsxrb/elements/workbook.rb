@@ -1128,7 +1128,13 @@ module Xlsxrb
             case entry
             when Hash then custom_property(nil, entry)
             when CustomProperty then entry
-            else raise ArgumentError, "custom_properties must hold Elements::CustomProperty or Hash values (got #{entry.inspect})"
+            else
+              problem = "custom_properties must hold Elements::CustomProperty or Hash values (got #{entry.inspect})"
+              # An object with a name was taken until it is written.
+              raise ArgumentError, problem unless entry.respond_to?(:name)
+
+              DslHelpers.warn_rejected_value(problem)
+              entry
             end
           end
         end

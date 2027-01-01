@@ -23,6 +23,9 @@ module Xlsxrb
 
     GIVEN_FIXED: untyped
 
+    # The attributes that take false as nil until version 0.6.0.
+    GIVEN_FALSE: untyped
+
     # The attributes that one of these tables says something about.
     GIVEN_CHECKED: untyped
 

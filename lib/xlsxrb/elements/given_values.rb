@@ -255,6 +255,8 @@ module Xlsxrb
         ColorPalette: %i[indexed], DrawingColor: %i[rgb], PivotTableStyleInfo: %i[name], TableStyle: %i[name], TableStyleInfo: %i[name], TableStyles: %i[default_table_style default_pivot_style]
       }.transform_keys { |name| Elements.const_get(name) }
     )
+    # The attributes that take false as nil until version 0.6.0.
+    GIVEN_FALSE = Ractor.make_shareable([Elements::BackgroundImage, Elements::HeaderFooterImage].to_h { |klass| [klass, %i[filename]] })
     # The attributes that one of these tables says something about.
     GIVEN_CHECKED = Ractor.make_shareable(
       [GIVEN_TYPES, GIVEN_KINDS, GIVEN_LATER, GIVEN_REQUIRED].flat_map(&:keys).uniq.to_h do |klass|
@@ -263,7 +265,7 @@ module Xlsxrb
         [klass, names.to_h { |name| [name, true] }]
       end
     )
-    private_constant :GIVEN_CHECKED, :GIVEN_CONSTANTS, :GIVEN_TYPES, :GIVEN_TRANSFORM, :GIVEN_DATA, :GIVEN_KINDS, :GIVEN_LATER, :GIVEN_REQUIRED, :GIVEN_FIXED
+    private_constant :GIVEN_CHECKED, :GIVEN_CONSTANTS, :GIVEN_TYPES, :GIVEN_TRANSFORM, :GIVEN_DATA, :GIVEN_KINDS, :GIVEN_LATER, :GIVEN_REQUIRED, :GIVEN_FIXED, :GIVEN_FALSE
 
     # Returns +given+ with a String in the place of each Symbol that is given for a text in the caller's words (ADR 0069).
     #
@@ -298,7 +300,7 @@ module Xlsxrb
       types = GIVEN_TYPES[object.class] || Elements::EMPTY_HASH
       found = Elements::EMPTY_ARRAY #: Array[untyped]
       given.each do |name, value|
-        next if value.nil?
+        next if value.nil? || (value.equal?(false) && GIVEN_FALSE[object.class]&.include?(name))
 
         if (type = types[name])
           found += [[object.class, name, type, value]] unless given_value?(type, value) || float_for?(value, object, name)
@@ -373,6 +375,8 @@ module Xlsxrb
         form = GIVEN_REQUIRED.dig(klass, name)
         return form && later_rejected("#{attribute_place(klass, name)} takes #{form}, got nil")
       end
+      return later_rejected(given_problem(klass, name, GIVEN_TYPES.dig(klass, name), value)) if value.equal?(false) && GIVEN_FALSE[klass]&.include?(name)
+
       kinds = GIVEN_KINDS.dig(klass, name)
       problem = kind_problem(klass, name, *kinds.values_at(0, 1, 2), value) if kinds
       return later_rejected(problem) if problem

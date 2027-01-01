@@ -209,6 +209,25 @@ class DeprecationsTest < Test::Unit::TestCase
     end
   end
 
+  test "a value that Elements::*.new took without a use for it" do
+    {
+      Workbook: {}, Worksheet: { name: "S" }, Row: { index: 0 }, Column: { index: 0 }, Cell: { row_index: 0, column_index: 0 }
+    }.each do |name, least|
+      klass = E.const_get(name)
+      messages = capture_warnings { assert_equal([], klass.new(**least, errors: {}).errors.to_a) }
+      assert_match(/\A[^\n]*Elements::#{name} errors: takes an Array[^\n]*, got \{\}\. #{REJECTED}\n\z/, messages)
+      assert_match(/Elements::#{name} errors: takes an Array/, capture_warnings { klass.new(**least).with(errors: {}) })
+    end
+    [E::BackgroundImage, E::HeaderFooterImage].each do |klass|
+      least = { data: PNG, **(klass == E::HeaderFooterImage ? { position: :left_header } : {}) }
+      message = "#{klass.name.delete_prefix("Xlsxrb::")} filename: takes a String, got false. #{REJECTED}"
+      assert_equal(klass.new(**least), assert_deprecated(message) { klass.new(**least, filename: false) })
+      assert_equal(klass.new(**least), assert_deprecated(message) { klass.new(**least).with(filename: false) })
+    end
+    message = "custom_properties must hold Elements::CustomProperty or Hash values (got :a). #{REJECTED}"
+    assert_equal({ "a" => :a }, assert_deprecated(message) { E::Workbook.new(custom_properties: [:a]) }.custom_properties)
+  end
+
   test "the library gives no warning about what it reads, and none about to_h of what it read" do
     source = Xlsxrb.write do |w|
       w.app_properties(company: "a")

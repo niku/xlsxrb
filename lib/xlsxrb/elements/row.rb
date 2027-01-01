@@ -73,9 +73,9 @@ module Xlsxrb
         @errors = (errors ? ValidationError.list(errors) : self.class.validate(index, cells)).freeze
         freeze
         # The caller is looked up only for what is wrong, for speed.
-        return if cells.instance_of?(Array) && cells.all?(Cell) && unmapped_data.instance_of?(Hash)
+        return if cells.instance_of?(Array) && cells.all?(Cell) && unmapped_data.instance_of?(Hash) && (errors.nil? || errors.instance_of?(Array))
 
-        DslHelpers.check_given_values(self, { cells: cells, unmapped_data: unmapped_data }) unless Deprecation.called_from_library?(through: "new")
+        DslHelpers.check_given_values(self, { cells: cells, unmapped_data: unmapped_data, errors: errors }) unless Deprecation.called_from_library?(through: "new")
       end
 
       # Returns a new Row with specified attributes replaced.

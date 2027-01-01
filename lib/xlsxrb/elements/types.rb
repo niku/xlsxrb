@@ -932,7 +932,7 @@ module Xlsxrb
       # @api private
       #: (Array[untyped] errors) -> Array[Elements::ValidationError]
       def self.list(errors)
-        raise ArgumentError, "errors must be an Array (got #{errors.inspect})" unless errors.is_a?(Enumerable) && !errors.is_a?(Hash)
+        raise ArgumentError, "errors must be an Array (got #{errors.inspect})" unless errors.respond_to?(:all?)
         return errors if errors.all?(ValidationError)
 
         errors.map do |error|
