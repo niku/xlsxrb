@@ -29,6 +29,7 @@
   - nil and an empty list are equal, and are read as `[]`, or as `{}` for a Hash: `security_descriptors` of `ProtectedRange`, `field_attrs` of `PivotTable`, `cells` of `Row`, `sheets` of `Workbook`, and `unmapped_data` of `Column`, `Image`, and `Row`.
   - `to_h` and `==` of `Cell` leave out `hyperlink`, `comment`, `threaded_comments`, and `number_format`, which the worksheet and the style hold, so that `Cell.new(**cell.to_h)` equals the cell. The methods of these names stay. Read them with `cell.comment`, and not with `cell.to_h[:comment]`, and compare them where two cells have to be the same in them.
   - `styles` of a worksheet and of the sheet that `Xlsxrb.read` gives is an `Elements::Styles` for a file without `styles.xml` too, as `Workbook#styles` is. It is a Hash in 0.5.
+  - A formula of a loaded workbook that has no cached value, as some other libraries write them, is written without one, so that the workbook loaded again equals it. In 0.5 it is written with 0, which the workbook loaded again holds. A formula in a row of a builder, such as one made with `Xlsxrb.formula`, keeps holding 0. Excel calculates such a formula when it opens the file; a program that does not calculate finds no value where it found 0.
 
 ### Fixed
 - `Elements::Cell.new` and `Cell#with` take a Date with a part of a day, such as `Date.new(2026, 1, 2) + Rational(1, 4)`, and hold the day, as a row of a builder does. They raised `ArgumentError: cannot load complex into simple` since 0.5.0, and `unmapped_data:` with such a Date raised it before.
