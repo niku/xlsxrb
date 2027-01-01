@@ -132,6 +132,17 @@ module Test
         Xlsxrb::Ooxml::KeptParts.keep(workbook, nil)
       end
 
+      # Returns the file +bytes+ with the part +name+ replaced by the result of the block.
+      def rewrite_entry(bytes, name)
+        parts = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes), &:read_all)
+        Tempfile.create(["rewritten", ".xlsx"]) do |file|
+          generator = Xlsxrb::Ooxml::ZipGenerator.new(file.path)
+          parts.each { |entry, content| generator.add_entry(entry, entry == name ? yield(content) : content) }
+          generator.generate
+          File.binread(file.path)
+        end
+      end
+
       def capture_warnings
         old_verbose = $VERBOSE
         $VERBOSE = false if old_verbose.nil?

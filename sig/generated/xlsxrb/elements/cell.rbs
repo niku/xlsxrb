@@ -35,7 +35,9 @@ module Xlsxrb
       # Formula associated with the cell, or nil.
       attr_reader formula: Elements::Formula?
 
-      # 0-based resolved style index in the workbook style table, or nil.
+      # 0-based resolved style index in the workbook style table, or nil. A cell without one is written with the
+      # style of its row or of its column. A cell that was read without one in a row or a column that has a style
+      # is written without a style, as it was, and so is a cell made from it with {#with}.
       attr_reader style_index: Integer?
 
       # Preserved OpenXML attributes or elements not mapped to first-class accessors.
@@ -87,6 +89,19 @@ module Xlsxrb
       # @api private
       # : (untyped row_index, untyped column_index, untyped value, untyped style_index, Elements::Formula? formula, String? raw_value, String? format_code, bool date1904) -> Cell
       def init_fast: (untyped row_index, untyped column_index, untyped value, untyped style_index, Elements::Formula? formula, String? raw_value, String? format_code, bool date1904) -> Cell
+
+      # Returns whether a file has the cell without a style in a row or a column that has one, where it has the
+      # first style of the workbook.
+      #
+      # @api private
+      # : () -> bool
+      def _unstyled_in_file?: () -> bool
+
+      # Returns the cell as one that a file has without a style in a row or a column that has one.
+      #
+      # @api private
+      # : () -> Elements::Cell
+      def _as_unstyled_in_file: () -> Elements::Cell
 
       # Returns the value, or the cached result when the value is a formula.
       # : () -> untyped

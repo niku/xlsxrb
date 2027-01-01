@@ -1949,6 +1949,7 @@ module Xlsxrb
       )
 
       rows = build_rows_from_raw(raw_rows, sheet_hyperlinks, sheet_comments, sheet_threaded_comments, styles, date1904: date1904)
+      rows = mark_unstyled_cells(rows, meta[:columns])
       sheet_tables = tables || resolve_tables(zip_reader: zip_reader, entry_name: entry_name, relationships: load_sheet_rels.call[:entries])
       sheet_pivot_tables = pivot_tables || resolve_pivot_tables(zip_reader: zip_reader, entry_name: entry_name, relationships: load_sheet_rels.call[:entries], kept_parts: kept_parts)
       sheet_hf_images = header_footer_images || if metadata_xml.include?("legacyDrawingHF")
@@ -2833,6 +2834,22 @@ module Xlsxrb
         else
           build_row_from_raw(raw_row, *attachments, styles, date1904: date1904)
         end
+      end
+    end
+
+    # Returns the rows with a mark on each cell that has no style in a row or a column that has one. The file
+    # gives such a cell the first style, while a cell that a caller makes without a style takes the one of its
+    # row or its column.
+    #: (Array[Elements::Row] rows, Array[Elements::Column]? columns) -> Array[Elements::Row]
+    def mark_unstyled_cells(rows, columns)
+      styled = (columns || []).select { |column| column.style_index&.positive? }.map { |column| column.index..(column.end_index || column.index) }
+      return rows if styled.empty? && rows.none? { |row| row.style_index&.positive? }
+
+      unstyled = ->(cell, row) { cell.style_index.nil? && !(cell.value.nil? && cell.formula.nil?) && (row.style_index ? row.style_index.positive? : styled.any? { |range| range.cover?(cell.column_index) }) }
+      rows.map do |row|
+        next row unless row.cells.any? { |cell| unstyled.call(cell, row) }
+
+        row.with(errors: row.errors, cells: row.cells.map { |cell| unstyled.call(cell, row) ? cell._as_unstyled_in_file : cell })
       end
     end
 

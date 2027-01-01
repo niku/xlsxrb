@@ -902,6 +902,12 @@ module Xlsxrb
   # : (Array[untyped] raw_rows, Array[Elements::Hyperlink] hyperlinks, (Array[untyped] | Hash[String, untyped]) comments, (Array[untyped] | Hash[String, untyped]) threaded_comments, untyped styles, date1904: bool) -> Array[Elements::Row]
   private def self.build_rows_from_raw: (Array[untyped] raw_rows, Array[Elements::Hyperlink] hyperlinks, Array[untyped] | Hash[String, untyped] comments, Array[untyped] | Hash[String, untyped] threaded_comments, untyped styles, date1904: bool) -> Array[Elements::Row]
 
+  # Returns the rows with a mark on each cell that has no style in a row or a column that has one. The file
+  # gives such a cell the first style, while a cell that a caller makes without a style takes the one of its
+  # row or its column.
+  # : (Array[Elements::Row] rows, Array[Elements::Column]? columns) -> Array[Elements::Row]
+  private def self.mark_unstyled_cells: (Array[Elements::Row] rows, Array[Elements::Column]? columns) -> Array[Elements::Row]
+
   # : ((Array[untyped] | Hash[String, untyped]) comments) -> Hash[String, Elements::Comment]
   private def self.comments_by_cell: (Array[untyped] | Hash[String, untyped] comments) -> Hash[String, Elements::Comment]
 

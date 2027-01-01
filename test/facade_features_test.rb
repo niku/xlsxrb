@@ -7278,17 +7278,6 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     capture_warnings(&).lines(chomp: true).grep(/DEPRECATION/).map { |line| line.sub(/.*\[Xlsxrb DEPRECATION\] /, "") }
   end
 
-  # Returns the file +bytes+ with the part +name+ replaced by the result of the block.
-  def rewrite_entry(bytes, name)
-    parts = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes), &:read_all)
-    Tempfile.create(["rewritten", ".xlsx"]) do |file|
-      generator = Xlsxrb::Ooxml::ZipGenerator.new(file.path)
-      parts.each { |entry, content| generator.add_entry(entry, entry == name ? yield(content) : content) }
-      generator.generate
-      File.binread(file.path)
-    end
-  end
-
   def zip_entry(bytes, name)
     Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry(name).force_encoding(Encoding::UTF_8) }
   end

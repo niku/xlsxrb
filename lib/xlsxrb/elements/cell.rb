@@ -39,7 +39,9 @@ module Xlsxrb
       attr_reader :value #: untyped
       # Formula associated with the cell, or nil.
       attr_reader :formula #: Elements::Formula?
-      # 0-based resolved style index in the workbook style table, or nil.
+      # 0-based resolved style index in the workbook style table, or nil. A cell without one is written with the
+      # style of its row or of its column. A cell that was read without one in a row or a column that has a style
+      # is written without a style, as it was, and so is a cell made from it with {#with}.
       attr_reader :style_index #: Integer?
       # Preserved OpenXML attributes or elements not mapped to first-class accessors.
       attr_reader :unmapped_data #: Hash[untyped, untyped]
@@ -161,6 +163,23 @@ module Xlsxrb
         freeze
       end
       private :init_fast
+
+      # Returns whether a file has the cell without a style in a row or a column that has one, where it has the
+      # first style of the workbook.
+      #
+      # @api private
+      #: () -> bool
+      def _unstyled_in_file? = @unstyled_in_file ? true : false
+
+      # Returns the cell as one that a file has without a style in a row or a column that has one.
+      #
+      # @api private
+      #: () -> Elements::Cell
+      def _as_unstyled_in_file
+        cell = dup
+        cell.instance_variable_set(:@unstyled_in_file, true)
+        cell.freeze
+      end
 
       # Returns the value, or the cached result when the value is a formula.
       #: () -> untyped
@@ -375,7 +394,7 @@ module Xlsxrb
         held_formula = held_formula.with(cached_value: @given_date) if dated && held_formula&.cached_value.eql?(value)
         # The format that a cell has from its style, or from a date that it was given, goes with either.
         kept_format = held_format unless changes.key?(:style_index) && changes[:style_index].nil?
-        self.class.new(
+        cell = self.class.new(
           row_index: changes.fetch(:row_index, row_index),
           column_index: changes.fetch(:column_index, column_index),
           value: changes.fetch(:value, dated ? @given_date : value),
@@ -390,6 +409,7 @@ module Xlsxrb
           date1904: changes.fetch(:date1904, @date1904),
           threaded_comments: changes.fetch(:threaded_comments, threaded_comments)
         )
+        @unstyled_in_file && !changes.key?(:style_index) ? cell._as_unstyled_in_file : cell
       end
 
       # Returns the number format without the one that a date is given.

@@ -8677,14 +8677,16 @@ class WriterTest < Test::Unit::TestCase
     out = StringIO.new
     writer = Xlsxrb::Ooxml::WorksheetWriter.new(out)
     writer.start(columns: sheet.columns)
-    writer.write_row(0, sheet.rows.first.cells)
+    writer.write_row(0, [0, 9].map { |index| Xlsxrb::Elements::Cell.new(row_index: 0, column_index: index, value: 100) })
+    writer.write_row(1, sheet.rows.first.with(index: 1).cells)
     writer.finish
 
     res = out.string
     assert_match(%r{<col min="1" max="10" width="15\.5" customWidth="1" style="2"/>}, res)
-    # Column style 2 should have cascaded to both A1 and J1 (0 and 9)
+    # Column style 2 goes to both A1 and J1 (0 and 9), and not to the cells that the file has without a style.
     assert_match(%r{<c r="A1" s="2"><v>100</v></c>}, res)
-    assert_match(%r{<c r="J1" s="2"><v>200</v></c>}, res)
+    assert_match(%r{<c r="J1" s="2"><v>100</v></c>}, res)
+    assert_match(%r{<c r="A2"><v>100</v></c><c r="J2"><v>200</v></c>}, res)
   end
 
   test "StreamWriter supports state: :hidden, :very_hidden, and hidden: true" do

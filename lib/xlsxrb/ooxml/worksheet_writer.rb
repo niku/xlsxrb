@@ -401,7 +401,7 @@ module Xlsxrb
 
           cell_style_id = resolve_style_id(cell_style_id, nil)
           style_id = cell_style_id.nil? ? (row_style || (@column_styles && col_idx && resolve_style_id(@column_styles[col_idx], nil))) : cell_style_id
-          style_id = nil unless style_id.is_a?(Integer)
+          style_id = nil if !style_id.is_a?(Integer) || (cell_style_id.nil? && cell.is_a?(Elements::Cell) && cell._unstyled_in_file?)
 
           raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_ref}") if value.is_a?(Float) && !value.finite?
 

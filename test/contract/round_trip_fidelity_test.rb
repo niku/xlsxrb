@@ -1043,6 +1043,41 @@ class RoundTripFidelityTest < Test::Unit::TestCase
   end
   private_class_method :gallery_block
 
+  # Excel gives the first style to a cell that names none, whatever the style of its row or its column.
+  def test_a_cell_without_a_style_in_a_styled_row_or_column_stays_without_one
+    xml = <<~XML
+      <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+        <cols><col min="1" max="2" width="9" style="1"/></cols>
+        <sheetData>
+          <row r="1"><c r="A1"><v>1</v></c><c r="B1" s="1"><v>2</v></c><c r="C1"><v>3</v></c></row>
+          <row r="2" s="1" customFormat="1"><c r="A2"><v>1</v></c><c r="C2"><f>A1</f><v>1</v></c></row>
+        </sheetData>
+      </worksheet>
+    XML
+    source = Xlsxrb.build do |workbook|
+      workbook.style(:bold, font: { bold: true })
+      workbook.sheet("S") { |sheet| sheet.row([1], cell_styles: :bold) }
+    end
+    file = rewrite_entry(Xlsxrb.write(source), "xl/worksheets/sheet1.xml") { xml }
+    styles = ->(workbook) { workbook.sheet(0).rows.flat_map(&:cells).to_h { |cell| [cell.ref, cell.style_index] } }
+
+    loaded = Xlsxrb.load(StringIO.new(file))
+    expected = { "A1" => nil, "B1" => 1, "C1" => nil, "A2" => nil, "C2" => nil }
+    assert_equal expected, styles.call(loaded)
+    written = Xlsxrb.load(StringIO.new(Xlsxrb.write(loaded)))
+    assert_equal expected, styles.call(written)
+    assert_equal loaded.sheet(0).rows, written.sheet(0).rows
+
+    # A changed or a moved cell keeps its look, and a new one takes the style of its column.
+    sheet = loaded.sheet(0)
+    first = sheet.rows.first
+    cells = [first.cells[0].with(value: 5), Xlsxrb::Elements::Cell.new(row_index: 0, column_index: 1, value: 6)]
+    changed = loaded.with(sheets: [sheet.with(rows: [first.with(cells: cells), first.with(index: 4)])])
+    assert_equal({ "A1" => nil, "B1" => 1, "A5" => nil, "B5" => 1, "C5" => nil }, styles.call(Xlsxrb.load(StringIO.new(Xlsxrb.write(changed)))))
+    given = loaded.with(sheets: [sheet.with(rows: [first.with(cells: [first.cells[0].with(style_index: nil)])])])
+    assert_equal({ "A1" => 1 }, styles.call(Xlsxrb.load(StringIO.new(Xlsxrb.write(given)))))
+  end
+
   private
 
   # Compares two workbooks of each example, which the block picks, by == and by every attribute, and checks that
