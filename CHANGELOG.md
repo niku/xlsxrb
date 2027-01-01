@@ -1,3 +1,8 @@
+## [Unreleased]
+
+### Fixed
+- `Elements::Cell.new` and `Cell#with` take a Date with a part of a day, such as `Date.new(2026, 1, 2) + Rational(1, 4)`, and hold the day, as a row of a builder does. They raised `ArgumentError: cannot load complex into simple` since 0.5.0, and `unmapped_data:` with such a Date raised it before.
+
 ## [0.5.0] - 2027-01-01
 
 Upgrading from 0.4.x: see [docs/UPGRADING-0.5.md](docs/UPGRADING-0.5.md). This release makes the breaking changes that 0.4.x warned about or announced.

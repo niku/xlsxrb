@@ -10974,11 +10974,14 @@ class ElementsTest < Test::Unit::TestCase
 
   test "frozen_value gives a frozen value and leaves the object it was given as it was" do
     frozen_value = Xlsxrb::Elements.method(:frozen_value)
-    [+"s", Time.utc(2026, 1, 2), Date.new(2026, 1, 2), DateTime.new(2026, 1, 2)].each do |value|
+    # Ruby raises for dup of a Date with a part of a day.
+    part = Date.new(2026, 1, 2, Date::ENGLAND) + Rational(1, 4)
+    [+"s", Time.utc(2026, 1, 2), Date.new(2026, 1, 2), DateTime.new(2026, 1, 2, 6), part].each do |value|
       copy = frozen_value.call(value)
-      assert_equal([value, true, false, false], [copy, copy.frozen?, copy.equal?(value), value.frozen?], value.inspect)
+      assert_equal([value, value.class, true, false, false], [copy, copy.class, copy.frozen?, copy.equal?(value), value.frozen?], value.inspect)
       assert_same(copy, frozen_value.call(copy))
     end
+    assert_equal([part.ajd, Date::ENGLAND], frozen_value.call(part).then { |copy| [copy.ajd, copy.start] })
     object = Object.new
     [nil, 1, 1.5, :a, true, object].each { |value| assert_same(value, frozen_value.call(value)) }
     assert_false(object.frozen?)
@@ -11569,6 +11572,10 @@ class ElementsWorksheetValidNameTest < Test::Unit::TestCase
     assert_equal(cell.call(day), cell.call(day).with(number_format: nil))
     assert_raise(ArgumentError) { general.with(number_format: "0.00") }
     assert_equal([false, true, nil], [cell.call(day), cell.call(day, date1904: true), cell.call(1)].map { |made| made.to_h[:date1904] })
+    # A Date with a part of a day is the day, as in a row of a builder.
+    part = day + Rational(1, 4)
+    built = Xlsxrb.build { |w| w.sheet("S") { |s| s.row([part]) } }.sheet("S")["A1"]
+    assert_equal([built.value] * 3, [46_024, cell.call(part).value, cell.call(1).with(value: part).value])
     # A date that no file has stays, for errors to report.
     old = cell.call(Date.new(1800, 1, 1))
     assert_equal(Date.new(1800, 1, 1), old.value)

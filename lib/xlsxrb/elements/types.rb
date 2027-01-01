@@ -22,8 +22,12 @@ module Xlsxrb
     #: (untyped value) -> untyped
     def self.frozen_value(value)
       case value
-      when String, Time, Date
+      when String, Time
         value.frozen? ? value : value.dup.freeze
+      when Date
+        # next_day(0) makes a copy: a new Date that is equal to this one, zero days later. dup cannot be used,
+        # as Ruby raises "cannot load complex into simple" for a Date with a part of a day, such as date + Rational(1, 4).
+        value.frozen? ? value : value.next_day(0).freeze
       when Array
         Ractor.shareable?(value) ? value : value.map { |member| frozen_value(member) }.freeze
       when Hash
