@@ -1958,7 +1958,7 @@ class DslHelpersTest < Test::Unit::TestCase
     assert_equal([[nil, "T"], [nil, nil]], [pivot.call(nil, source_name: "T").values_at(:source_ref, :source_name), pivot.call(nil, cache: { source_name: "T" }).values_at(:source_ref, :source_name)])
     assert_equal([%w[x y], %w[p q]], [pivot.call(field_names: %w[x y]) { flunk }, helpers.normalize_pivot_table_options("S!A1:B2", row_fields: [0], data_fields: [1]) { |*| %w[p q] }].map { |given| given.fetch(:field_names) })
     utf16 = "a".encode("UTF-16LE")
-    assert_equal([["a", :b], [Encoding::UTF_8, Encoding::US_ASCII]], pivot.call(field_names: [utf16, :b]).fetch(:field_names).then { |names| [names, names.map(&:encoding)] })
+    assert_equal([%w[a b], [Encoding::UTF_8, Encoding::US_ASCII]], pivot.call(field_names: [utf16, :b]).fetch(:field_names).then { |names| [names, names.map(&:encoding)] })
     page = +"b"
     held = pivot.call(field_names: %w[a b], name: page, items: { 0 => [page] }, page_fields: [{ field: 1, name: page }])
     page << "x"

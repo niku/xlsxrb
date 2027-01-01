@@ -1,7 +1,7 @@
 ## [Unreleased]
 
 ### Added
-- A Symbol is taken for a text in the caller's words where it was rejected, and is held as a String: the value of a cell, such as `row([:total])`, a formula and its `cached_value:`, the texts of `header_footer`, the names of fonts, the properties of a workbook, and the texts of images, shapes, charts, and pivot tables, in the builders and in `new` and `with` of `Elements::*`. A Symbol stays rejected where Excel or the specification fixes the words, such as number formats, languages, and the names of hash algorithms ([ADR 0069](docs/adr/0069-a-symbol-given-for-a-text-is-held-as-a-string.md)).
+- A Symbol is taken for a text in the caller's words where it was rejected, and is held as a String: the value of a cell, such as `row([:total])`, a formula and its `cached_value:`, the texts of `header_footer`, the names of fonts, the properties of a workbook, and the texts of images, shapes, charts, and pivot tables with the names of their fields, in the builders and in `new` and `with` of `Elements::*`. A Symbol stays rejected where Excel or the specification fixes the words, such as number formats, languages, and the names of hash algorithms ([ADR 0069](docs/adr/0069-a-symbol-given-for-a-text-is-held-as-a-string.md)).
 - The formatting of a one-paragraph text of a shape has the name `paragraph_properties`, next to `paragraphs`, which are the paragraphs themselves: `shape(text: "Total", paragraph_properties: { alignment: :center })`, the same keyword of an entry of `paragraphs:`, and the reader and the keyword of `Elements::Shape` and `Elements::DrawingTextParagraph`.
 
 ### Deprecated

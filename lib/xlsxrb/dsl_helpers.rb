@@ -8878,7 +8878,7 @@ module Xlsxrb
       opts[:style_info] = normalize_pivot_table_style(opts.fetch(:style_info)) if opts.key?(:style_info)
       cache = opts[:cache] || {}
       source_ref = pivot_source(source_ref, opts.delete(:source_ref), cache, opts[:source_name] || cache[:source_name])
-      field_names = field_names&.map { |given| given.is_a?(String) ? Ooxml::Utils.utf8_text(given) : given }
+      field_names = field_names&.map { |given| text?(given) ? Ooxml::Utils.utf8_text(given.to_s) : given }
       field_names = pivot_table_names(field_names, cache)
       field_names ||= pivot_header_names(source_ref, &header) if header
       destination = range_ref!(destination, context: "pivot_table destination") if destination

@@ -178,6 +178,24 @@ class SymbolsTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { E::CellError.new(code: :"#N/A") }
   end
 
+  test "a Symbol names a field of a pivot table whose names are given as Symbols" do
+    source = { source_ref: "S!A1:C3", destination: "F5" }
+    names = %i[h1 h2 h3]
+    {
+      { field_names: names, row_fields: [:h1], data_fields: [{ field: :h2, base_field: :h3 }] } => [[0], [], [1]],
+      { field_names: names, row_fields: ["h1"], column_fields: [:h3], data_fields: ["h2"] } => [[0], [2], [1]],
+      { field_names: %w[h1 h2 h3], row_fields: [:h1], data_fields: [:h2] } => [[0], [], [1]],
+      { cache: { fields: names.map { |name| { name: name } } }, field_names: names, row_fields: [:h1], data_fields: [:h2] } => [[0], [], [1]]
+    }.each do |given, expected|
+      made { |w| w.sheet("S") { |s| [%w[h1 h2 h3], ["a", 1, 2], ["b", 3, 4]].each { |row| s.row(row) } && s.pivot_table(**source, **given) } }.each do |workbook|
+        pivot = workbook.sheets[0].pivot_tables[0]
+        assert_equal(%w[h1 h2 h3], pivot.field_names)
+        assert_equal(expected, [pivot.row_fields, pivot.column_fields, pivot.data_fields.map(&:field)])
+        assert_equal(["Sum of h2"], pivot.data_fields.map(&:name))
+      end
+    end
+  end
+
   test "a Symbol in a row is held for what reads the row again" do
     define = lambda do |w|
       w.sheet("S") do |s|
