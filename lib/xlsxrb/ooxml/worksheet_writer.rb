@@ -1662,8 +1662,8 @@ module Xlsxrb
         attrs[:blackAndWhite] = "1" if opts[:black_and_white]
         attrs[:draft] = "1" if opts[:draft]
         attrs[:cellComments] = Elements::Enums.to_xml(:cell_comments, opts[:cell_comments]) if opts[:cell_comments]
-        attrs[:horizontalDpi] = opts[:horizontal_dpi].to_s if opts[:horizontal_dpi].to_i.positive?
-        attrs[:verticalDpi] = opts[:vertical_dpi].to_s if opts[:vertical_dpi].to_i.positive?
+        attrs[:horizontalDpi] = opts[:horizontal_dpi].to_s if opts[:horizontal_dpi]
+        attrs[:verticalDpi] = opts[:vertical_dpi].to_s if opts[:vertical_dpi]
         attrs[:copies] = opts[:copies].to_s if opts[:copies]
         attrs[:errors] = Elements::Enums.to_xml(:cell_errors, opts[:cell_errors]) if opts[:cell_errors]
         attrs[:paperWidth] = opts[:paper_width].to_s if opts[:paper_width]

@@ -7520,7 +7520,7 @@ class DslHelpersSheetPartsTest < Test::Unit::TestCase
                    })
     setup = @elements::PageSetup.new(id: "r", orientation: :landscape)
     assert_results(:page_setup_attributes, {
-                     [nil] => {}, [false] => {}, [1] => "page_setup=: takes a Hash of options, or the object that a sheet or a workbook holds for them, got 1", [{ orientation: :landscape, copies: 0 }] => { orientation: :landscape, copies: 0 }, [{ horizontal_dpi: 0, vertical_dpi: 0 }] => {}, [{ horizontal_dpi: 300, vertical_dpi: 1 }] => { horizontal_dpi: 300, vertical_dpi: 1 }, [setup] => { orientation: :landscape, id: "r" },
+                     [nil] => {}, [false] => {}, [1] => "page_setup=: takes a Hash of options, or the object that a sheet or a workbook holds for them, got 1", [{ orientation: :landscape, copies: 0 }] => { orientation: :landscape, copies: 0 }, [{ horizontal_dpi: 0, vertical_dpi: 0 }] => { horizontal_dpi: 0, vertical_dpi: 0 }, [{ horizontal_dpi: 300, vertical_dpi: 1 }] => { horizontal_dpi: 300, vertical_dpi: 1 }, [setup] => { orientation: :landscape, id: "r" },
                      [{ id: "r" }] => "keyword :id for page_setup is not written to the file", [{ x: 1 }] => "unknown keyword: :x for Xlsxrb::Elements::PageSetup", [{ orientation: "x" }] => 'Invalid orientation: "x" (expected a canonical Symbol such as :default, :portrait, :landscape)'
                    })
     shown = ->(names, flag) { "header_footer #{names} is shown only with #{flag}: true" }

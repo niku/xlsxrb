@@ -7047,7 +7047,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
       w.core_properties(title: "", creator: "me")
       w.sheet("S", code_name: "") do |s|
         s.print_options(grid_lines: false, headings: true)
-        s.page_setup(orientation: :landscape, draft: false, use_first_page_number: false, horizontal_dpi: 0, fit_to_width: 1)
+        s.page_setup(orientation: :landscape, draft: false, use_first_page_number: false, fit_to_width: 1)
         s.header_footer(odd_header: "", odd_footer: "f", different_first: false, scale_with_document: true)
         s.sheet_format(zero_height: false, thick_top: true)
         s.sheet_view(zoom_scale_normal: 0, workbook_view_id: 0, zoom_scale: 90)

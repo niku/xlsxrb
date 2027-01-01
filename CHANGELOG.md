@@ -4,6 +4,7 @@
 - `Elements::Cell.new` and `Cell#with` take a Date with a part of a day, such as `Date.new(2026, 1, 2) + Rational(1, 4)`, and hold the day, as a row of a builder does. They raised `ArgumentError: cannot load complex into simple` since 0.5.0, and `unmapped_data:` with such a Date raised it before.
 - `line:` of a shape, of a chart, and of a part of a chart takes `none: true` with a width, a dash, and the other settings but the color, and writes them, as Excel does for a scatter chart without lines ([ADR 0068](docs/adr/0068-a-line-that-is-switched-off-keeps-its-other-settings.md)). `chart(**chart.to_h)` raised `ArgumentError` for such a chart. A shape that is read has these settings in `line` too; they were left out.
 - A cell that has no style in a row or a column that has one, which Excel shows in the first style, is written without one again after `Xlsxrb.load`. It was written with the style of its row or its column. What a reader returns does not change, and a cell that is made without a style still takes the one of its row or its column.
+- `page_setup(horizontal_dpi: 0)` and `vertical_dpi: 0` are written and read. They were left out without a word, also from a file that Excel saved with them.
 
 ## [0.5.0] - 2027-01-01
 

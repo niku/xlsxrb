@@ -2408,7 +2408,8 @@ class PublicApiTest < Test::Unit::TestCase
     assert_raise(ArgumentError) { tab.call("GGGGGG") }
   end
 
-  test "page setup omits a DPI of zero" do
+  # Excel writes a DPI of zero for a printer that does not name one.
+  test "page setup writes and reads a DPI of zero" do
     built = Xlsxrb.build do |b|
       b.sheet("S") do |s|
         s.row([1])
@@ -2417,8 +2418,13 @@ class PublicApiTest < Test::Unit::TestCase
     end
     data = Xlsxrb.write(built)
     tag = Xlsxrb::Ooxml::ZipReader.new(StringIO.new(data)).read_entry("xl/worksheets/sheet1.xml")[/<pageSetup[^>]*>/]
-    assert_not_include(tag, "horizontalDpi")
+    assert_include(tag, 'horizontalDpi="0"')
     assert_include(tag, 'verticalDpi="600"')
+    loaded = Xlsxrb.load(StringIO.new(data)).sheet(0).page_setup
+    assert_equal({ horizontal_dpi: 0, vertical_dpi: 600 }, loaded.to_h)
+    assert_equal(loaded, built.sheet(0).page_setup)
+    streamed = Xlsxrb.write { |book| book.sheet("S") { |sheet| sheet.page_setup(horizontal_dpi: 0, vertical_dpi: 600) } }
+    assert_equal(loaded, Xlsxrb.load(StringIO.new(streamed)).sheet(0).page_setup)
   end
 
   test "round-trip preserves numeric types" do

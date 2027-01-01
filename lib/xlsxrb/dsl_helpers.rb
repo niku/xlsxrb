@@ -3317,7 +3317,7 @@ module Xlsxrb
     def self.page_setup_attributes(opts)
       given = validate_enum_fields!(validate_strict_keywords(Elements::PageSetup, given_options("page_setup=", opts)), PAGE_SETUP_ENUMS)
       reject_unwritten_keyword(:id, nil, "page_setup") if given[:id] && !opts.is_a?(Elements::PageSetup)
-      given.reject { |key, value| value.eql?(0) && %i[horizontal_dpi vertical_dpi].include?(key) }
+      given
     end
 
     # Rejects a sparkline without the range of its data, which draws nothing, or without a cell.
