@@ -1108,6 +1108,14 @@ class RoundTripFidelityTest < Test::Unit::TestCase
     end
   end
 
+  def test_an_image_of_a_sheet_keeps_a_content_type_that_is_not_the_one_of_its_extension
+    [Xlsxrb::Elements::BackgroundImage, Xlsxrb::Elements::HeaderFooterImage].each do |klass|
+      image = klass.new(filename: "a.png", extension: "png", content_type: "image/jpeg", data: MINIMAL_PNG)
+      assert_equal(image, image.with(**image.to_h))
+      assert_equal(["gif", "image/gif"], image.with(extension: "gif").then { |changed| [changed.extension, changed.content_type] })
+    end
+  end
+
   private
 
   # Compares two workbooks of each example, which the block picks, by == and by every attribute, and checks that

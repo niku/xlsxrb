@@ -809,7 +809,7 @@ module Xlsxrb
     # @api private
     module ImageFormat
       # Returns a copy with the given attributes replaced. The extension follows the one of a new +filename:+, and the
-      # content type follows the extension.
+      # content type follows the extension. An extension and a content type that are the ones of the image are kept.
       #
       # @param changes [Hash{Symbol => Object}] Attribute overrides.
       # @return [self]
@@ -822,7 +822,8 @@ module Xlsxrb
         written = extension ? Image.content_type_of("image.#{extension}") : content_type
         asked = changes[:content_type]
         raise ArgumentError, "The content_type given to #{self.class.name.delete_prefix("Xlsxrb::")}#with is not written; the extension of filename: gives it, #{written.inspect}" if ![nil, content_type, written].include?(asked) && !Deprecation.called_from_library?
-        return super unless extension
+        # What the image holds already is no change, as with the Hash of another attribute.
+        return super if extension.nil? || (extension == self.extension && asked == content_type)
 
         super(**changes, extension: extension, content_type: (written if asked || content_type))
       end
