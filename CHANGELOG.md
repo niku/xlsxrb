@@ -1,4 +1,4 @@
-## [Unreleased]
+## [0.5.3] - 2027-01-02
 
 ### Added
 - `Xlsxrb.write` takes `compression_threads:`, the number of threads that it may make for compression next to the thread of the caller. It changes the speed of a write and not the file, which has the same bytes for every number. 0 makes none. The default is `Xlsxrb::DEFAULT_COMPRESSION_THREADS`: as many as there are processors that the process may use besides the one of the caller. A limit on the CPU time of a container counts as the processors whose time it is, rounded down ([ADR 0074](docs/adr/0074-a-file-is-compressed-in-threads-next-to-the-callers.md)).
