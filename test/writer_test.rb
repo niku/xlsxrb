@@ -201,6 +201,76 @@ class CellWritingTest < Test::Unit::TestCase
     end)
   end
 
+  # Returns the style ids of the cells of each row of a sheet that is streamed with five styles, whose ids are 1 to 5.
+  def streamed_style_ids(**options, &)
+    bytes = Xlsxrb.write(**options) do |w|
+      w.style(:bold, bold: true)
+      w.style(:italic, italic: true)
+      w.style(:under, underline: true)
+      w.style(:strike, strike: true)
+      w.style(:day, number_format: "dd.mm.")
+      w.sheet("S", &)
+    end
+    xml = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |zip| zip.read_entry("xl/worksheets/sheet1.xml") }
+    xml.scan(%r{<row [^>]*>(.*?)</row>}m).flatten.map { |row| row.scan(/<c r="[A-Z]+\d+"([^>]*)>/).flatten.map { |attributes| attributes[/ s="(\d+)"/, 1]&.to_i } }
+  end
+
+  test "the formats of the dates of a row are numbered in the order of the cells that have a style" do
+    date = Date.new(2026, 4, 1)
+    time = Time.utc(2026, 4, 1, 12)
+    moment = DateTime.new(2026, 4, 1, 12)
+    result = ->(value) { Xlsxrb.formula("A1", cached_value: value) }
+
+    # The format of a date without a style comes after those of the cells that have one.
+    assert_equal([[8, 6, 7], [8, 6, 7], [nil, 9]], streamed_style_ids do |s|
+      2.times { s.row([date, time, date], cell_styles: [nil, :bold, "italic"]) }
+      s.row([1, time])
+    end)
+    assert_equal([[6, 7, 5, 6, 7, 5]], streamed_style_ids { |s| s.row([date, moment, time, result.call(date), result.call(time), result.call(date)], cell_styles: %i[bold bold day bold bold day]) })
+    # The style of the row, and that of the column in a row without one.
+    assert_equal([[6, 1, 2, 5], [7, 1, nil, 5]], streamed_style_ids do |s|
+      s.column(0, column_style: :under)
+      s.row([date, 1, 2, date], row_style: :bold, cell_styles: [nil, nil, :italic, "day"])
+      s.row([result.call(date), 1, 2, date], cell_styles: [nil, :bold, nil, :day])
+    end)
+    # A style that is given as an index has no variant, and the one of a column does not count for a result.
+    assert_equal([[1, 1, 1], [1, 6]], streamed_style_ids do |s|
+      s.column(0..1, column_style: 1)
+      s.row([date, time, result.call(date)], cell_styles: 1)
+      s.row([date, result.call(date)])
+    end)
+  end
+
+  test "a row that raises has given the formats of its dates their numbers" do
+    date = Date.new(2026, 4, 1)
+    assert_equal([[8, 7, 6]], streamed_style_ids do |s|
+      assert_raise(ArgumentError) { s.row([Object.new, date, 1, date], cell_styles: [nil, :under, :bold, :italic]) }
+      s.row([date, date, date], cell_styles: %i[bold italic under])
+    end)
+  end
+
+  test "rows with many sets of styles in turn have their own ones" do
+    random = Random.new(5)
+    names = [nil, :bold, :italic, "under", "strike", :day]
+    # More styles than a stream holds, so that it drops them on the way, and rows that come again.
+    sets = Array.new(700) { Array.new(100) { random.rand(6) } }
+    rows = sets.flat_map { |ids| [ids, sets[random.rand(700)]] }
+    rows << ([3] * 300) << [1] << ([2] * 400)
+    written = streamed_style_ids { |s| rows.each { |ids| s.row([1] * ids.size, cell_styles: ids.map { |id| names[id] }) } }
+    assert_equal(rows.map { |ids| ids.map { |id| id unless id.zero? } }, written)
+  end
+
+  test "the name of a style in a String that changes counts for the rows after the change" do
+    assert_equal([[1, 1], [2, 2], [1, 1], [2, 2]], streamed_style_ids do |s|
+      %i[cell_styles row_style].each do |keyword|
+        name = +"bold"
+        s.row([1, "x"], keyword => name)
+        name.replace("italic")
+        s.row([1, "x"], keyword => name)
+      end
+    end)
+  end
+
   test "a stream uses the named style of a workbook in the rows after it is defined" do
     bytes = Xlsxrb.write do |w|
       w.style(:bold, bold: true)

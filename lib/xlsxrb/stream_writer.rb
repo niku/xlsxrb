@@ -60,7 +60,9 @@ module Xlsxrb
 
     # How many rows of a sheet are held to check the headers of its tables.
     HELD_ROWS = 16
-    private_constant :HELD_ROWS
+    # How many styles the cell styles of rows that are held have together.
+    HELD_CELL_STYLES = 65_536
+    private_constant :HELD_ROWS, :HELD_CELL_STYLES
 
     # Initializes a streaming writer context.
     #
@@ -168,7 +170,12 @@ module Xlsxrb
       @named_xf_ids = {} #: Hash[String, Integer]
       @has_named_cell_styles = false
       @checked_cell_styles = nil # The cell styles of the last row that has some, see checked_cell_styles.
-      @time_like_style_ids = {} # cell style id or column style name => style id for Time-like values, see time_like_style_id
+      @held_cell_styles = {} #: Hash[Array[untyped], Array[untyped]]
+      @held_cell_styles_size = 0
+      # The row that is written, until the styles of its dates are registered, see register_date_styles.
+      @dated_values = nil
+      @dated_cell_styles = nil
+      @dated_row_style = nil
       # Workbook-level settings
       @defined_names = []
       @defined_name_keys = {} #: Hash[[String, (String | Integer)?], bool]
@@ -422,9 +429,7 @@ module Xlsxrb
       @style_name_to_id.delete("#{style_name}__xlsxrb_date")
       @style_name_to_id.delete("#{style_name}__xlsxrb_time")
       # Column styles of the current sheet that use this name resolve to the new id.
-      @current_row_writer&.forget_style_ids
-      @checked_cell_styles = nil
-      @time_like_style_ids.clear
+      forget_cell_styles
       nil
     end
 
@@ -467,9 +472,7 @@ module Xlsxrb
       @style_name_to_id[style_name] = style_id
       @style_name_to_id.delete("#{style_name}__xlsxrb_date")
       @style_name_to_id.delete("#{style_name}__xlsxrb_time")
-      @current_row_writer&.forget_style_ids
-      @checked_cell_styles = nil
-      @time_like_style_ids.clear
+      forget_cell_styles
       @has_named_cell_styles = true
       nil
     end
@@ -2076,7 +2079,7 @@ module Xlsxrb
       @current_sheet_io = StringIO.new(@current_row_buffer)
       date1904 = @workbook_properties&.[](:date1904) ? true : false
       @current_row_writer = Ooxml::WorksheetWriter.new(@current_sheet_io, date1904: date1904)
-      @current_row_writer.time_like_style_resolver = method(:time_like_style_id)
+      @current_row_writer.date_style_resolver = method(:date_style_id)
       @current_row_writer.strict_excel_mode = @strict_excel_mode
       @current_row_writer.instance_variable_set(:@started, true)
 
@@ -2177,7 +2180,7 @@ module Xlsxrb
       rows_before = @current_row_writer
       @current_row_writer = Ooxml::WorksheetWriter.new(zip_io, date1904: date1904)
       @current_row_writer.take_shared_formulas(rows_before)
-      @current_row_writer.time_like_style_resolver = method(:time_like_style_id)
+      @current_row_writer.date_style_resolver = method(:date_style_id)
       @current_row_writer.strict_excel_mode = @strict_excel_mode
       @current_row_writer.start(
         columns: @current_columns,
@@ -2527,44 +2530,29 @@ module Xlsxrb
         raise ArgumentError, "Row contains #{count} columns, exceeding Excel limit of 16_384 columns" if count > 16_384
       end
 
-      row_style_id = if row_style.is_a?(Hash)
-                       inline_name = "__inline_row_#{row_style.hash}"
-                       style(inline_name, **row_style) unless @style_name_to_id.key?(inline_name)
-                       @style_name_to_id[inline_name]
-                     else
-                       row_style
-                     end
-      if cell_styles.is_a?(Array) && !cell_styles.equal?(@checked_cell_styles) && cell_styles.any?(Hash)
-        cell_styles = cell_styles.map do |cell_style|
-          if cell_style.is_a?(Hash)
-            inline_cell_name = "__inline_#{cell_style.hash}"
-            style(inline_cell_name, **cell_style) unless @style_name_to_id.key?(inline_cell_name)
-            inline_cell_name
-          else
-            cell_style
-          end
-        end
+      if row_style.is_a?(Hash)
+        inline_name = "__inline_row_#{row_style.hash}"
+        style(inline_name, **row_style) unless @style_name_to_id.key?(inline_name)
+        row_style = inline_name
       end
-      if cell_styles || row_style || !@current_column_style_names.empty? || (values.is_a?(Array) && values.any?(Elements::Formula))
-        cell_styles = with_date_style_variants(values, cell_styles, row_style.is_a?(Hash) ? inline_name : row_style)
-      end
+      cell_styles = named_cell_styles(cell_styles) if cell_styles.is_a?(Array) && !cell_styles.equal?(@checked_cell_styles) && cell_styles.any?(Hash)
 
       effective_outline = outline_level || @current_row_outline_level
       effective_collapsed = collapsed || @current_row_collapsed
       effective_hidden = hidden || @current_row_hidden
 
       attrs = nil
-      if height || effective_hidden || effective_outline || effective_collapsed || custom_height || row_style_id
+      if height || effective_hidden || effective_outline || effective_collapsed || custom_height || row_style
         attrs = {}
         attrs[:height] = height if height
         attrs[:hidden] = true if effective_hidden
         attrs[:custom_height] = custom_height.nil? ? !height.nil? : custom_height
         attrs[:collapsed] = true if effective_collapsed
         attrs[:outline_level] = effective_outline if effective_outline
-        attrs[:style_index] = row_style_id if row_style_id
+        attrs[:style_index] = row_style if row_style
       end
 
-      @current_row_writer.write_row_values(row_index, values, styles: cell_styles, style_map: @style_name_to_id, shared_strings: @shared_strings_writer, attrs: attrs)
+      write_row_with_dates(row_index, values, cell_styles, row_style, attrs)
       # What the row changes is kept only now that its cells are written, so that a row that raises leaves nothing.
       @current_row_index += 1
       if @strict_excel_mode
@@ -3456,17 +3444,69 @@ module Xlsxrb
       nil
     end
 
-    # Returns the cell styles of a row, whose names are checked. Rows often have the styles of the row
-    # before, so a copy of these is held, and returned again. It has copies of the names, as the caller
-    # may change the Array or a name for the next row.
+    # Writes a row with the styles that its dates and times need.
+    #: (Integer row_index, untyped values, untyped cell_styles, untyped row_style, Hash[Symbol, untyped]? attrs) -> void
+    def write_row_with_dates(row_index, values, cell_styles, row_style, attrs)
+      @dated_values = values
+      @dated_cell_styles = cell_styles
+      @dated_row_style = row_style
+      @current_row_writer.write_row_values(row_index, values, styles: cell_styles, style_map: @style_name_to_id, shared_strings: @shared_strings_writer, attrs: attrs)
+      @dated_values = nil
+    rescue StandardError
+      # The styles have the same numbers whether the caller goes on after a row that raises or not.
+      register_date_styles
+      raise
+    end
+
+    # Returns the cell styles of a row, whose names are checked, as an Array that the caller cannot change.
+    # Rows often have the styles of a row before, for which the same Array is returned. It has copies of the
+    # names, as the caller may change the Array or a name for the next row.
     #: (untyped cell_styles) -> untyped
     def checked_cell_styles(cell_styles)
-      return @checked_cell_styles if @checked_cell_styles && cell_styles.eql?(@checked_cell_styles)
+      checked = @checked_cell_styles
+      return checked if checked && cell_styles.eql?(checked)
+
+      held = @held_cell_styles[cell_styles] if cell_styles.is_a?(Array)
+      return @checked_cell_styles = held if held
 
       check_style_names!(cell_styles)
       return cell_styles if !cell_styles.is_a?(Array) || cell_styles.any?(Hash)
 
-      @checked_cell_styles = cell_styles.map { |style| style.frozen? ? style : style.dup.freeze }.freeze
+      hold_cell_styles(cell_styles)
+    end
+
+    # Returns the cell styles of a row with a name for each style that is given as a Hash.
+    #: (Array[untyped] cell_styles) -> Array[untyped]
+    def named_cell_styles(cell_styles)
+      names = cell_styles.map do |cell_style|
+        next cell_style unless cell_style.is_a?(Hash)
+
+        inline_cell_name = "__inline_#{cell_style.hash}"
+        style(inline_cell_name, **cell_style) unless @style_name_to_id.key?(inline_cell_name)
+        inline_cell_name
+      end
+      @held_cell_styles[names] || hold_cell_styles(names)
+    end
+
+    # Holds a copy of the cell styles of a row, and returns it.
+    #: (Array[untyped] cell_styles) -> Array[untyped]
+    def hold_cell_styles(cell_styles)
+      checked = cell_styles.map { |style| style.frozen? ? style : style.dup.freeze }.freeze
+      if (@held_cell_styles_size += checked.size) > HELD_CELL_STYLES
+        @held_cell_styles.clear
+        @held_cell_styles_size = checked.size
+      end
+      @checked_cell_styles = @held_cell_styles[checked] = checked
+    end
+
+    # Drops what is known of the styles of rows and cells, after a name got another style.
+    #: () -> void
+    def forget_cell_styles
+      # Column styles of the current sheet that use the name resolve to the new id.
+      @current_row_writer&.forget_style_ids
+      @checked_cell_styles = nil
+      @held_cell_styles.clear
+      @held_cell_styles_size = 0
     end
 
     # Raises ArgumentError for any cell style name that has not been defined.
@@ -3511,20 +3551,76 @@ module Xlsxrb
                    "date system. Set workbook_properties(date1904:) before the first sheet."
     end
 
-    # The style id for a Time-like value (see Ooxml::WorksheetWriter::TimeLike) in a cell
-    # whose style id is style_id: the date-time variant of that style when the style has no
-    # number format, as a Time in the same cell gets from with_date_style_variants, and
-    # style_id otherwise. Called by the worksheet writer only for such values.
+    # Returns the style id of a cell with a date or a time. A style without a number format has a variant with the
+    # default one, which the cell gets. The worksheet writer calls this for the first such value of a style.
     #
-    # column_index is given when the style comes from the column. The column keeps the id
-    # its style name had when the column was styled, while with_date_style_variants uses
-    # the current definition of that name, so the name is looked up by column and not by id.
-    #: (Integer style_id, ?Integer? column_index) -> Integer
-    def time_like_style_id(style_id, column_index = nil)
-      column_style_name = column_index && @current_column_style_names[column_index]
-      return @time_like_style_ids[column_style_name] ||= time_like_variant_id(column_style_name, style_id) if column_style_name
+    # style_name is the style of the cell or the row as it is given. column_index is given instead when the style
+    # comes from the column, which keeps the id that its style name had when the column was styled, while a date in
+    # it has the current style of that name.
+    #: (untyped value, Integer? style_id, untyped style_name, Integer? column_index, bool result) -> Integer?
+    def date_style_id(value, style_id, style_name, column_index, result)
+      register_date_styles
+      style_name = @current_column_style_names[column_index] if column_index
+      # A Time-like value says that it is a Time, so is_a? does not tell the two apart.
+      real = value.is_a?(Date) || Time === value # rubocop:disable Style/CaseEquality
+      return style_id && time_like_style_id(style_id, column_index && style_name) unless real || result
 
-      @time_like_style_ids[style_id] ||= time_like_variant_id(@style_name_to_id.key(style_id), style_id)
+      # The index of a style given for the column does not count for the result of a formula.
+      return nil if result && column_index && style_name.nil?
+      return style_id unless style_name.is_a?(String) || style_name.is_a?(Symbol)
+
+      name = style_name.to_s
+      variant_name, = DslHelpers.date_style_variant(value, name, @styles[name])
+      return @style_name_to_id.fetch(variant_name) if variant_name
+
+      (column_index && @style_name_to_id[name]) || style_id
+    end
+
+    # Registers the variants of styles that the dates and times of the row that is written need, in the order of
+    # the cells and before those of its other values, which are registered as they are written. This runs only for
+    # a row with the first date of a style, as most rows have no new one.
+    #: () -> void
+    def register_date_styles
+      values = @dated_values
+      return if values.nil?
+
+      @dated_values = nil
+      cell_styles = @dated_cell_styles
+      values.length.times do |index|
+        value = values[index]
+        value = value.cached_value if value.is_a?(Elements::Formula)
+        next unless value.is_a?(Date) || value.is_a?(Time)
+
+        style_name = cell_styles.is_a?(Array) ? cell_styles[index] : cell_styles
+        style_name = @dated_row_style.nil? ? @current_column_style_names[index] : @dated_row_style if style_name.nil?
+        next unless style_name.is_a?(String) || style_name.is_a?(Symbol)
+
+        name = style_name.to_s
+        variant_name, number_format = DslHelpers.date_style_variant(value, name, @styles[name])
+        register_style_variant(variant_name, name, number_format) if variant_name && !@style_name_to_id.key?(variant_name)
+      end
+    end
+
+    # Registers the style +name+ with a number format under another name.
+    #: (String variant_name, String name, String number_format) -> Integer
+    def register_style_variant(variant_name, name, number_format)
+      variant = @styles.fetch(name).with_number_format(variant_name, number_format)
+      @styles[variant_name] = variant
+      @style_name_to_id[variant_name] = variant.register_with(@style_writer, cell_style_format_id: DslHelpers.named_xf_id(variant_name, @named_xf_ids))
+    end
+
+    # The style id for a Time-like value (see Ooxml::WorksheetWriter::TimeLike) in a cell whose style id is style_id:
+    # the date-time variant of that style when the style has no number format, and style_id otherwise. The name of
+    # the style is looked up by the id, except for the style of a column, see {date_style_id}.
+    #: (Integer style_id, String? column_style_name) -> Integer
+    def time_like_style_id(style_id, column_style_name)
+      style_name = column_style_name || @style_name_to_id.key(style_id)
+      style_builder = style_name && @styles[style_name]
+      return style_id if style_builder.nil?
+      return @style_name_to_id.fetch(style_name, style_id) if style_builder.number_format
+
+      variant_name = "#{style_name}__xlsxrb_time"
+      @style_name_to_id.fetch(variant_name) { register_style_variant(variant_name, style_name, DslHelpers::TIME_NUMBER_FORMAT) }
     end
 
     #: (untyped name) -> Integer?
@@ -3536,91 +3632,6 @@ module Xlsxrb
       style_builder.__send__(:apply_options_internal!, number_format: number_format)
       @styles[name] = style_builder
       @style_name_to_id[name] = style_builder.register_with(@style_writer)
-    end
-
-    #: (String? style_name, Integer style_id) -> Integer
-    def time_like_variant_id(style_name, style_id)
-      style_builder = style_name && @styles[style_name]
-      return style_id if style_builder.nil?
-      return @style_name_to_id.fetch(style_name, style_id) if style_builder.number_format
-
-      variant_name = "#{style_name}__xlsxrb_time"
-      unless @style_name_to_id.key?(variant_name)
-        variant_builder = style_builder.with_number_format(variant_name, DslHelpers::TIME_NUMBER_FORMAT)
-        @styles[variant_name] = variant_builder
-        @style_name_to_id[variant_name] = variant_builder.register_with(@style_writer, cell_style_format_id: DslHelpers.named_xf_id(variant_name, @named_xf_ids))
-      end
-      @style_name_to_id.fetch(variant_name)
-    end
-
-    # Returns true if a value of a row is a date, a time, or a formula. One pass over the values takes less
-    # time than any? with each class.
-    #: (untyped values) -> bool
-    def dates_or_formulas?(values)
-      index = 0
-      length = values.length
-      while index < length
-        case values[index]
-        when nil, String, Integer, Float then nil
-        when Date, Time, Elements::Formula then return true
-        end
-        index += 1
-      end
-      false
-    end
-
-    # Gives Date and Time values whose named style has no number format a variant of that
-    # style with the default date or time format, registered on first use. A value without
-    # a cell style gets a variant of the style it inherits: the row style, or the column
-    # style in a row without one.
-    #: (Array[untyped] values, untyped cell_styles, untyped row_style) -> untyped
-    def with_date_style_variants(values, cell_styles, row_style)
-      # This runs for every styled row, and most have no dates.
-      return cell_styles unless dates_or_formulas?(values)
-
-      styles_for_cells = cell_styles.is_a?(Array) ? cell_styles : nil
-      idx = -1
-      last = values.size - 1
-      while idx < last
-        idx += 1
-        value = values[idx]
-        formula = value.is_a?(Elements::Formula)
-        value = value.cached_value if formula
-        next unless value.is_a?(Date) || value.is_a?(Time)
-
-        style_name = styles_for_cells ? styles_for_cells[idx] : cell_styles
-        from_column = false
-        if style_name.nil?
-          if row_style.nil?
-            style_name = @current_column_style_names[idx]
-            from_column = !style_name.nil?
-          else
-            style_name = row_style
-          end
-          # The row writer has a format for the dates without a style, but not for those that a formula gives.
-          style_name = value.is_a?(Time) || value.is_a?(DateTime) ? "__xlsxrb_time" : "__xlsxrb_date" if formula && style_name.nil?
-        end
-        next unless style_name.is_a?(String) || style_name.is_a?(Symbol)
-
-        variant = DslHelpers.date_style_variant(value, style_name.to_s, @styles[style_name.to_s])
-        target_style = if variant
-                         variant_name, number_format = variant
-                         unless @style_name_to_id.key?(variant_name)
-                           variant_builder = @styles[style_name.to_s].with_number_format(variant_name, number_format)
-                           @styles[variant_name] = variant_builder
-                           @style_name_to_id[variant_name] = variant_builder.register_with(@style_writer, cell_style_format_id: DslHelpers.named_xf_id(variant_name, @named_xf_ids))
-                         end
-                         variant_name
-                       elsif from_column || style_name.start_with?("__xlsxrb_")
-                         style_name
-                       end
-        next unless target_style
-
-        styles_for_cells ||= Array.new(values.size, cell_styles)
-        styles_for_cells = styles_for_cells.dup if styles_for_cells.equal?(cell_styles)
-        styles_for_cells[idx] = target_style
-      end
-      styles_for_cells || cell_styles
     end
 
     def ensure_sheet_started!

@@ -46,6 +46,9 @@ module Xlsxrb
     # How many rows of a sheet are held to check the headers of its tables.
     HELD_ROWS: ::Integer
 
+    # How many styles the cell styles of rows that are held have together.
+    HELD_CELL_STYLES: ::Integer
+
     # Initializes a streaming writer context.
     #
     # @param target [String, Pathname, IO, StringIO] Destination file path or writable IO stream.
@@ -1672,11 +1675,27 @@ module Xlsxrb
     # : (untyped name, untyped value, (String | Integer)? local_sheet, untyped hidden, untyped comment, **untyped reference) -> void
     def add_defined_name: (untyped name, untyped value, (String | Integer)? local_sheet, untyped hidden, untyped comment, **untyped reference) -> void
 
-    # Returns the cell styles of a row, whose names are checked. Rows often have the styles of the row
-    # before, so a copy of these is held, and returned again. It has copies of the names, as the caller
-    # may change the Array or a name for the next row.
+    # Writes a row with the styles that its dates and times need.
+    # : (Integer row_index, untyped values, untyped cell_styles, untyped row_style, Hash[Symbol, untyped]? attrs) -> void
+    def write_row_with_dates: (Integer row_index, untyped values, untyped cell_styles, untyped row_style, Hash[Symbol, untyped]? attrs) -> void
+
+    # Returns the cell styles of a row, whose names are checked, as an Array that the caller cannot change.
+    # Rows often have the styles of a row before, for which the same Array is returned. It has copies of the
+    # names, as the caller may change the Array or a name for the next row.
     # : (untyped cell_styles) -> untyped
     def checked_cell_styles: (untyped cell_styles) -> untyped
+
+    # Returns the cell styles of a row with a name for each style that is given as a Hash.
+    # : (Array[untyped] cell_styles) -> Array[untyped]
+    def named_cell_styles: (Array[untyped] cell_styles) -> Array[untyped]
+
+    # Holds a copy of the cell styles of a row, and returns it.
+    # : (Array[untyped] cell_styles) -> Array[untyped]
+    def hold_cell_styles: (Array[untyped] cell_styles) -> Array[untyped]
+
+    # Drops what is known of the styles of rows and cells, after a name got another style.
+    # : () -> void
+    def forget_cell_styles: () -> void
 
     # Raises ArgumentError for any cell style name that has not been defined.
     # : (untyped cell_styles) -> void
@@ -1697,34 +1716,33 @@ module Xlsxrb
     # : (untyped date1904) -> void
     def check_date1904_before_sheets!: (untyped date1904) -> void
 
-    # The style id for a Time-like value (see Ooxml::WorksheetWriter::TimeLike) in a cell
-    # whose style id is style_id: the date-time variant of that style when the style has no
-    # number format, as a Time in the same cell gets from with_date_style_variants, and
-    # style_id otherwise. Called by the worksheet writer only for such values.
+    # Returns the style id of a cell with a date or a time. A style without a number format has a variant with the
+    # default one, which the cell gets. The worksheet writer calls this for the first such value of a style.
     #
-    # column_index is given when the style comes from the column. The column keeps the id
-    # its style name had when the column was styled, while with_date_style_variants uses
-    # the current definition of that name, so the name is looked up by column and not by id.
-    # : (Integer style_id, ?Integer? column_index) -> Integer
-    def time_like_style_id: (Integer style_id, ?Integer? column_index) -> Integer
+    # style_name is the style of the cell or the row as it is given. column_index is given instead when the style
+    # comes from the column, which keeps the id that its style name had when the column was styled, while a date in
+    # it has the current style of that name.
+    # : (untyped value, Integer? style_id, untyped style_name, Integer? column_index, bool result) -> Integer?
+    def date_style_id: (untyped value, Integer? style_id, untyped style_name, Integer? column_index, bool result) -> Integer?
+
+    # Registers the variants of styles that the dates and times of the row that is written need, in the order of
+    # the cells and before those of its other values, which are registered as they are written. This runs only for
+    # a row with the first date of a style, as most rows have no new one.
+    # : () -> void
+    def register_date_styles: () -> void
+
+    # Registers the style +name+ with a number format under another name.
+    # : (String variant_name, String name, String number_format) -> Integer
+    def register_style_variant: (String variant_name, String name, String number_format) -> Integer
+
+    # The style id for a Time-like value (see Ooxml::WorksheetWriter::TimeLike) in a cell whose style id is style_id:
+    # the date-time variant of that style when the style has no number format, and style_id otherwise. The name of
+    # the style is looked up by the id, except for the style of a column, see {date_style_id}.
+    # : (Integer style_id, String? column_style_name) -> Integer
+    def time_like_style_id: (Integer style_id, String? column_style_name) -> Integer
 
     # : (untyped name) -> Integer?
     def register_default_date_style: (untyped name) -> Integer?
-
-    # : (String? style_name, Integer style_id) -> Integer
-    def time_like_variant_id: (String? style_name, Integer style_id) -> Integer
-
-    # Returns true if a value of a row is a date, a time, or a formula. One pass over the values takes less
-    # time than any? with each class.
-    # : (untyped values) -> bool
-    def dates_or_formulas?: (untyped values) -> bool
-
-    # Gives Date and Time values whose named style has no number format a variant of that
-    # style with the default date or time format, registered on first use. A value without
-    # a cell style gets a variant of the style it inherits: the row style, or the column
-    # style in a row without one.
-    # : (Array[untyped] values, untyped cell_styles, untyped row_style) -> untyped
-    def with_date_style_variants: (Array[untyped] values, untyped cell_styles, untyped row_style) -> untyped
 
     def ensure_sheet_started!: () -> untyped
 

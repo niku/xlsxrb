@@ -278,10 +278,16 @@ class SecurityResilienceTest < Test::Unit::TestCase
     writer.write_row_values(1, [time, date, 1, "x", nil], styles: "bold", style_map: style_map)
     writer.write_row_values(2, [time, date, 1], styles: [nil, nil, "bold"], style_map: style_map, attrs: { style_index: "bold" })
     writer.write_row(3, [{ value: 1, column_index: 0, style_index: ATTRIBUTE_BREAKOUT }], attrs: { style_index: ATTRIBUTE_BREAKOUT })
+    # Each style of a date, and the other values that have their style from the row, with a style that a caller resolves.
+    time_like = Class.new { %i[year month day hour min sec utc_offset].each { |name| define_method(name) { Time.utc(2026).public_send(name) } } && define_method(:is_a?) { |type| type == Time || super(type) } }.new
+    values = [time, date, time_like, Xlsxrb.formula("A1", cached_value: date), 1, 1.5, "x", :x, true, nil]
+    writer.date_style_resolver = ->(*) { ATTRIBUTE_BREAKOUT }
+    writer.write_row_values(4, values, style_map: style_map)
+    writer.write_row_values(5, values, styles: values.map { "bold" }, style_map: style_map, attrs: { style_index: "bold" })
     writer.finish
     doc = REXML::Document.new(io.string)
 
-    assert_equal 4, REXML::XPath.match(doc, "//*[local-name()='row']").size
+    assert_equal 6, REXML::XPath.match(doc, "//*[local-name()='row']").size
     assert_empty REXML::XPath.match(doc, "//@s")
     assert_empty REXML::XPath.match(doc, "//*[local-name()='injected'] | //@injected")
   end
@@ -616,15 +622,17 @@ class SecurityResilienceTest < Test::Unit::TestCase
       "style_id" => "an Integer: resolve_style_id returns nothing else",
       "cell_style_id" => "an Integer: resolve_style_id returns nothing else",
       "row_style_id" => "written only if it is an Integer",
-      "time_style_id" => "written only if it is an Integer",
-      "date_style_id" => "written only if it is an Integer",
+      "column_letter(col_index)" => "letters computed from an Integer",
+      "style.attribute" => "built in CellStyle from a literal and a style_id",
+      "style.number_start" => "built in CellStyle from a literal and a style_id",
+      "style.text_start" => "built in CellStyle from a literal and a style_id",
+      "empty_end" => "built in CellStyle from a literal and a style_id",
       "open" => "a parameter of the methods in TAG_APPENDERS, checked where they are called",
-      "start" => "a parameter of the methods in TAG_APPENDERS, checked where they are called",
+      "start" => "a parameter of the methods in TAG_APPENDERS, checked where they are called, or built in CellStyle",
       "val_str" => "Integer#to_s or Float#to_s",
       "sign" => "a literal",
       "whole" => "an Integer",
       "fraction" => "a constant from FRACTION_ENDS",
-      "idx_str" => "the digits of an index of the shared strings",
       "idx" => "an index of the shared strings, an Integer"
     },
     "lib/xlsxrb/ooxml/workbook_writer.rb" => {

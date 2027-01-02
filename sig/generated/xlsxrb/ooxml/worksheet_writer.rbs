@@ -42,6 +42,54 @@ module Xlsxrb
         def self.to_time: (untyped value) -> Time
       end
 
+      # What the cells with one style have between their reference and their value. The styles of a row are an
+      # Array with one of these for each column, which rows with the same styles share, so that no style is
+      # looked up for a cell.
+      # @api private
+      class CellStyle
+        # @return [Integer, nil] The id of the style.
+        attr_reader id: untyped
+
+        # @return [Symbol, String, Integer, nil] The style as it is given for the cell or the row.
+        attr_reader name: untyped
+
+        # @return [Integer, nil] The column that gives the style.
+        attr_reader column_index: untyped
+
+        # @return [String] The attribute of the style with the quote that ends the reference, or "" without a style.
+        attr_reader attribute: untyped
+
+        # @return [String] What a number, and a shared string, has between its reference and its value.
+        attr_reader number_start: untyped
+
+        # @return [String] What a number, and a shared string, has between its reference and its value.
+        attr_reader text_start: untyped
+
+        # @return [String, nil] The end of an empty cell. One that has its style from the row or the column is not written.
+        attr_reader empty_end: untyped
+
+        # @return [String, nil] The number_start of a Date, a Time, and a {TimeLike}, set with the first one, for which
+        #   a style with a number format may have to be registered.
+        attr_accessor date_start: untyped
+
+        # @return [String, nil] The number_start of a Date, a Time, and a {TimeLike}, set with the first one, for which
+        #   a style with a number format may have to be registered.
+        attr_accessor time_start: untyped
+
+        # @return [String, nil] The number_start of a Date, a Time, and a {TimeLike}, set with the first one, for which
+        #   a style with a number format may have to be registered.
+        attr_accessor time_like_start: untyped
+
+        # : (Integer? style_id, ?name: untyped, ?column_index: Integer?, ?own: bool) -> void
+        def initialize: (Integer? style_id, ?name: untyped, ?column_index: Integer?, ?own: bool) -> void
+
+        # : (Integer? style_id) -> String
+        def self.number_start: (Integer? style_id) -> String
+      end
+
+      # How many cells the styles of rows that are kept have together.
+      ROW_STYLES_LIMIT: ::Integer
+
       # The attribute of a cell whose formula spills. It is the number of the only entry in xl/metadata.xml.
       CELL_METADATA: ::String
 
@@ -84,16 +132,18 @@ module Xlsxrb
       # : (bool strict) -> void
       def strict_excel_mode=: (bool strict) -> void
 
-      # Sets what gives the style id for a Time-like value in a styled cell, so that a
-      # style without a number format can be given its date-time variant.
+      # Sets what gives the style id of a cell with a date or a time, so that a style without a number format
+      # can be given its variant with one. It is called with the value, the style id, the style as it is given
+      # for the cell or the row, the column that gives the style, and whether the value is the result of a
+      # formula. It returns nil for a cell without a style.
       # @api private
       # : (untyped resolver) -> void
-      attr_writer time_like_style_resolver: untyped
+      attr_writer date_style_resolver: untyped
 
       def set_column_style: (untyped col_index, untyped style_id) -> untyped
 
-      # Drops the resolved style ids of columns and cells, for a caller that changed the
-      # style id a name in the style map stands for.
+      # Drops the resolved styles of columns, rows, and cells, for a caller that changed the style id a name in
+      # the style map stands for.
       # @api private
       # : () -> void
       def forget_style_ids: () -> void
@@ -142,26 +192,50 @@ module Xlsxrb
       # : (String buf, String open, String row_num_str, String start, Float value) -> void
       def append_float_cell: (String buf, String open, String row_num_str, String start, Float value) -> void
 
-      # Writes the cells of a row without styles. A cell is appended in one call, which copies its parts
-      # without a look at their encodings: all of them are ASCII. The loop is not in write_row_values, where
-      # the ensure clause makes Ruby allocate an object for each +next+.
-      def write_plain_cells: (untyped buf, untyped values, untyped row_index, untyped row_num_str, untyped style_map, untyped shared_strings) -> untyped
+      # Writes the cells of a row. A cell is appended in one call, which copies its parts without a look at
+      # their encodings: all of them are ASCII. The loop is not in write_row_values, where the ensure clause
+      # makes Ruby allocate an object for each +next+.
+      # : (String buf, untyped values, Integer max_len, Integer row_index, String row_num_str, Array[CellStyle] cell_styles, bool unstyled, untyped style_map, SharedStringsWriter? shared_strings) -> void
+      def write_cells: (String buf, untyped values, Integer max_len, Integer row_index, String row_num_str, Array[CellStyle] cell_styles, bool unstyled, untyped style_map, SharedStringsWriter? shared_strings) -> void
 
-      # Writes the cells of a row that has cell styles, row attributes, or column styles.
-      # It is not inlined in write_row_values because YJIT ran the same loop there about
-      # 1.6 times slower, after the row attribute handling.
-      def write_styled_cells: (untyped buf, untyped values, untyped max_len, untyped row_num_str, untyped styles, untyped is_styles_collection, untyped single_style_id, untyped row_style_id, untyped style_map, untyped shared_strings) -> untyped
+      # Returns the style id of a cell with a date or a time, which has a default one where the cell has no style.
+      # +result+ is true for the result of a formula.
+      # : (untyped value, CellStyle style, untyped style_map, ?result: bool) -> Integer?
+      def date_style_id: (untyped value, CellStyle style, untyped style_map, ?result: bool) -> Integer?
 
-      # The style ids of the cells of a row whose styles are a frozen Array. StreamWriter gives the same
-      # Array for rows with the same styles, so the ids are resolved once until forget_style_ids.
-      # : (Array[untyped] styles, Hash[untyped, Integer]? style_map) -> Array[Integer?]
-      def cell_style_ids: (Array[untyped] styles, Hash[untyped, Integer]? style_map) -> Array[Integer?]
+      # Returns whether one of the values of a row is a formula with a date or a time as its result.
+      # : (untyped values) -> bool
+      def date_results?: (untyped values) -> bool
 
-      # The style id of each column style, indexed by column, resolved once instead of
-      # for every cell. It is resolved again when the style map is another Hash, or after
-      # set_column_style or forget_style_ids.
-      # : (Hash[untyped, Integer]? style_map) -> Array[Integer?]
-      def column_style_ids: (Hash[untyped, Integer]? style_map) -> Array[Integer?]
+      # : (Elements::Formula formula) -> bool
+      def date_result?: (Elements::Formula formula) -> bool
+
+      # Returns the styles of the cells of a row, one for each of at least +size+ columns. The styles of rows with
+      # the same cell styles and the same row style are kept until forget_style_ids. Cell styles are known by the
+      # object they are, so only those in a frozen Array are kept: StreamWriter gives the same one for the same styles.
+      # : (untyped cell_styles, untyped row_style, untyped style_map, Integer size) -> Array[CellStyle]
+      def styles_of_row: (untyped cell_styles, untyped row_style, untyped style_map, Integer size) -> Array[CellStyle]
+
+      # Returns the styles of cells that are given one for each column.
+      # : (untyped cell_styles, untyped row_style, untyped style_map, Integer size) -> Array[CellStyle]
+      def styles_of_cells: (untyped cell_styles, untyped row_style, untyped style_map, Integer size) -> Array[CellStyle]
+
+      # Returns the style that is given for a cell itself, or false for a name that is not known.
+      # : (untyped name, untyped style_map) -> (CellStyle | false)
+      def own_style: (untyped name, untyped style_map) -> (CellStyle | false)
+
+      # Returns the styles that the cells of a row have without one of their own: that of the row, or those of
+      # the columns.
+      # : (untyped row_style, untyped style_map, Integer size) -> Array[CellStyle]
+      def inherited_styles: (untyped row_style, untyped style_map, Integer size) -> Array[CellStyle]
+
+      # Counts the styles of a row that is about to be kept, and drops the rows before when they are too many.
+      # : (Integer size) -> void
+      def limit_row_styles: (Integer size) -> void
+
+      # Writes the cell of a formula in a row without styles.
+      # : (String buf, String col_ref, String row_num_str, Elements::Formula value) -> void
+      def write_plain_formula: (String buf, String col_ref, String row_num_str, Elements::Formula value) -> void
 
       # Returns the attribute of a cell whose formula spills, and notes that one is written.
       # : () -> String
@@ -184,8 +258,8 @@ module Xlsxrb
       # : (String buf, Symbol value, untyped shared_strings) -> void
       def append_symbol: (String buf, Symbol value, untyped shared_strings) -> void
 
-      # Writes a cell for write_styled_cells whose value is a formula, rich text, BigDecimal,
-      # cell error, or another value that write_styled_cells does not write itself.
+      # Writes a cell for write_cells whose value is a formula, rich text, BigDecimal,
+      # cell error, or another value that write_cells does not write itself.
       def write_complex_cell: (untyped buf, untyped col_ref, untyped row_num_str, untyped value, untyped style_id, untyped shared_strings) -> untyped
 
       # Returns the index of a text in the shared strings, adding it when it is not there yet.

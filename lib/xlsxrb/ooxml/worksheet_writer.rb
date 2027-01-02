@@ -68,6 +68,47 @@ module Xlsxrb
         end
       end
 
+      # What the cells with one style have between their reference and their value. The styles of a row are an
+      # Array with one of these for each column, which rows with the same styles share, so that no style is
+      # looked up for a cell.
+      # @api private
+      class CellStyle
+        # @return [Integer, nil] The id of the style.
+        attr_reader :id
+        # @return [Symbol, String, Integer, nil] The style as it is given for the cell or the row.
+        attr_reader :name
+        # @return [Integer, nil] The column that gives the style.
+        attr_reader :column_index
+        # @return [String] The attribute of the style with the quote that ends the reference, or "" without a style.
+        attr_reader :attribute
+        # @return [String] What a number, and a shared string, has between its reference and its value.
+        attr_reader :number_start, :text_start
+        # @return [String, nil] The end of an empty cell. One that has its style from the row or the column is not written.
+        attr_reader :empty_end
+        # @return [String, nil] The number_start of a Date, a Time, and a {TimeLike}, set with the first one, for which
+        #   a style with a number format may have to be registered.
+        attr_accessor :date_start, :time_start, :time_like_start
+
+        #: (Integer? style_id, ?name: untyped, ?column_index: Integer?, ?own: bool) -> void
+        def initialize(style_id, name: nil, column_index: nil, own: false)
+          @id = style_id
+          @name = name
+          @column_index = column_index
+          @attribute = style_id ? -%(" s="#{style_id}) : ""
+          @number_start = CellStyle.number_start(style_id)
+          @text_start = -%(#{@attribute}" t="s"><v>)
+          @empty_end = -%(#{@attribute}"/>) if own
+          @date_start = @time_start = @time_like_start = nil
+        end
+
+        #: (Integer? style_id) -> String
+        def self.number_start(style_id) = style_id ? -%(" s="#{style_id}"><v>) : '"><v>'
+      end
+
+      # How many cells the styles of rows that are kept have together.
+      ROW_STYLES_LIMIT = 262_144
+      private_constant :CellStyle, :ROW_STYLES_LIMIT
+
       # The attribute of a cell whose formula spills. It is the number of the only entry in xl/metadata.xml.
       CELL_METADATA = ' cm="1"'
       private_constant :CELL_METADATA
@@ -238,17 +279,10 @@ module Xlsxrb
         @date1904 = date1904 ? true : false
         @builder = XmlBuilder.new(@io)
         @row_buffer = String.new(capacity: 65_536)
-        @style_attrs = {} # style id => '" s="<id>' fragment, built once per id
-        # style id => what stands between the reference and the value of a number, and of a shared string
-        @number_starts = { nil => '"><v>' }
-        @text_starts = { nil => '" t="s"><v>' }
-        @started = false
-        @finished = false
-        @column_style_ids = nil # column index => resolved style id, see column_style_ids
-        @column_style_ids_map = nil
-        @cell_styles = nil # The last frozen Array of cell styles, see cell_style_ids.
-        @cell_style_ids = nil
-        @time_like_style_resolver = nil
+        @id_styles = {} # style id => CellStyle, for the cells of a workbook in memory
+        @date_style_resolver = nil
+        @style_map = nil
+        forget_style_ids
         @strict_excel_mode = false
         @shared_formulas = {} #: Hash[untyped, bool]
         @shared_masters = {} #: Hash[Integer, [FormulaTemplate, Integer, Integer, Array[Integer]]]
@@ -279,25 +313,32 @@ module Xlsxrb
         @strict_excel_mode = strict ? true : false
       end
 
-      # Sets what gives the style id for a Time-like value in a styled cell, so that a
-      # style without a number format can be given its date-time variant.
+      # Sets what gives the style id of a cell with a date or a time, so that a style without a number format
+      # can be given its variant with one. It is called with the value, the style id, the style as it is given
+      # for the cell or the row, the column that gives the style, and whether the value is the result of a
+      # formula. It returns nil for a cell without a style.
       # @api private
       #: (untyped resolver) -> void
-      attr_writer :time_like_style_resolver
+      attr_writer :date_style_resolver
 
       def set_column_style(col_index, style_id)
         @column_styles ||= {}
         @column_styles[col_index] = style_id
-        @column_style_ids = nil
+        forget_style_ids
       end
 
-      # Drops the resolved style ids of columns and cells, for a caller that changed the
-      # style id a name in the style map stands for.
+      # Drops the resolved styles of columns, rows, and cells, for a caller that changed the style id a name in
+      # the style map stands for.
       # @api private
       #: () -> void
       def forget_style_ids
-        @column_style_ids = nil
-        @cell_styles = nil
+        @last_styles = nil # The styles of the cells of the last row, for the two that follow
+        @last_cell_styles = nil
+        @last_row_style = nil
+        @own_styles = {} #: Hash[untyped, CellStyle | false]
+        @inherited_styles = {} #: Hash[untyped, Array[CellStyle]]
+        @row_styles = {} # row style => { cell styles => Array[CellStyle] }
+        @row_styles_size = 0
       end
 
       # Write the worksheet header. Call once before writing rows.
@@ -340,6 +381,7 @@ module Xlsxrb
           end
         end
         @column_styles = nil if @column_styles.empty?
+        forget_style_ids
 
         write_sheet_properties(sheet_properties) if sheet_properties && !sheet_properties.empty?
         write_sheet_views(freeze_pane: freeze_pane, split_pane: split_pane, selection: selection, sheet_view: sheet_view) if freeze_pane || split_pane || selection || (sheet_view && !sheet_view.empty?)
@@ -370,9 +412,7 @@ module Xlsxrb
         buf << ">"
 
         row_style = resolve_style_id(attrs[:style_index], nil)
-        style_attrs = @style_attrs
-        number_starts = @number_starts
-        text_starts = @text_starts
+        id_styles = @id_styles
         cells.each do |cell|
           row_ref = ""
           open = nil
@@ -420,18 +460,18 @@ module Xlsxrb
 
           # Fast path for common cells, styled or not
           if !formula && !cell_type_val
-            # '" s="<id>' to append after the cell reference, or "" for an unstyled cell
-            s_attr = style_id ? (style_attrs[style_id] ||= -%(" s="#{style_id})) : ""
+            style = id_styles[style_id] ||= CellStyle.new(style_id)
+            s_attr = style.attribute
             case value
             when Integer
-              append_integer_cell(buf, open || %(<c r="#{col_ref}), row_ref, number_starts[style_id] ||= %(" s="#{style_id}"><v>), value)
+              append_integer_cell(buf, open || %(<c r="#{col_ref}), row_ref, style.number_start, value)
               next
             when Float
-              append_float_cell(buf, open || %(<c r="#{col_ref}), row_ref, number_starts[style_id] ||= %(" s="#{style_id}"><v>), value)
+              append_float_cell(buf, open || %(<c r="#{col_ref}), row_ref, style.number_start, value)
               next
             when String
               if sst_index && (idx = shared_string_index(value, sst_index, sst))
-                buf.append_as_bytes(open || %(<c r="#{col_ref}), row_ref, text_starts[style_id] ||= %(" s="#{style_id}" t="s"><v>), INTEGER_STRINGS[idx] || idx.to_s, "</v></c>")
+                buf.append_as_bytes(open || %(<c r="#{col_ref}), row_ref, style.text_start, INTEGER_STRINGS[idx] || idx.to_s, "</v></c>")
                 next
               end
             when true
@@ -617,27 +657,20 @@ module Xlsxrb
         row_place = buf.bytesize
         known_formulas = @shared_formulas.size
 
-        if styles.nil? && attrs.nil? && @column_styles.nil?
-          buf << '<row r="' << row_num_str << '">'
-          write_plain_cells(buf, values, row_index, row_num_str, style_map, shared_strings)
-          buf << "</row>"
-          row_place = nil
-          return unless buf.bytesize >= 32_768
-
-          @io.write(buf)
-          buf.clear
-          return
-        end
-
-        is_styles_collection = styles && (styles.is_a?(Array) || styles.is_a?(Hash))
-        single_style_id = resolve_style_id(styles, style_map) unless is_styles_collection
-
+        # The caller may change a String for the next row.
+        styles = -styles if styles.is_a?(String)
         row_style = attrs ? attrs[:style_index] : nil
-        row_style_id = resolve_style_id(row_style, style_map)
+        row_style = -row_style if row_style.is_a?(String)
+        max_len = values.length
+        max_len = [max_len, styles.is_a?(Array) ? styles.length : (styles.keys.max || -1) + 1].max if styles.is_a?(Array) || styles.is_a?(Hash)
+        same_styles = @last_cell_styles.equal?(styles) && @last_row_style.equal?(row_style) && @style_map.equal?(style_map)
+        cell_styles = @last_styles if same_styles
+        cell_styles = styles_of_row(styles, row_style, style_map, max_len) if cell_styles.nil? || cell_styles.size < max_len
 
         buf << '<row r="' << row_num_str << '"'
-        buf << ' s="' << row_style_id.to_s << '" customFormat="1"' if row_style_id.is_a?(Integer)
         if attrs
+          row_style_id = resolve_style_id(row_style, style_map)
+          buf << ' s="' << row_style_id.to_s << '" customFormat="1"' if row_style_id.is_a?(Integer)
           if attrs[:height]
             buf << ' ht="' << escape_xml(attrs[:height]) << (attrs[:custom_height] == false ? '"' : '" customHeight="1"')
           elsif attrs[:custom_height]
@@ -649,13 +682,8 @@ module Xlsxrb
         end
         buf << ">"
 
-        max_len = values.length
-        if is_styles_collection
-          styles_len = styles.is_a?(Array) ? styles.length : (styles.keys.max || -1) + 1
-          max_len = [max_len, styles_len].max
-        end
-
-        write_styled_cells(buf, values, max_len, row_num_str, styles, is_styles_collection, single_style_id, row_style_id, style_map, shared_strings)
+        unstyled = styles.nil? && attrs.nil? && @column_styles.nil?
+        write_cells(buf, values, max_len, row_index, row_num_str, cell_styles, unstyled, style_map, shared_strings)
 
         buf << "</row>"
         row_place = nil
@@ -786,217 +814,214 @@ module Xlsxrb
         buf.append_as_bytes(open, row_num_str, start, val_str, "</v></c>")
       end
 
-      # Writes the cells of a row without styles. A cell is appended in one call, which copies its parts
-      # without a look at their encodings: all of them are ASCII. The loop is not in write_row_values, where
-      # the ensure clause makes Ruby allocate an object for each +next+.
-      def write_plain_cells(buf, values, row_index, row_num_str, style_map, shared_strings)
+      # Writes the cells of a row. A cell is appended in one call, which copies its parts without a look at
+      # their encodings: all of them are ASCII. The loop is not in write_row_values, where the ensure clause
+      # makes Ruby allocate an object for each +next+.
+      #: (String buf, untyped values, Integer max_len, Integer row_index, String row_num_str, Array[CellStyle] cell_styles, bool unstyled, untyped style_map, SharedStringsWriter? shared_strings) -> void
+      def write_cells(buf, values, max_len, row_index, row_num_str, cell_styles, unstyled, style_map, shared_strings)
         shared_texts = shared_strings&.texts
+        plain_formulas = nil
         col_index = 0
-        max_len = values.length
         while col_index < max_len
+          # Indexing past the end of values yields nil.
           value = values[col_index]
-          col_ref = COLUMN_LETTERS[col_index] || column_letter(col_index)
-          col_index += 1
-
-          next if value.nil?
+          style = cell_styles[col_index]
+          open = CELL_OPENS[col_index] || %(<c r="#{column_letter(col_index)})
 
           case value
-          when Integer
-            append_integer_cell(buf, CELL_OPENS[col_index - 1] || %(<c r="#{col_ref}), row_num_str, '"><v>', value)
-          when Float
-            append_float_cell(buf, CELL_OPENS[col_index - 1] || %(<c r="#{col_ref}), row_num_str, '"><v>', value)
+          when nil
+            empty_end = style.empty_end
+            buf.append_as_bytes(open, row_num_str, empty_end) if empty_end
           when String
             DslHelpers.check_cell_text_length!(value) if @strict_excel_mode && value.bytesize > DslHelpers::MAX_CELL_TEXT_LENGTH
 
-            if shared_strings
+            if shared_texts
               idx = shared_texts[value] || shared_text_index(value, shared_strings)
-              idx_str = idx < 65_536 ? INTEGER_STRINGS[idx] : idx.to_s
-              buf.append_as_bytes(CELL_OPENS[col_index - 1] || %(<c r="#{col_ref}), row_num_str, '" t="s"><v>', idx_str, "</v></c>")
+              buf.append_as_bytes(open, row_num_str, style.text_start, INTEGER_STRINGS[idx] || idx.to_s, "</v></c>")
             else
-              write_inline_text(buf << '<c r="' << col_ref << row_num_str << '" t="inlineStr"', value)
+              buf.append_as_bytes(open, row_num_str, style.attribute, '" t="inlineStr"')
+              write_inline_text(buf, value)
             end
-          when true
-            buf << '<c r="' << col_ref << row_num_str << '" t="b"><v>1</v></c>'
-          when false
-            buf << '<c r="' << col_ref << row_num_str << '" t="b"><v>0</v></c>'
-          when Time, DateTime
-            time_style_id = style_map ? style_map["__xlsxrb_time"] : nil
-            buf << if time_style_id.is_a?(Integer)
-                     "<c r=\"#{col_ref}#{row_num_str}\" s=\"#{time_style_id}\"><v>#{Xlsxrb::Ooxml::Utils.datetime_to_serial(value, date1904: @date1904)}</v></c>"
-                   else
-                     "<c r=\"#{col_ref}#{row_num_str}\"><v>#{Xlsxrb::Ooxml::Utils.datetime_to_serial(value, date1904: @date1904)}</v></c>"
-                   end
-          when Date
-            date_style_id = style_map ? style_map["__xlsxrb_date"] : nil
-            buf << if date_style_id.is_a?(Integer)
-                     "<c r=\"#{col_ref}#{row_num_str}\" s=\"#{date_style_id}\"><v>#{Xlsxrb::Ooxml::Utils.date_to_serial(value, date1904: @date1904)}</v></c>"
-                   else
-                     "<c r=\"#{col_ref}#{row_num_str}\"><v>#{Xlsxrb::Ooxml::Utils.date_to_serial(value, date1904: @date1904)}</v></c>"
-                   end
-          when TimeLike # after Date, so Date values skip TimeLike.===
-            time_style_id = style_map ? style_map["__xlsxrb_time"] : nil
-            buf << if time_style_id.is_a?(Integer)
-                     "<c r=\"#{col_ref}#{row_num_str}\" s=\"#{time_style_id}\"><v>#{Xlsxrb::Ooxml::Utils.datetime_to_serial(TimeLike.to_time(value), date1904: @date1904)}</v></c>"
-                   else
-                     "<c r=\"#{col_ref}#{row_num_str}\"><v>#{Xlsxrb::Ooxml::Utils.datetime_to_serial(TimeLike.to_time(value), date1904: @date1904)}</v></c>"
-                   end
-          when Xlsxrb::Elements::Formula
-            ExcelInput.check_formula(value, @shared_formulas, value.type && Elements::Cell._parse_ref("#{col_ref}#{row_num_str}")) if @strict_excel_mode
-            value = placed_formula(value, "#{col_ref}#{row_num_str}") if value.type
-            raise DslHelpers.unsupported_cell_value(value.cached_value, "#{col_ref}#{row_num_str}") if value.cached_value.is_a?(Float) && !value.cached_value.finite?
-
-            formula_expr = value.expression || ""
-            formula_expr = formula_expr[1..] if formula_expr.start_with?("=")
-            dynamic = value.dynamic?
-            f_attrs = formula_attributes(value, value.type, value.ref || ("#{col_ref}#{row_num_str}" if dynamic), value.shared_index, value.calculate_always? || value.cached_value.nil?)
-            c_type_sym, resolved_v = resolve_formula_cached_value(value.cached_value)
-            c_type = FORMULA_C_TYPE_ATTRS[c_type_sym] || ""
-            v_val = if resolved_v.nil?
-                      0
-                    elsif c_type_sym == "e"
-                      escape_xml(resolved_v)
-                    elsif resolved_v.is_a?(Numeric)
-                      resolved_v
-                    else
-                      escape_text(resolved_v)
-                    end
-            f_tag = if formula_expr && !formula_expr.empty? && !(value.type&.to_sym == :shared && value.ref.nil?)
-                      "<f#{f_attrs}>#{escape_formula(formula_expr)}</f>"
-                    else
-                      "<f#{f_attrs}/>"
-                    end
-            buf << "<c r=\"#{col_ref}#{row_num_str}\"#{c_type}#{cell_metadata if dynamic}>#{f_tag}<v>#{v_val}</v></c>"
-          when Xlsxrb::Elements::CellError
-            buf << "<c r=\"#{col_ref}#{row_num_str}\" t=\"e\"><v>#{escape_xml(value.code)}</v></c>"
-          when BigDecimal
-            raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_num_str}") unless value.finite?
-
-            buf << "<c r=\"#{col_ref}#{row_num_str}\"><v>#{decimal_text(value)}</v></c>"
-          else
-            if value.is_a?(Symbol)
-              append_symbol(buf << '<c r="' << col_ref << row_num_str << '"', value, shared_strings)
-              next
-            end
-            raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_num_str}") unless value.is_a?(Xlsxrb::Elements::RichText)
-
-            ExcelInput.check_rich_text(value, "#{col_ref}#{row_num_str}") if @strict_excel_mode
-            if shared_strings
-              idx = shared_rich_text_index(value, shared_strings)
-              idx_str = idx < 65_536 ? INTEGER_STRINGS[idx] : idx.to_s
-              buf << "<c r=\"#{col_ref}#{row_num_str}\" t=\"s\"><v>#{idx_str}</v></c>"
-            elsif value.is_a?(Xlsxrb::Elements::RichText)
-              buf << '<c r="' << col_ref << row_num_str << '" t="inlineStr"'
-              write_inline_rich_text(buf, value)
-            else
-              write_inline_text(buf << '<c r="' << col_ref << row_num_str << '" t="inlineStr"', value.to_s)
-            end
-          end
-        end
-      rescue ArgumentError => e
-        # The index is that of the next column already.
-        raise DslHelpers.error_in_cell(e, row_index, col_index&.pred)
-      end
-
-      # Writes the cells of a row that has cell styles, row attributes, or column styles.
-      # It is not inlined in write_row_values because YJIT ran the same loop there about
-      # 1.6 times slower, after the row attribute handling.
-      def write_styled_cells(buf, values, max_len, row_num_str, styles, is_styles_collection, single_style_id, row_style_id, style_map, shared_strings)
-        style_attrs = @style_attrs
-        number_starts = @number_starts
-        text_starts = @text_starts
-        shared_texts = shared_strings&.texts
-        column_ids = @column_styles && column_style_ids(style_map)
-        cell_ids = cell_style_ids(styles, style_map) if styles.is_a?(Array) && styles.frozen?
-        col_index = 0
-        while col_index < max_len
-          # Indexing past the end of values or styles (Array or Hash) yields nil.
-          value = values[col_index]
-          cell_style_id = if cell_ids
-                            cell_ids[col_index]
-                          else
-                            is_styles_collection ? resolve_style_id(styles[col_index], style_map) : single_style_id
-                          end
-          style_id = cell_style_id || row_style_id || (column_ids && column_ids[col_index])
-          col_ref = COLUMN_LETTERS[col_index] || column_letter(col_index)
-          col_index += 1
-
-          if value.nil?
-            buf << '<c r="' << col_ref << row_num_str << '" s="' << cell_style_id.to_s << '"/>' if cell_style_id
-            next
-          end
-
-          # '" s="<id>' to append after the cell reference, or "" for an unstyled cell
-          s_attr = style_id ? (style_attrs[style_id] ||= -%(" s="#{style_id})) : ""
-          case value
           when Integer
-            append_integer_cell(buf, CELL_OPENS[col_index - 1] || %(<c r="#{col_ref}), row_num_str, number_starts[style_id] ||= %(" s="#{style_id}"><v>), value)
+            append_integer_cell(buf, open, row_num_str, style.number_start, value)
           when Float
-            append_float_cell(buf, CELL_OPENS[col_index - 1] || %(<c r="#{col_ref}), row_num_str, number_starts[style_id] ||= %(" s="#{style_id}"><v>), value)
-          when String
-            DslHelpers.check_cell_text_length!(value) if @strict_excel_mode && value.bytesize > DslHelpers::MAX_CELL_TEXT_LENGTH
-
-            if shared_strings
-              idx = shared_texts[value] || shared_text_index(value, shared_strings)
-              buf.append_as_bytes(CELL_OPENS[col_index - 1] || %(<c r="#{col_ref}), row_num_str, text_starts[style_id] ||= %(" s="#{style_id}" t="s"><v>), INTEGER_STRINGS[idx] || idx.to_s, "</v></c>")
-            else
-              write_inline_text(buf << '<c r="' << col_ref << row_num_str << s_attr << '" t="inlineStr"', value)
-            end
+            append_float_cell(buf, open, row_num_str, style.number_start, value)
           when true
-            buf << '<c r="' << col_ref << row_num_str << s_attr << '" t="b"><v>1</v></c>'
+            buf.append_as_bytes(open, row_num_str, style.attribute, '" t="b"><v>1</v></c>')
           when false
-            buf << '<c r="' << col_ref << row_num_str << s_attr << '" t="b"><v>0</v></c>'
+            buf.append_as_bytes(open, row_num_str, style.attribute, '" t="b"><v>0</v></c>')
           when Time, DateTime
-            if style_id.nil? && style_map && (time_style_id = style_map["__xlsxrb_time"]).is_a?(Integer)
-              s_attr = style_attrs[time_style_id] ||= -%(" s="#{time_style_id})
-            end
-            buf << '<c r="' << col_ref << row_num_str << s_attr << '"><v>' << Xlsxrb::Ooxml::Utils.datetime_to_serial(value, date1904: @date1904).to_s << "</v></c>"
+            start = style.time_start ||= CellStyle.number_start(date_style_id(value, style, style_map))
+            append_float_cell(buf, open, row_num_str, start, Xlsxrb::Ooxml::Utils.datetime_to_serial(value, date1904: @date1904))
           when Date
-            if style_id.nil? && style_map && (date_style_id = style_map["__xlsxrb_date"]).is_a?(Integer)
-              s_attr = style_attrs[date_style_id] ||= -%(" s="#{date_style_id})
-            end
-            buf << '<c r="' << col_ref << row_num_str << s_attr << '"><v>' << Xlsxrb::Ooxml::Utils.date_to_serial(value, date1904: @date1904).to_s << "</v></c>"
-          when TimeLike
-            if style_id.nil?
-              time_style_id = style_map && style_map["__xlsxrb_time"]
-            elsif @time_like_style_resolver
-              # col_index is already the next column. A style that comes from the column
-              # is passed with its column, see StreamWriter#time_like_style_id.
-              time_style_id = @time_like_style_resolver.call(style_id, cell_style_id || row_style_id ? nil : col_index - 1)
-            end
-            s_attr = style_attrs[time_style_id] ||= -%(" s="#{time_style_id}) if time_style_id.is_a?(Integer)
-            buf << '<c r="' << col_ref << row_num_str << s_attr << '"><v>' << Xlsxrb::Ooxml::Utils.datetime_to_serial(TimeLike.to_time(value), date1904: @date1904).to_s << "</v></c>"
+            start = style.date_start ||= CellStyle.number_start(date_style_id(value, style, style_map))
+            append_integer_cell(buf, open, row_num_str, start, Xlsxrb::Ooxml::Utils.date_to_serial(value, date1904: @date1904))
           when Symbol
-            append_symbol(buf << '<c r="' << col_ref << row_num_str << s_attr << '"', value, shared_strings)
+            buf.append_as_bytes(open, row_num_str, style.attribute, '"')
+            append_symbol(buf, value, shared_strings)
+          when TimeLike # after Date, so Date values skip TimeLike.===
+            start = style.time_like_start ||= CellStyle.number_start(date_style_id(value, style, style_map))
+            append_float_cell(buf, open, row_num_str, start, Xlsxrb::Ooxml::Utils.datetime_to_serial(TimeLike.to_time(value), date1904: @date1904))
+          when Elements::Formula
+            plain_formulas = unstyled && !(@date_style_resolver && date_results?(values)) if plain_formulas.nil?
+            if plain_formulas
+              write_plain_formula(buf, open.delete_prefix('<c r="'), row_num_str, value)
+            else
+              style_id = @date_style_resolver && date_result?(value) ? date_style_id(value.cached_value, style, style_map, result: true) : style.id
+              write_complex_cell(buf, open.delete_prefix('<c r="'), row_num_str, value, style_id, shared_strings)
+            end
           else
-            write_complex_cell(buf, col_ref, row_num_str, value, style_id, shared_strings)
+            write_complex_cell(buf, open.delete_prefix('<c r="'), row_num_str, value, style.id, shared_strings)
           end
+          col_index += 1
         end
       rescue ArgumentError => e
-        raise DslHelpers.error_in_cell(e, row_num_str.to_i - 1, col_index&.pred)
+        raise DslHelpers.error_in_cell(e, row_index, col_index)
       end
 
-      # The style ids of the cells of a row whose styles are a frozen Array. StreamWriter gives the same
-      # Array for rows with the same styles, so the ids are resolved once until forget_style_ids.
-      #: (Array[untyped] styles, Hash[untyped, Integer]? style_map) -> Array[Integer?]
-      def cell_style_ids(styles, style_map)
-        return @cell_style_ids if @cell_styles.equal?(styles)
+      # Returns the style id of a cell with a date or a time, which has a default one where the cell has no style.
+      # +result+ is true for the result of a formula.
+      #: (untyped value, CellStyle style, untyped style_map, ?result: bool) -> Integer?
+      def date_style_id(value, style, style_map, result: false)
+        style_id = style.id
+        style_id = @date_style_resolver.call(value, style_id, style.name, style.column_index, result) if @date_style_resolver
+        return style_id if style_id.is_a?(Integer)
 
-        @cell_styles = styles
-        @cell_style_ids = styles.map { |style| resolve_style_id(style, style_map) }
+        default = style_map && style_map[value.is_a?(Date) && !value.is_a?(DateTime) ? "__xlsxrb_date" : "__xlsxrb_time"]
+        default if default.is_a?(Integer)
       end
 
-      # The style id of each column style, indexed by column, resolved once instead of
-      # for every cell. It is resolved again when the style map is another Hash, or after
-      # set_column_style or forget_style_ids.
-      #: (Hash[untyped, Integer]? style_map) -> Array[Integer?]
-      def column_style_ids(style_map)
-        ids = @column_style_ids
-        return ids if ids && @column_style_ids_map.equal?(style_map)
+      # Returns whether one of the values of a row is a formula with a date or a time as its result.
+      #: (untyped values) -> bool
+      def date_results?(values)
+        values.length.times.any? { |index| (value = values[index]).is_a?(Elements::Formula) && date_result?(value) }
+      end
 
-        ids = []
-        @column_styles&.each { |col_index, style| ids[col_index] = resolve_style_id(style, style_map) }
-        @column_style_ids_map = style_map
-        @column_style_ids = ids
+      #: (Elements::Formula formula) -> bool
+      def date_result?(formula)
+        result = formula.cached_value
+        result.is_a?(Date) || result.is_a?(Time)
+      end
+
+      # Returns the styles of the cells of a row, one for each of at least +size+ columns. The styles of rows with
+      # the same cell styles and the same row style are kept until forget_style_ids. Cell styles are known by the
+      # object they are, so only those in a frozen Array are kept: StreamWriter gives the same one for the same styles.
+      #: (untyped cell_styles, untyped row_style, untyped style_map, Integer size) -> Array[CellStyle]
+      def styles_of_row(cell_styles, row_style, style_map, size)
+        forget_style_ids unless @style_map.equal?(style_map)
+        @style_map = style_map
+        collection = cell_styles.is_a?(Array) || cell_styles.is_a?(Hash)
+        return styles_of_cells(cell_styles, row_style, style_map, size) if collection && !cell_styles.frozen?
+
+        if cell_styles.nil?
+          styles = inherited_styles(row_style, style_map, size)
+        else
+          styles = @row_styles[row_style]&.[](cell_styles)
+          if styles.nil? || styles.size < size
+            if collection
+              styles = styles_of_cells(cell_styles, row_style, style_map, size)
+            else
+              own = own_style(cell_styles, style_map)
+              styles = own ? Array.new(size, own) : inherited_styles(row_style, style_map, size)
+            end
+            limit_row_styles(size)
+            (@row_styles[row_style] ||= {}.compare_by_identity)[cell_styles] = styles
+          end
+        end
+        @last_cell_styles = cell_styles
+        @last_row_style = row_style
+        @last_styles = styles
+      end
+
+      # Returns the styles of cells that are given one for each column.
+      #: (untyped cell_styles, untyped row_style, untyped style_map, Integer size) -> Array[CellStyle]
+      def styles_of_cells(cell_styles, row_style, style_map, size)
+        styles = inherited_styles(row_style, style_map, size).dup
+        own_styles = @own_styles
+        col_index = 0
+        while col_index < size
+          name = cell_styles[col_index]
+          unless name.nil?
+            style = own_styles[name] || own_style(name, style_map)
+            styles[col_index] = style if style
+          end
+          col_index += 1
+        end
+        styles
+      end
+
+      # Returns the style that is given for a cell itself, or false for a name that is not known.
+      #: (untyped name, untyped style_map) -> (CellStyle | false)
+      def own_style(name, style_map)
+        known = @own_styles[name]
+        return known unless known.nil?
+
+        name = -name if name.is_a?(String)
+        style_id = resolve_style_id(name, style_map)
+        @own_styles[name] = style_id ? CellStyle.new(style_id, name: name, own: true) : false
+      end
+
+      # Returns the styles that the cells of a row have without one of their own: that of the row, or those of
+      # the columns.
+      #: (untyped row_style, untyped style_map, Integer size) -> Array[CellStyle]
+      def inherited_styles(row_style, style_map, size)
+        styles = @inherited_styles[row_style]
+        return styles if styles && styles.size >= size
+
+        # A row longer than those before may be followed by one that is longer still.
+        size = [size, styles.size * 2].max if styles
+        row_style_id = resolve_style_id(row_style, style_map)
+        styles = Array.new(size, CellStyle.new(row_style_id, name: row_style))
+        unless row_style_id
+          @column_styles&.each do |col_index, column_style|
+            next if col_index >= size
+
+            style_id = resolve_style_id(column_style, style_map)
+            styles[col_index] = CellStyle.new(style_id, column_index: col_index) if style_id
+          end
+        end
+        limit_row_styles(size)
+        @inherited_styles[row_style] = styles
+      end
+
+      # Counts the styles of a row that is about to be kept, and drops the rows before when they are too many.
+      #: (Integer size) -> void
+      def limit_row_styles(size)
+        return if (@row_styles_size += size) <= ROW_STYLES_LIMIT
+
+        @row_styles.clear
+        @inherited_styles.clear
+        @row_styles_size = size
+      end
+
+      # Writes the cell of a formula in a row without styles.
+      #: (String buf, String col_ref, String row_num_str, Elements::Formula value) -> void
+      def write_plain_formula(buf, col_ref, row_num_str, value)
+        ExcelInput.check_formula(value, @shared_formulas, value.type && Elements::Cell._parse_ref("#{col_ref}#{row_num_str}")) if @strict_excel_mode
+        value = placed_formula(value, "#{col_ref}#{row_num_str}") if value.type
+        raise DslHelpers.unsupported_cell_value(value.cached_value, "#{col_ref}#{row_num_str}") if value.cached_value.is_a?(Float) && !value.cached_value.finite?
+
+        formula_expr = value.expression || ""
+        formula_expr = formula_expr[1..] if formula_expr.start_with?("=")
+        dynamic = value.dynamic?
+        f_attrs = formula_attributes(value, value.type, value.ref || ("#{col_ref}#{row_num_str}" if dynamic), value.shared_index, value.calculate_always? || value.cached_value.nil?)
+        c_type_sym, resolved_v = resolve_formula_cached_value(value.cached_value)
+        c_type = FORMULA_C_TYPE_ATTRS[c_type_sym] || ""
+        v_val = if resolved_v.nil?
+                  0
+                elsif c_type_sym == "e"
+                  escape_xml(resolved_v)
+                elsif resolved_v.is_a?(Numeric)
+                  resolved_v
+                else
+                  escape_text(resolved_v)
+                end
+        f_tag = if formula_expr && !formula_expr.empty? && !(value.type&.to_sym == :shared && value.ref.nil?)
+                  "<f#{f_attrs}>#{escape_formula(formula_expr)}</f>"
+                else
+                  "<f#{f_attrs}/>"
+                end
+        buf << "<c r=\"#{col_ref}#{row_num_str}\"#{c_type}#{cell_metadata if dynamic}>#{f_tag}<v>#{v_val}</v></c>"
       end
 
       # Returns the attribute of a cell whose formula spills, and notes that one is written.
@@ -1071,8 +1096,8 @@ module Xlsxrb
         end
       end
 
-      # Writes a cell for write_styled_cells whose value is a formula, rich text, BigDecimal,
-      # cell error, or another value that write_styled_cells does not write itself.
+      # Writes a cell for write_cells whose value is a formula, rich text, BigDecimal,
+      # cell error, or another value that write_cells does not write itself.
       def write_complex_cell(buf, col_ref, row_num_str, value, style_id, shared_strings)
         formula_expr = nil
         formula_ca = false
