@@ -371,8 +371,11 @@ module Xlsxrb
 
         row_style = resolve_style_id(attrs[:style_index], nil)
         style_attrs = @style_attrs
+        number_starts = @number_starts
+        text_starts = @text_starts
         cells.each do |cell|
           row_ref = ""
+          open = nil
           if cell.is_a?(Elements::Cell)
             value = cell.value
             cell_style_id = cell.style_index
@@ -380,6 +383,7 @@ module Xlsxrb
             # The column and the row are written one after the other, which needs no String for the two.
             if cell.row_index == row_index && col_idx >= 0 && (col_ref = COLUMN_LETTERS[col_idx])
               row_ref = row_num_str
+              open = CELL_OPENS[col_idx]
             else
               col_ref = cell.ref
             end
@@ -419,21 +423,15 @@ module Xlsxrb
             # '" s="<id>' to append after the cell reference, or "" for an unstyled cell
             s_attr = style_id ? (style_attrs[style_id] ||= -%(" s="#{style_id})) : ""
             case value
-            when Integer, Float
-              value_str = if value.is_a?(Integer)
-                            if value >= 0 && value < 65_536
-                              INTEGER_STRINGS[value]
-                            else
-                              value < 1_000_000_000_000_000_000 && value > -1_000_000_000_000_000_000 ? value.to_s : large_integer_text(value)
-                            end
-                          else
-                            value.to_s
-                          end
-              buf << '<c r="' << col_ref << row_ref << s_attr << '"><v>' << value_str << "</v></c>"
+            when Integer
+              append_integer_cell(buf, open || %(<c r="#{col_ref}), row_ref, number_starts[style_id] ||= %(" s="#{style_id}"><v>), value)
+              next
+            when Float
+              append_float_cell(buf, open || %(<c r="#{col_ref}), row_ref, number_starts[style_id] ||= %(" s="#{style_id}"><v>), value)
               next
             when String
               if sst_index && (idx = shared_string_index(value, sst_index, sst))
-                buf << '<c r="' << col_ref << row_ref << s_attr << '" t="s"><v>' << (INTEGER_STRINGS[idx] || idx.to_s) << "</v></c>"
+                buf.append_as_bytes(open || %(<c r="#{col_ref}), row_ref, text_starts[style_id] ||= %(" s="#{style_id}" t="s"><v>), INTEGER_STRINGS[idx] || idx.to_s, "</v></c>")
                 next
               end
             when true

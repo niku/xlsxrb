@@ -1,7 +1,7 @@
 ## [Unreleased]
 
 ### Changed
-- The rows of a stream take less time to write, since each cell is appended to the XML in one call, and most numbers without a String for each. Dates and times are converted without other dates. The bytes of a file do not change.
+- The rows of a stream take less time to write, since each cell is appended to the XML in one call, and most numbers without a String for each. Dates and times are converted without other dates. The cells of a workbook that is built or loaded are written in the same way. The bytes of a file do not change.
 
 ### Fixed
 - `Xlsxrb.write` no longer takes tens of seconds for a small file in a process whose other threads are busy with Ruby code. Ruby gives its lock up for each call of zlib and each write to a file, and getting it back takes up to 100 ms for every busy thread. The data now reaches zlib 1 MiB at a time, and a file is written in pieces of 1 MiB, so that 3,000 rows of 50 cells take 21 of these waits in place of 356. Next to four such threads the write takes about 9 seconds in place of about 80, and alone it takes the same time as before. The bytes of a file do not change. An output that cannot be sought in, such as a socket, gets larger pieces than before. With `compression_level: 0`, the number of calls of zlib stays as it was.

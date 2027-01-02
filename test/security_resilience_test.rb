@@ -610,6 +610,7 @@ class SecurityResilienceTest < Test::Unit::TestCase
     "lib/xlsxrb/ooxml/worksheet_writer.rb" => {
       "col_ref" => "column letters and a row number computed here, or the ref of a Hash cell, escaped where it is taken",
       "row_num_str" => "Integer#to_s",
+      "row_ref" => "row_num_str, or nothing",
       "type" => "a literal, or the type of a Hash cell, escaped where it is taken",
       "attrs[:style_index]" => "written only if it is an Integer",
       "style_id" => "an Integer: resolve_style_id returns nothing else",
