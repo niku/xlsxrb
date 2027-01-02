@@ -27,6 +27,10 @@ module Xlsxrb
 
       INTEGER_STRINGS = (0..65_535).map { |n| -n.to_s }.freeze
 
+      # The start of a cell of each column, up to the letters of its reference.
+      CELL_OPENS = COLUMN_LETTERS.map { |col_ref| -%(<c r="#{col_ref}) }.freeze
+      private_constant :CELL_OPENS
+
       # The digits after the decimal point of a number of ten-thousandths, as Float#to_s writes them:
       # without the zeros at the end, and "0" for a whole number.
       FRACTION_STRINGS = (0..9_999).map { |n| -(n.zero? ? "0" : format("%04d", n).sub(/0+\z/, "")) }.freeze
@@ -233,6 +237,9 @@ module Xlsxrb
         @builder = XmlBuilder.new(@io)
         @row_buffer = String.new(capacity: 65_536)
         @style_attrs = {} # style id => '" s="<id>' fragment, built once per id
+        # style id => what stands between the reference and the value of a number, and of a shared string
+        @number_starts = { nil => '"><v>' }
+        @text_starts = { nil => '" t="s"><v>' }
         @started = false
         @finished = false
         @column_style_ids = nil # column index => resolved style id, see column_style_ids
@@ -611,117 +618,8 @@ module Xlsxrb
         known_formulas = @shared_formulas.size
 
         if styles.nil? && attrs.nil? && @column_styles.nil?
-          shared_texts = shared_strings&.texts
           buf << '<row r="' << row_num_str << '">'
-          col_index = 0
-          max_len = values.length
-          while col_index < max_len
-            value = values[col_index]
-            col_ref = COLUMN_LETTERS[col_index] || column_letter(col_index)
-            col_index += 1
-
-            next if value.nil?
-
-            case value
-            when Integer
-              val_str = if value >= 0 && value < 65_536
-                          INTEGER_STRINGS[value]
-                        else
-                          value < 1_000_000_000_000_000_000 && value > -1_000_000_000_000_000_000 ? value.to_s : large_integer_text(value)
-                        end
-              buf << '<c r="' << col_ref << row_num_str << '"><v>' << val_str << "</v></c>"
-            when Float
-              raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_num_str}") unless value.finite?
-
-              append_float(buf << '<c r="' << col_ref << row_num_str << '"><v>', value) << "</v></c>"
-            when String
-              DslHelpers.check_cell_text_length!(value) if @strict_excel_mode && value.bytesize > DslHelpers::MAX_CELL_TEXT_LENGTH
-
-              if shared_strings
-                idx = shared_texts[value] || shared_text_index(value, shared_strings)
-                idx_str = idx < 65_536 ? INTEGER_STRINGS[idx] : idx.to_s
-                buf << '<c r="' << col_ref << row_num_str << '" t="s"><v>' << idx_str << "</v></c>"
-              else
-                write_inline_text(buf << '<c r="' << col_ref << row_num_str << '" t="inlineStr"', value)
-              end
-            when true
-              buf << '<c r="' << col_ref << row_num_str << '" t="b"><v>1</v></c>'
-            when false
-              buf << '<c r="' << col_ref << row_num_str << '" t="b"><v>0</v></c>'
-            when Time, DateTime
-              time_style_id = style_map ? style_map["__xlsxrb_time"] : nil
-              buf << if time_style_id.is_a?(Integer)
-                       "<c r=\"#{col_ref}#{row_num_str}\" s=\"#{time_style_id}\"><v>#{Xlsxrb::Ooxml::Utils.datetime_to_serial(value, date1904: @date1904)}</v></c>"
-                     else
-                       "<c r=\"#{col_ref}#{row_num_str}\"><v>#{Xlsxrb::Ooxml::Utils.datetime_to_serial(value, date1904: @date1904)}</v></c>"
-                     end
-            when Date
-              date_style_id = style_map ? style_map["__xlsxrb_date"] : nil
-              buf << if date_style_id.is_a?(Integer)
-                       "<c r=\"#{col_ref}#{row_num_str}\" s=\"#{date_style_id}\"><v>#{Xlsxrb::Ooxml::Utils.date_to_serial(value, date1904: @date1904)}</v></c>"
-                     else
-                       "<c r=\"#{col_ref}#{row_num_str}\"><v>#{Xlsxrb::Ooxml::Utils.date_to_serial(value, date1904: @date1904)}</v></c>"
-                     end
-            when TimeLike # after Date, so Date values skip TimeLike.===
-              time_style_id = style_map ? style_map["__xlsxrb_time"] : nil
-              buf << if time_style_id.is_a?(Integer)
-                       "<c r=\"#{col_ref}#{row_num_str}\" s=\"#{time_style_id}\"><v>#{Xlsxrb::Ooxml::Utils.datetime_to_serial(TimeLike.to_time(value), date1904: @date1904)}</v></c>"
-                     else
-                       "<c r=\"#{col_ref}#{row_num_str}\"><v>#{Xlsxrb::Ooxml::Utils.datetime_to_serial(TimeLike.to_time(value), date1904: @date1904)}</v></c>"
-                     end
-            when Xlsxrb::Elements::Formula
-              ExcelInput.check_formula(value, @shared_formulas, value.type && Elements::Cell._parse_ref("#{col_ref}#{row_num_str}")) if @strict_excel_mode
-              value = placed_formula(value, "#{col_ref}#{row_num_str}") if value.type
-              raise DslHelpers.unsupported_cell_value(value.cached_value, "#{col_ref}#{row_num_str}") if value.cached_value.is_a?(Float) && !value.cached_value.finite?
-
-              formula_expr = value.expression || ""
-              formula_expr = formula_expr[1..] if formula_expr.start_with?("=")
-              dynamic = value.dynamic?
-              f_attrs = formula_attributes(value, value.type, value.ref || ("#{col_ref}#{row_num_str}" if dynamic), value.shared_index, value.calculate_always? || value.cached_value.nil?)
-              c_type_sym, resolved_v = resolve_formula_cached_value(value.cached_value)
-              c_type = FORMULA_C_TYPE_ATTRS[c_type_sym] || ""
-              v_val = if resolved_v.nil?
-                        0
-                      elsif c_type_sym == "e"
-                        escape_xml(resolved_v)
-                      elsif resolved_v.is_a?(Numeric)
-                        resolved_v
-                      else
-                        escape_text(resolved_v)
-                      end
-              f_tag = if formula_expr && !formula_expr.empty? && !(value.type&.to_sym == :shared && value.ref.nil?)
-                        "<f#{f_attrs}>#{escape_formula(formula_expr)}</f>"
-                      else
-                        "<f#{f_attrs}/>"
-                      end
-              buf << "<c r=\"#{col_ref}#{row_num_str}\"#{c_type}#{cell_metadata if dynamic}>#{f_tag}<v>#{v_val}</v></c>"
-            when Xlsxrb::Elements::CellError
-              buf << "<c r=\"#{col_ref}#{row_num_str}\" t=\"e\"><v>#{escape_xml(value.code)}</v></c>"
-            when BigDecimal
-              raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_num_str}") unless value.finite?
-
-              buf << "<c r=\"#{col_ref}#{row_num_str}\"><v>#{decimal_text(value)}</v></c>"
-            else
-              if value.is_a?(Symbol)
-                append_symbol(buf << '<c r="' << col_ref << row_num_str << '"', value, shared_strings)
-                next
-              end
-              raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_num_str}") unless value.is_a?(Xlsxrb::Elements::RichText)
-
-              ExcelInput.check_rich_text(value, "#{col_ref}#{row_num_str}") if @strict_excel_mode
-              if shared_strings
-                idx = shared_rich_text_index(value, shared_strings)
-                idx_str = idx < 65_536 ? INTEGER_STRINGS[idx] : idx.to_s
-                buf << "<c r=\"#{col_ref}#{row_num_str}\" t=\"s\"><v>#{idx_str}</v></c>"
-              elsif value.is_a?(Xlsxrb::Elements::RichText)
-                buf << '<c r="' << col_ref << row_num_str << '" t="inlineStr"'
-                write_inline_rich_text(buf, value)
-              else
-                write_inline_text(buf << '<c r="' << col_ref << row_num_str << '" t="inlineStr"', value.to_s)
-              end
-            end
-          end
-
+          write_plain_cells(buf, values, row_index, row_num_str, style_map, shared_strings)
           buf << "</row>"
           row_place = nil
           return unless buf.bytesize >= 32_768
@@ -765,9 +663,6 @@ module Xlsxrb
 
         @io.write(buf)
         buf.clear
-      rescue ArgumentError => e
-        # The index is that of the next column already.
-        raise DslHelpers.error_in_cell(e, row_index, col_index&.pred)
       ensure
         drop_row(row_place, known_formulas) if row_place
       end
@@ -863,11 +758,131 @@ module Xlsxrb
         buf << value.to_s
       end
 
+      # Writes the cells of a row without styles. A cell is appended in one call, which copies its parts
+      # without a look at their encodings: all of them are ASCII. The loop is not in write_row_values, where
+      # the ensure clause makes Ruby allocate an object for each +next+.
+      def write_plain_cells(buf, values, row_index, row_num_str, style_map, shared_strings)
+        shared_texts = shared_strings&.texts
+        col_index = 0
+        max_len = values.length
+        while col_index < max_len
+          value = values[col_index]
+          col_ref = COLUMN_LETTERS[col_index] || column_letter(col_index)
+          col_index += 1
+
+          next if value.nil?
+
+          case value
+          when Integer
+            val_str = if value >= 0 && value < 65_536
+                        INTEGER_STRINGS[value]
+                      else
+                        value < 1_000_000_000_000_000_000 && value > -1_000_000_000_000_000_000 ? value.to_s : large_integer_text(value)
+                      end
+            buf.append_as_bytes(CELL_OPENS[col_index - 1] || %(<c r="#{col_ref}), row_num_str, '"><v>', val_str, "</v></c>")
+          when Float
+            raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_num_str}") unless value.finite?
+
+            append_float(buf.append_as_bytes(CELL_OPENS[col_index - 1] || %(<c r="#{col_ref}), row_num_str, '"><v>'), value) << "</v></c>"
+          when String
+            DslHelpers.check_cell_text_length!(value) if @strict_excel_mode && value.bytesize > DslHelpers::MAX_CELL_TEXT_LENGTH
+
+            if shared_strings
+              idx = shared_texts[value] || shared_text_index(value, shared_strings)
+              idx_str = idx < 65_536 ? INTEGER_STRINGS[idx] : idx.to_s
+              buf.append_as_bytes(CELL_OPENS[col_index - 1] || %(<c r="#{col_ref}), row_num_str, '" t="s"><v>', idx_str, "</v></c>")
+            else
+              write_inline_text(buf << '<c r="' << col_ref << row_num_str << '" t="inlineStr"', value)
+            end
+          when true
+            buf << '<c r="' << col_ref << row_num_str << '" t="b"><v>1</v></c>'
+          when false
+            buf << '<c r="' << col_ref << row_num_str << '" t="b"><v>0</v></c>'
+          when Time, DateTime
+            time_style_id = style_map ? style_map["__xlsxrb_time"] : nil
+            buf << if time_style_id.is_a?(Integer)
+                     "<c r=\"#{col_ref}#{row_num_str}\" s=\"#{time_style_id}\"><v>#{Xlsxrb::Ooxml::Utils.datetime_to_serial(value, date1904: @date1904)}</v></c>"
+                   else
+                     "<c r=\"#{col_ref}#{row_num_str}\"><v>#{Xlsxrb::Ooxml::Utils.datetime_to_serial(value, date1904: @date1904)}</v></c>"
+                   end
+          when Date
+            date_style_id = style_map ? style_map["__xlsxrb_date"] : nil
+            buf << if date_style_id.is_a?(Integer)
+                     "<c r=\"#{col_ref}#{row_num_str}\" s=\"#{date_style_id}\"><v>#{Xlsxrb::Ooxml::Utils.date_to_serial(value, date1904: @date1904)}</v></c>"
+                   else
+                     "<c r=\"#{col_ref}#{row_num_str}\"><v>#{Xlsxrb::Ooxml::Utils.date_to_serial(value, date1904: @date1904)}</v></c>"
+                   end
+          when TimeLike # after Date, so Date values skip TimeLike.===
+            time_style_id = style_map ? style_map["__xlsxrb_time"] : nil
+            buf << if time_style_id.is_a?(Integer)
+                     "<c r=\"#{col_ref}#{row_num_str}\" s=\"#{time_style_id}\"><v>#{Xlsxrb::Ooxml::Utils.datetime_to_serial(TimeLike.to_time(value), date1904: @date1904)}</v></c>"
+                   else
+                     "<c r=\"#{col_ref}#{row_num_str}\"><v>#{Xlsxrb::Ooxml::Utils.datetime_to_serial(TimeLike.to_time(value), date1904: @date1904)}</v></c>"
+                   end
+          when Xlsxrb::Elements::Formula
+            ExcelInput.check_formula(value, @shared_formulas, value.type && Elements::Cell._parse_ref("#{col_ref}#{row_num_str}")) if @strict_excel_mode
+            value = placed_formula(value, "#{col_ref}#{row_num_str}") if value.type
+            raise DslHelpers.unsupported_cell_value(value.cached_value, "#{col_ref}#{row_num_str}") if value.cached_value.is_a?(Float) && !value.cached_value.finite?
+
+            formula_expr = value.expression || ""
+            formula_expr = formula_expr[1..] if formula_expr.start_with?("=")
+            dynamic = value.dynamic?
+            f_attrs = formula_attributes(value, value.type, value.ref || ("#{col_ref}#{row_num_str}" if dynamic), value.shared_index, value.calculate_always? || value.cached_value.nil?)
+            c_type_sym, resolved_v = resolve_formula_cached_value(value.cached_value)
+            c_type = FORMULA_C_TYPE_ATTRS[c_type_sym] || ""
+            v_val = if resolved_v.nil?
+                      0
+                    elsif c_type_sym == "e"
+                      escape_xml(resolved_v)
+                    elsif resolved_v.is_a?(Numeric)
+                      resolved_v
+                    else
+                      escape_text(resolved_v)
+                    end
+            f_tag = if formula_expr && !formula_expr.empty? && !(value.type&.to_sym == :shared && value.ref.nil?)
+                      "<f#{f_attrs}>#{escape_formula(formula_expr)}</f>"
+                    else
+                      "<f#{f_attrs}/>"
+                    end
+            buf << "<c r=\"#{col_ref}#{row_num_str}\"#{c_type}#{cell_metadata if dynamic}>#{f_tag}<v>#{v_val}</v></c>"
+          when Xlsxrb::Elements::CellError
+            buf << "<c r=\"#{col_ref}#{row_num_str}\" t=\"e\"><v>#{escape_xml(value.code)}</v></c>"
+          when BigDecimal
+            raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_num_str}") unless value.finite?
+
+            buf << "<c r=\"#{col_ref}#{row_num_str}\"><v>#{decimal_text(value)}</v></c>"
+          else
+            if value.is_a?(Symbol)
+              append_symbol(buf << '<c r="' << col_ref << row_num_str << '"', value, shared_strings)
+              next
+            end
+            raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_num_str}") unless value.is_a?(Xlsxrb::Elements::RichText)
+
+            ExcelInput.check_rich_text(value, "#{col_ref}#{row_num_str}") if @strict_excel_mode
+            if shared_strings
+              idx = shared_rich_text_index(value, shared_strings)
+              idx_str = idx < 65_536 ? INTEGER_STRINGS[idx] : idx.to_s
+              buf << "<c r=\"#{col_ref}#{row_num_str}\" t=\"s\"><v>#{idx_str}</v></c>"
+            elsif value.is_a?(Xlsxrb::Elements::RichText)
+              buf << '<c r="' << col_ref << row_num_str << '" t="inlineStr"'
+              write_inline_rich_text(buf, value)
+            else
+              write_inline_text(buf << '<c r="' << col_ref << row_num_str << '" t="inlineStr"', value.to_s)
+            end
+          end
+        end
+      rescue ArgumentError => e
+        # The index is that of the next column already.
+        raise DslHelpers.error_in_cell(e, row_index, col_index&.pred)
+      end
+
       # Writes the cells of a row that has cell styles, row attributes, or column styles.
       # It is not inlined in write_row_values because YJIT ran the same loop there about
       # 1.6 times slower, after the row attribute handling.
       def write_styled_cells(buf, values, max_len, row_num_str, styles, is_styles_collection, single_style_id, row_style_id, style_map, shared_strings)
         style_attrs = @style_attrs
+        number_starts = @number_starts
+        text_starts = @text_starts
         shared_texts = shared_strings&.texts
         column_ids = @column_styles && column_style_ids(style_map)
         cell_ids = cell_style_ids(styles, style_map) if styles.is_a?(Array) && styles.frozen?
@@ -898,17 +913,17 @@ module Xlsxrb
                       else
                         value < 1_000_000_000_000_000_000 && value > -1_000_000_000_000_000_000 ? value.to_s : large_integer_text(value)
                       end
-            buf << '<c r="' << col_ref << row_num_str << s_attr << '"><v>' << val_str << "</v></c>"
+            buf.append_as_bytes(CELL_OPENS[col_index - 1] || %(<c r="#{col_ref}), row_num_str, number_starts[style_id] ||= %(" s="#{style_id}"><v>), val_str, "</v></c>")
           when Float
             raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_num_str}") unless value.finite?
 
-            append_float(buf << '<c r="' << col_ref << row_num_str << s_attr << '"><v>', value) << "</v></c>"
+            append_float(buf.append_as_bytes(CELL_OPENS[col_index - 1] || %(<c r="#{col_ref}), row_num_str, number_starts[style_id] ||= %(" s="#{style_id}"><v>)), value) << "</v></c>"
           when String
             DslHelpers.check_cell_text_length!(value) if @strict_excel_mode && value.bytesize > DslHelpers::MAX_CELL_TEXT_LENGTH
 
             if shared_strings
               idx = shared_texts[value] || shared_text_index(value, shared_strings)
-              buf << '<c r="' << col_ref << row_num_str << s_attr << '" t="s"><v>' << (INTEGER_STRINGS[idx] || idx.to_s) << "</v></c>"
+              buf.append_as_bytes(CELL_OPENS[col_index - 1] || %(<c r="#{col_ref}), row_num_str, text_starts[style_id] ||= %(" s="#{style_id}" t="s"><v>), INTEGER_STRINGS[idx] || idx.to_s, "</v></c>")
             else
               write_inline_text(buf << '<c r="' << col_ref << row_num_str << s_attr << '" t="inlineStr"', value)
             end

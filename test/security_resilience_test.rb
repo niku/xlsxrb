@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "prism"
 require "timeout"
 
 class SecurityResilienceTest < Test::Unit::TestCase
@@ -615,7 +616,10 @@ class SecurityResilienceTest < Test::Unit::TestCase
       "cell_style_id" => "an Integer: resolve_style_id returns nothing else",
       "row_style_id" => "written only if it is an Integer",
       "time_style_id" => "written only if it is an Integer",
-      "date_style_id" => "written only if it is an Integer"
+      "date_style_id" => "written only if it is an Integer",
+      "val_str" => "the digits of an Integer",
+      "idx_str" => "the digits of an index of the shared strings",
+      "idx" => "an index of the shared strings, an Integer"
     },
     "lib/xlsxrb/ooxml/workbook_writer.rb" => {
       "count_str" => "Integer#to_s"
@@ -638,6 +642,10 @@ class SecurityResilienceTest < Test::Unit::TestCase
   ATTRIBUTE_INTERPOLATION = /=\\?["'](?:[^"'#]|#(?!\{))*#\{/
   ATTRIBUTE_CONCATENATION = /="' *<< *([^<\n]+?) *(?=<<|$)/
 
+  # The methods that append their arguments to the XML of a row as they are, with the positions of the
+  # arguments that are parts of a tag.
+  TAG_APPENDERS = { append_as_bytes: 0.. }.freeze
+
   # Row and shared-string hot paths still build XML strings for throughput, so this reads
   # every file under lib/ and fails if any raw attribute construction appears outside
   # HOT_PATH_STRING_WRITERS, or if an attribute value in HOT_PATH_STRING_WRITERS is
@@ -648,6 +656,10 @@ class SecurityResilienceTest < Test::Unit::TestCase
   # pre-built child XML fragments that must not be escaped; a regex on source lines cannot
   # distinguish an unescaped text variable from a variable holding child XML elements
   # without maintaining an exhaustive list of fragment expressions.
+  #
+  # A cell of a row is appended with one call of String#append_as_bytes, whose arguments are
+  # the parts of the tag. They are read from the syntax tree, and each one that is not a
+  # literal follows the same rules as an attribute value.
   def test_writers_escape_every_attribute_value
     root = File.expand_path("..", __dir__)
     seen = 0
@@ -659,22 +671,22 @@ class SecurityResilienceTest < Test::Unit::TestCase
 
       listed = UNESCAPED_ATTRIBUTE_VALUES.fetch(file, {})
       hot_path = HOT_PATH_STRING_WRITERS.include?(file)
-      File.foreach(path, encoding: Encoding::UTF_8).with_index(1) do |line, number|
-        attribute_values(line).each do |expression|
-          unless hot_path
-            offenses << "#{file}:#{number}: raw attribute outside hot-path writers: #{expression}"
-            next
-          end
+      expressions = File.foreach(path, encoding: Encoding::UTF_8).with_index(1).flat_map { |line, number| attribute_values(line).map { |expression| [expression, number] } }
+      expressions.concat(appended_parts(Prism.parse_file(path).value, hot_path))
+      expressions.each do |expression, number|
+        unless hot_path
+          offenses << "#{file}:#{number}: raw attribute outside hot-path writers: #{expression}"
+          next
+        end
 
-          seen += 1
-          value = expression.delete_suffix(".to_s")
-          next if value.match?(ESCAPE_CALL) || SAFE_ATTRIBUTE_VALUES.any? { |form| value.match?(form) }
+        seen += 1
+        value = expression.delete_suffix(".to_s")
+        next if value.match?(ESCAPE_CALL) || SAFE_ATTRIBUTE_VALUES.any? { |form| value.match?(form) }
 
-          if listed.key?(value)
-            unused[file].delete(value)
-          else
-            offenses << "#{file}:#{number}: #{expression}"
-          end
+        if listed.key?(value)
+          unused[file].delete(value)
+        else
+          offenses << "#{file}:#{number}: #{expression}"
         end
       end
     end
@@ -682,6 +694,20 @@ class SecurityResilienceTest < Test::Unit::TestCase
     assert_operator seen, :>, 80, "the patterns no longer match the attributes the hot-path writers write"
     assert_empty offenses, "written into an attribute as given; build XML with XmlBuilder, or escape each hot-path value or list it in UNESCAPED_ATTRIBUTE_VALUES"
     assert_empty unused.reject { |_file, values| values.empty? }, "listed in UNESCAPED_ATTRIBUTE_VALUES but not found"
+  end
+
+  # The check above reads the parts that are appended, in the forms that the writers use.
+  def test_parts_appended_to_a_tag_are_found
+    parts = lambda do |code, hot_path = true|
+      appended_parts(Prism.parse(code).value, hot_path).map(&:first)
+    end
+
+    assert_equal %w[ref value], parts.call(%q(buf.append_as_bytes('<c r="', ref, '"><v>', value, "</v></c>")))
+    assert_equal ["name"], parts.call(%q{(buf << "x").append_as_bytes('<c s="', starts[id] ||= %(" s="#{name}"><v>))})
+    assert_equal ["column"], parts.call("buf.append_as_bytes(OPENS[index] || %(<c r=\"\#{column}))")
+    assert_equal %w[a b], parts.call("buf.append_as_bytes(given ? a : b)")
+    assert_empty parts.call('out.append_as_bytes(data, "<c>")', false)
+    assert_equal ["ref"], parts.call(%q(out.append_as_bytes('<c r="', ref)), false)
   end
 
   def test_xml_builder_writers_emit_no_raw_start_tags
@@ -720,6 +746,36 @@ class SecurityResilienceTest < Test::Unit::TestCase
   end
 
   # The expressions a line of source writes into attribute values.
+  # Returns the expressions, with their lines, that the calls of TAG_APPENDERS put into a tag. Outside of the
+  # hot-path writers these methods append bytes of any kind, and a call counts only if it writes an attribute.
+  def appended_parts(root, hot_path)
+    found = []
+    nodes = [root]
+    while (node = nodes.pop)
+      nodes.concat(node.compact_child_nodes)
+      next unless node.is_a?(Prism::CallNode) && (positions = TAG_APPENDERS[node.name])
+
+      arguments = (node.arguments&.arguments || [])[positions] || []
+      next if !hot_path && arguments.none? { |argument| argument.is_a?(Prism::StringNode) && argument.unescaped.end_with?('="') }
+
+      found.concat(arguments.flat_map { |argument| values_of_part(argument) })
+    end
+    found.map { |value| [value.slice, value.location.start_line] }
+  end
+
+  # Returns what an argument can put into a tag besides the literals in it.
+  def values_of_part(node)
+    case node
+    when Prism::StringNode then []
+    when Prism::InterpolatedStringNode then node.parts.flat_map { |part| part.is_a?(Prism::EmbeddedStatementsNode) ? part.statements.body : [] }
+    when Prism::OrNode then values_of_part(node.left) + values_of_part(node.right)
+    when Prism::IndexOrWriteNode then values_of_part(node.value)
+    when Prism::IfNode then [node.statements, node.subsequent.statements].flat_map { |branch| values_of_part(branch.body.last) }
+    when Prism::CallNode then node.name == :[] && node.receiver.is_a?(Prism::ConstantReadNode) ? [] : [node]
+    else [node]
+    end
+  end
+
   def attribute_values(line)
     values = line.scan(ATTRIBUTE_CONCATENATION).flatten
     position = 0

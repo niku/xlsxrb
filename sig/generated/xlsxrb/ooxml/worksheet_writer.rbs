@@ -13,6 +13,9 @@ module Xlsxrb
 
       INTEGER_STRINGS: untyped
 
+      # The start of a cell of each column, up to the letters of its reference.
+      CELL_OPENS: untyped
+
       # The digits after the decimal point of a number of ten-thousandths, as Float#to_s writes them:
       # without the zeros at the end, and "0" for a whole number.
       FRACTION_STRINGS: untyped
@@ -129,6 +132,11 @@ module Xlsxrb
       # digits is the same Float, so its shortest text is that decimal.
       # : (String buf, Float value) -> String
       def append_float: (String buf, Float value) -> String
+
+      # Writes the cells of a row without styles. A cell is appended in one call, which copies its parts
+      # without a look at their encodings: all of them are ASCII. The loop is not in write_row_values, where
+      # the ensure clause makes Ruby allocate an object for each +next+.
+      def write_plain_cells: (untyped buf, untyped values, untyped row_index, untyped row_num_str, untyped style_map, untyped shared_strings) -> untyped
 
       # Writes the cells of a row that has cell styles, row attributes, or column styles.
       # It is not inlined in write_row_values because YJIT ran the same loop there about
