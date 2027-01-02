@@ -7943,6 +7943,35 @@ class FacadeFeaturesTest < Test::Unit::TestCase
     assert_include(zip_entry(Xlsxrb.write(loaded), "xl/worksheets/sheet1.xml"), '<c r="B1"><f ca="1">A1*2</f><v>0</v></c>')
   end
 
+  test "a formula without a result is calculated when the file is opened, whatever its style and the cells next to it are" do
+    formula = Xlsxrb::Elements::Formula.new(expression: "A1*2")
+    shared = Xlsxrb::Elements::Formula.new(expression: "", type: :shared, shared_index: 0)
+    array = Xlsxrb::Elements::Formula.new(expression: "A1*3", type: :array, ref: "B1")
+    first = Xlsxrb.formula("A1*2", type: :shared, shared_index: 0, ref: "A1:B1", cached_value: 1)
+    bold = { bold: true }
+    xml = lambda do |row|
+      write = ->(w) { w.sheet("S") { |s| row.call(s) } }
+      [Xlsxrb.write(&write), Xlsxrb.write(Xlsxrb.build(&write))].map { |file| zip_entry(file, "xl/worksheets/sheet1.xml") }
+    end
+    rows = {
+      "a style of the cell" => ->(s) { s.row([2, formula], cell_styles: [nil, bold]) },
+      "a style of the row" => ->(s) { s.row([2, formula], row_style: bold) },
+      "a style of the column" => ->(s) { s.column(1, column_style: bold) || s.row([2, formula]) },
+      "a height of the row" => ->(s) { s.row([2, formula], height: 20) },
+      "a formula with a date" => ->(s) { s.row([Xlsxrb.formula("TODAY()", cached_value: Date.new(2026, 1, 2)), formula]) },
+      "an array formula" => ->(s) { s.row([2, array], row_style: bold) },
+      "a shared formula" => ->(s) { s.row([first, shared], row_style: bold) }
+    }
+    rows.each do |name, row|
+      cells = xml.call(row).map { |text| text[%r{<c r="B1".*?</c>}] }
+      assert_equal([1, 1], cells.map { |cell| cell.scan(' ca="1"').size }, "#{name}: #{cells}")
+      assert_true(cells.all? { |cell| cell.end_with?("<v>0</v></c>") }, name)
+    end
+    # A formula with a result has none, and one that asks for it has one.
+    row = ->(s) { s.row([Xlsxrb.formula("1*2", cached_value: 0), Xlsxrb::Elements::Formula.new(expression: "1*3", cached_value: 3, calculate_always: true)], row_style: bold) }
+    xml.call(row).each { |text| assert_equal(["<f>1*2</f>", '<f ca="1">1*3</f>'], text.scan(%r{<f.*?</f>})) }
+  end
+
   test "a record given as a row says that the keys are columns" do
     message = ->(key) { "the keys of a row given as a Hash are columns, such as \"A\" or 0, and #{key.inspect} is none; give the values of a record as an Array" }
     { { name: "x" } => :name, { "description" => 1, "price" => 2 } => "description", { "A" => 1, XFE: 2 } => :XFE }.each do |record, key|

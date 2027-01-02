@@ -10,6 +10,7 @@
 
 ### Fixed
 - `Xlsxrb.write` no longer takes tens of seconds for a small file in a process whose other threads are busy with Ruby code. Ruby gives its lock up for each call of zlib and each write to a file, and getting it back takes up to 100 ms for every busy thread. The data now reaches zlib 1 MiB at a time, and a file is written in pieces of 1 MiB, so that 3,000 rows of 50 cells take 21 of these waits in place of 356. Next to four such threads the write takes about 9 seconds in place of about 80, and alone it takes the same time as before. This changes no byte of the XML. An output that cannot be sought in, such as a socket, gets larger pieces than before. With `compression_level: 0`, the number of calls of zlib stays as it was.
+- A stream tells a program that opens the file to calculate a formula without a `cached_value:` in every row. `Elements::Formula.new(expression: "A1*2")` is written with a 0 for the result that is not known, and with `ca="1"`, so that the 0 is not taken for it. The `ca="1"` was missing where the cell has a style, its own or that of the row or the column, where the row has options such as `height:`, and next to a formula whose cached value is a date. A viewer that does not calculate everything itself could show the 0. `Xlsxrb.formula`, `array_formula`, and `shared_formula` ask for the calculation themselves and were written with it, as was a workbook that is built or loaded.
 
 ## [0.5.2] - 2027-01-02
 

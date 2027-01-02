@@ -1112,7 +1112,8 @@ module Xlsxrb
           ExcelInput.check_formula(value, @shared_formulas, value.type && Elements::Cell._parse_ref("#{col_ref}#{row_num_str}")) if @strict_excel_mode
           value = placed_formula(value, "#{col_ref}#{row_num_str}") if value.type
           formula_expr = value.expression
-          formula_ca = value.calculate_always?
+          # The 0 written for a formula without a result is not to be taken for its result.
+          formula_ca = value.calculate_always? || value.cached_value.nil?
           formula_type = value.type
           formula_ref = value.ref
           formula_si = value.shared_index
