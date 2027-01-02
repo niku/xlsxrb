@@ -24,6 +24,10 @@ module Xlsxrb
       # How many bytes of an entry are copied at a time.
       COPY_SIZE: ::Integer
 
+      # How many bytes are held for an output that can be sought in, which are written at once. Like a call of
+      # zlib, a write gives the GVL up.
+      OUTPUT_SIZE: ::Integer
+
       def self.open: (untyped target, ?compression_level: untyped) ?{ (?) -> untyped } -> untyped
 
       # @return [Integer] Deflate compression level (0..9).
@@ -87,6 +91,14 @@ module Xlsxrb
       def write_data_descriptor: (untyped crc, untyped compressed_size, untyped uncompressed_size, zip64: untyped) -> untyped
 
       def write_bytes: (untyped data) -> untyped
+
+      # Writes the bytes that are held.
+      # : () -> void
+      def flush_output: () -> void
+
+      # Writes compressed bytes of the current entry, which nothing else refers to.
+      # : (String bytes) -> void
+      def write_entry_bytes: (String bytes) -> void
 
       # : (String path, ?Integer base_flag) -> Integer
       def entry_gp_flag: (String path, ?Integer base_flag) -> Integer

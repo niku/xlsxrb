@@ -54,7 +54,7 @@ module Xlsxrb
         @objects = {}.compare_by_identity #: Hash[Elements::RichText, Integer]
         @size = 0
         @buffer = String.new(START, encoding: Encoding::UTF_8, capacity: BUFFER_SIZE * 2)
-        @deflater = nil #: Zlib::Deflate?
+        @part = nil #: ZlibStream::Part?
         @checksum = 0
         @uncompressed_size = 0
         @compressed_size = 0
@@ -115,7 +115,7 @@ module Xlsxrb
       def write_to(zip)
         @buffer << "</sst>"
         compress
-        keep(ZlibStream.finish(deflater))
+        part.finish
         zip.copy_raw_entry("xl/sharedStrings.xml", @file || StringIO.new(@memory), data_offset: 0,
                                                                                    compressed_size: @compressed_size, uncompressed_size: @uncompressed_size, crc32: @checksum)
       end
@@ -125,7 +125,7 @@ module Xlsxrb
       #: () -> void
       def close
         @file&.close
-        @deflater&.close unless @deflater&.closed?
+        @part&.close
         @texts.clear
         @objects.clear
         @fingerprints.clear
@@ -140,16 +140,16 @@ module Xlsxrb
         @objects[rich_text] = place
       end
 
-      #: () -> Zlib::Deflate
-      def deflater
-        @deflater ||= Zlib::Deflate.new(@compression_level, -Zlib::MAX_WBITS)
+      #: () -> ZlibStream::Part
+      def part
+        @part ||= ZlibStream::Part.new(@compression_level) { |bytes| keep(bytes) }
       end
 
       #: () -> void
       def compress
         @checksum = Zlib.crc32(@buffer, @checksum)
         @uncompressed_size += @buffer.bytesize
-        keep(ZlibStream.run(deflater, @buffer))
+        part.write(@buffer)
         @buffer.clear
       end
 

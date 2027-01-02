@@ -73,8 +73,8 @@ module Xlsxrb
       # : (Elements::RichText rich_text, Integer place) -> Integer
       def keep_object: (Elements::RichText rich_text, Integer place) -> Integer
 
-      # : () -> Zlib::Deflate
-      def deflater: () -> Zlib::Deflate
+      # : () -> ZlibStream::Part
+      def part: () -> ZlibStream::Part
 
       # : () -> void
       def compress: () -> void

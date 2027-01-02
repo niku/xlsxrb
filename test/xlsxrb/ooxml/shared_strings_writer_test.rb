@@ -129,7 +129,7 @@ class SharedStringsWriterTest < Test::Unit::TestCase
   end
 
   test "more than the limit of the memory goes to a file without a name, which is closed" do
-    values = noise(60)
+    values = noise(300)
     with_temporary_files do |files|
       shared = new_writer(memory_limit: 100_000)
       values.each { |text| add(shared, text) }
@@ -166,10 +166,10 @@ class SharedStringsWriterTest < Test::Unit::TestCase
   end
 
   test "a disk that is full keeps what was written, and the rest stays in memory" do
-    values = noise(100)
+    values = noise(1_000)
     [0, 1, 3].each do |writes|
       with_temporary_files(writes: writes) do |files|
-        shared = new_writer(memory_limit: 100_000)
+        shared = new_writer(memory_limit: 1_000_000)
         values.each { |text| add(shared, text) }
         assert_equal(values, texts(shared), "after #{writes} writes")
         assert_equal([true], files.map(&:closed?))

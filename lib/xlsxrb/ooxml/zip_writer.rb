@@ -22,8 +22,11 @@ module Xlsxrb
       DATA_DESCRIPTOR_FLAG = 0x0008
       UTF8_FLAG = 0x0800
       # How many bytes of an entry are copied at a time.
-      COPY_SIZE = 65_536
-      private_constant :COPY_SIZE
+      COPY_SIZE = 1_048_576
+      # How many bytes are held for an output that can be sought in, which are written at once. Like a call of
+      # zlib, a write gives the GVL up.
+      OUTPUT_SIZE = 1_048_576
+      private_constant :COPY_SIZE, :OUTPUT_SIZE
 
       def self.open(target, compression_level: DEFAULT_COMPRESSION_LEVEL, &block)
         io = target.is_a?(String) ? File.open(target, "wb") : target
@@ -59,6 +62,7 @@ module Xlsxrb
         @entries = []
         @closed = false
         @bytes_written = 0
+        @output = "".b
         @seekable = determine_seekable
         # Values at or above this limit are written as ZIP64. 0xFFFFFFFF itself is the
         # ZIP64 marker, so it cannot be stored in a 32-bit field.
@@ -90,7 +94,7 @@ module Xlsxrb
         @entry_path = path
         @entry_offset = @bytes_written
         @entry_gp_flag = entry_gp_flag(path, @seekable ? 0 : DATA_DESCRIPTOR_FLAG)
-        @entry_deflater = Zlib::Deflate.new(@compression_level, -Zlib::MAX_WBITS)
+        @entry_part = ZlibStream::Part.new(@compression_level) { |bytes| write_entry_bytes(bytes) }
         @entry_crc = Zlib.crc32
         @entry_uncompressed_size = 0
         @entry_compressed_size = 0
@@ -110,9 +114,7 @@ module Xlsxrb
 
         @entry_crc = Zlib.crc32(str, @entry_crc)
         @entry_uncompressed_size += str.bytesize
-        compressed = ZlibStream.run(@entry_deflater, str)
-        @entry_compressed_size += compressed.bytesize
-        write_bytes(compressed)
+        @entry_part.write(str)
       end
 
       def finish_entry
@@ -121,10 +123,7 @@ module Xlsxrb
         @has_current_entry = false
 
         # Flush remaining deflate data
-        remaining = ZlibStream.finish(@entry_deflater)
-        @entry_compressed_size += remaining.bytesize
-        write_bytes(remaining)
-        @entry_deflater.close
+        @entry_part.finish
 
         final_crc = @entry_crc & 0xFFFFFFFF
         zip64 = !@entry_seekable || zip64?(@entry_compressed_size) || zip64?(@entry_uncompressed_size)
@@ -198,6 +197,7 @@ module Xlsxrb
         cd_offset = @bytes_written
         cd_size = write_central_directory
         write_end_of_central_directory(cd_offset, cd_size)
+        flush_output
       end
 
       private
@@ -246,6 +246,10 @@ module Xlsxrb
       # the place of the header is counted back from the current position.
       #: (String header) -> void
       def patch_local_header(header)
+        place = @entry_offset - (@bytes_written - @output.bytesize)
+        return @output.bytesplice(place, header.bytesize, header) unless place.negative?
+
+        flush_output
         io = @io
         current_pos = io.tell
         entry_pos = current_pos - (@bytes_written - @entry_offset)
@@ -266,8 +270,33 @@ module Xlsxrb
       def write_bytes(data)
         return if data.nil? || data.empty?
 
-        @io.write(data)
         @bytes_written += data.bytesize
+        # An output such as a socket may have a reader that waits.
+        return @io.write(data) unless @seekable
+
+        @output.append_as_bytes(data)
+        flush_output if @output.bytesize >= OUTPUT_SIZE
+      end
+
+      # Writes the bytes that are held.
+      #: () -> void
+      def flush_output
+        return if @output.empty?
+
+        # They are gone if the output raises, so that closing the archive does not write them again.
+        bytes = @output
+        @output = "".b
+        @io.write(bytes)
+        # The memory is given back now, and not when the garbage is collected. Another output may keep the String.
+        bytes.clear if @io.instance_of?(File) || @io.instance_of?(StringIO)
+      end
+
+      # Writes compressed bytes of the current entry, which nothing else refers to.
+      #: (String bytes) -> void
+      def write_entry_bytes(bytes)
+        @entry_compressed_size += bytes.bytesize
+        write_bytes(bytes)
+        bytes.clear if @seekable
       end
 
       #: (String path, ?Integer base_flag) -> Integer

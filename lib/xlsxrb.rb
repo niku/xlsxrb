@@ -1615,13 +1615,12 @@ module Xlsxrb
     #: [T] (String path) { (String) -> T } -> T
     def with_atomic_file_target(path)
       resolved = resolve_symlink_target(path)
-      return yield resolved if File.exist?(resolved) && !File.file?(resolved)
-
-      existing_mode = begin
-        File.stat(resolved).mode & 0o7777
+      existing = begin
+        File.stat(resolved)
       rescue Errno::ENOENT, NotImplementedError
         nil
       end
+      return yield resolved if existing && !existing.file?
 
       tmp_path = nil
       begin
@@ -1637,7 +1636,7 @@ module Xlsxrb
       end
       result = yield tmp_path
       begin
-        target_mode = existing_mode || (0o666 & ~File.umask)
+        target_mode = existing ? existing.mode & 0o7777 : 0o666 & ~File.umask
         File.chmod(target_mode, tmp_path)
       rescue NotImplementedError, Errno::ENOSYS # Ruby Wasm has no chmod and raises ENOSYS.
         nil
