@@ -2475,13 +2475,7 @@ module Xlsxrb
     #: () -> void
     def cleanup!
       @shared_strings_writer&.close
-      if @zip && !@zip.instance_variable_get(:@closed)
-        begin
-          @zip.close
-        rescue StandardError
-          nil
-        end
-      end
+      @zip&.give_up
       return unless @owns_io && @io && !@io.closed?
 
       begin

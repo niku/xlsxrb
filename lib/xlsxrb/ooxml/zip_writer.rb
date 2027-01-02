@@ -32,15 +32,20 @@ module Xlsxrb
       def self.open(target, compression_level: DEFAULT_COMPRESSION_LEVEL, compression_threads: DEFAULT_COMPRESSION_THREADS, &block)
         io = target.is_a?(String) ? File.open(target, "wb") : target
         writer = new(io, compression_level: compression_level, compression_threads: compression_threads)
-        if block
+        return writer unless block
+
+        begin
+          result = yield writer
+          writer.close
+          io.close if target.is_a?(String)
+          result
+        ensure
+          writer.give_up
           begin
-            yield writer
-          ensure
-            writer.close
             io.close if target.is_a?(String)
+          rescue StandardError
+            nil # The caller gets the first error.
           end
-        else
-          writer
         end
       end
 
@@ -73,6 +78,7 @@ module Xlsxrb
         @closed = false
         @bytes_written = 0
         @output = "".b
+        @output_error = nil #: Exception?
         @seekable = determine_seekable
         # Values at or above this limit are written as ZIP64. 0xFFFFFFFF itself is the
         # ZIP64 marker, so it cannot be stored in a 32-bit field.
@@ -198,17 +204,31 @@ module Xlsxrb
         }
       end
 
+      # Ends the archive with its directory. Raises the error of the output again if there was one, and then writes
+      # nothing.
+      #: () -> void
       def close
         return if @closed
 
-        # An entry is only open here if the write is given up. It is not in the directory, which would give half a part
-        # for a whole one.
         @deflater.close
         @closed = true
+        raise_output_error if @output_error
         cd_offset = @bytes_written
         cd_size = write_central_directory
         write_end_of_central_directory(cd_offset, cd_size)
         flush_output
+      end
+
+      # Ends a write that cannot go on, or that its block was left from, and does nothing after {close}. The archive
+      # gets its directory, unless the output raised an error, after which nothing is written to it. An entry that is
+      # not finished is not in the directory, which would give half a part for a whole one. This raises no error,
+      # because the caller is to get the first one.
+      #: () -> void
+      def give_up
+        @deflater.close
+        close unless @output_error
+      rescue StandardError
+        nil
       end
 
       private
@@ -261,15 +281,39 @@ module Xlsxrb
         return @output.bytesplice(place, header.bytesize, header) unless place.negative?
 
         flush_output
-        io = @io
-        current_pos = io.tell
-        entry_pos = current_pos - (@bytes_written - @entry_offset)
-        # A StringIO opened with "a" writes to its end wherever it is, so its bytes are set directly.
-        return header.each_byte.with_index { |byte, index| io.string.setbyte(entry_pos + index, byte) } if io.is_a?(StringIO)
+        to_output do |io|
+          current_pos = io.tell
+          entry_pos = current_pos - (@bytes_written - @entry_offset)
+          # A StringIO opened with "a" writes to its end wherever it is, so its bytes are set directly.
+          next header.each_byte.with_index { |byte, index| io.string.setbyte(entry_pos + index, byte) } if io.is_a?(StringIO)
 
-        io.seek(entry_pos)
-        io.write(header)
-        io.seek(current_pos)
+          io.seek(entry_pos)
+          io.write(header)
+          io.seek(current_pos)
+        end
+      end
+
+      # Gives the output to the block. Once this raised an error, nothing is written to the output any more, because
+      # it is not known how much of the data it took, and each further write raises the error again.
+      #: () { (untyped io) -> untyped } -> void
+      def to_output
+        raise_output_error if @output_error
+
+        begin
+          yield @io
+        rescue Exception => e # rubocop:disable Lint/RescueException
+          @output_error = e
+          raise
+        end
+      end
+
+      # An interruption such as that of Timeout is meant for the call that it stopped, and is not raised again.
+      #: () -> bot
+      def raise_output_error
+        error = @output_error
+        raise error if error.is_a?(StandardError)
+
+        raise Error, "A write to the output was interrupted, so the file is not complete"
       end
 
       # Data descriptor: signature + crc32 + compressed size + uncompressed size.
@@ -283,7 +327,7 @@ module Xlsxrb
 
         @bytes_written += data.bytesize
         # An output such as a socket may have a reader that waits.
-        return @io.write(data) unless @seekable
+        return to_output { |io| io.write(data) } unless @seekable
 
         @output.append_as_bytes(data)
         flush_output if @output.bytesize >= OUTPUT_SIZE
@@ -294,10 +338,9 @@ module Xlsxrb
       def flush_output
         return if @output.empty?
 
-        # They are gone if the output raises, so that closing the archive does not write them again.
         bytes = @output
         @output = "".b
-        @io.write(bytes)
+        to_output { |io| io.write(bytes) }
         # The memory is given back now, and not when the garbage is collected. Another output may keep the String.
         bytes.clear if @io.instance_of?(File) || @io.instance_of?(StringIO)
       end

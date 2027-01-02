@@ -65,7 +65,17 @@ module Xlsxrb
       # : (String path, untyped source_io, data_offset: Integer, compressed_size: Integer, uncompressed_size: Integer, crc32: Integer, ?method: Integer) -> void
       def copy_raw_entry: (String path, untyped source_io, data_offset: Integer, compressed_size: Integer, uncompressed_size: Integer, crc32: Integer, ?method: Integer) -> void
 
-      def close: () -> untyped
+      # Ends the archive with its directory. Raises the error of the output again if there was one, and then writes
+      # nothing.
+      # : () -> void
+      def close: () -> void
+
+      # Ends a write that cannot go on, or that its block was left from, and does nothing after {close}. The archive
+      # gets its directory, unless the output raised an error, after which nothing is written to it. An entry that is
+      # not finished is not in the directory, which would give half a part for a whole one. This raises no error,
+      # because the caller is to get the first one.
+      # : () -> void
+      def give_up: () -> void
 
       private
 
@@ -90,6 +100,15 @@ module Xlsxrb
       # the place of the header is counted back from the current position.
       # : (String header) -> void
       def patch_local_header: (String header) -> void
+
+      # Gives the output to the block. Once this raised an error, nothing is written to the output any more, because
+      # it is not known how much of the data it took, and each further write raises the error again.
+      # : () { (untyped io) -> untyped } -> void
+      def to_output: () { (untyped io) -> untyped } -> void
+
+      # An interruption such as that of Timeout is meant for the call that it stopped, and is not raised again.
+      # : () -> bot
+      def raise_output_error: () -> bot
 
       # Data descriptor: signature + crc32 + compressed size + uncompressed size.
       # ZIP64 entries store both sizes as 8-byte values (APPNOTE 4.3.9.1).

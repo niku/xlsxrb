@@ -30,6 +30,63 @@ class ZipWriterTest < Test::Unit::TestCase
     end
   end
 
+  # An output that raises another error for each write from the one with the number +at+ on, counted from 0, or only
+  # for +failures+ of them. It can be sought in if it is made with +seekable+.
+  class FailingOutput
+    attr_reader :errors, :after
+
+    def initialize(seekable:, at: nil, failures: nil)
+      @io = StringIO.new("".b)
+      @at = at
+      @failures = failures
+      @count = 0
+      @errors = []
+      @after = 0
+      singleton_class.include(Seekable) if seekable
+    end
+
+    def writes = @count
+
+    def bytes = @io.string
+
+    def write(data)
+      place = @count
+      @count += 1
+      @after += 1 if @errors.any?
+      if @at && place >= @at && (@failures.nil? || @errors.size < @failures)
+        @errors << IOError.new("write #{place} failed")
+        raise @errors.last
+      end
+
+      @io.write(data)
+    end
+
+    # What an output has that can be sought in.
+    module Seekable
+      def seek(...) = @io.seek(...)
+
+      def tell = @io.tell
+    end
+  end
+
+  ROWS = Array.new(450) { |i| [i, "#{i} is a long text " * 150, Xlsxrb.formula(Array.new(25) { |n| "\"#{"#{i * n} " * 30}\"" }.join("&"), cached_value: 0.5)] }.freeze
+
+  def self.workbook = @workbook ||= Xlsxrb.build { |w| w.sheet("S") { |s| ROWS.each { |row| s.row(row) } } }
+
+  # The ways to write an archive to an output, each of which compresses large parts.
+  WRITES = {
+    "a stream" => ->(output, threads) { Xlsxrb.write(output, compression_threads: threads, compression_level: 1) { |w| w.sheet("S") { |s| ROWS.each { |row| s.row(row) } } } },
+    "a workbook" => ->(output, threads) { Xlsxrb.write(output, workbook, compression_threads: threads, compression_level: 1) },
+    "an archive" => lambda do |output, threads|
+      Xlsxrb::Ooxml::ZipWriter.open(output, compression_threads: threads) do |zip|
+        zip.start_entry("large")
+        3.times { zip.write_data(NOISE) }
+        zip.finish_entry
+        zip.add_binary_entry("small", "small")
+      end
+    end
+  }.freeze
+
   # Returns what the block raises, and how many threads are there more than before.
   def error_and_threads
     before = Thread.list
@@ -148,6 +205,73 @@ class ZipWriterTest < Test::Unit::TestCase
     assert_equal(zip.bytes_written, output.bytes.bytesize)
   end
 
+  test "the first error of an output reaches the caller, and nothing is written after it" do
+    WRITES.each do |name, write|
+      [true, false].product([0, 3]).each do |seekable, threads|
+        output = FailingOutput.new(seekable: seekable)
+        write.call(output, threads)
+        writes = output.writes
+        # The last writes have the directory of the archive, and the one in the middle has data of an entry.
+        [0, 1, writes / 2, writes - 1].uniq.product([nil, 1]).each do |at, failures|
+          label = "#{name}, seekable: #{seekable}, threads: #{threads}, write #{at} of #{writes}, failures: #{failures.inspect}"
+          output = FailingOutput.new(seekable: seekable, at: at, failures: failures)
+          error, threads_left = error_and_threads { write.call(output, threads) }
+          assert_same(output.errors.first, error, label)
+          assert_equal([0, 0], [output.after, threads_left], label)
+        end
+      end
+    end
+  end
+
+  test "an error of an output that the block rescues is raised again, and nothing is written after it" do
+    writes = {
+      "a stream" => ->(output) { Xlsxrb.write(output, compression_threads: 0, compression_level: 0) { |w| w.sheet("S") { |s| ROWS.each { |row| assert_error(output) { s.row(row) } } } } },
+      "an archive" => ->(output) { Xlsxrb::Ooxml::ZipWriter.open(output) { |zip| %w[a b].each { |path| assert_error(output) { zip.add_binary_entry(path, NOISE) } } } }
+    }
+    writes.each do |name, write|
+      output = FailingOutput.new(seekable: true, at: 0, failures: 1)
+      error, = error_and_threads { write.call(output) }
+      assert_equal([1, 0], [output.errors.size, output.after], name)
+      assert_same(output.errors.first, error, name)
+    end
+  end
+
+  # Rescues the error of the output, if the block raises one.
+  def assert_error(output)
+    yield
+  rescue IOError => e
+    assert_same(output.errors.first, e)
+  end
+
+  test "a write to the output that was interrupted is not taken for a whole one" do
+    interrupt = Class.new(Exception) # rubocop:disable Lint/InheritException
+    output = FailingOutput.new(seekable: false)
+    zip = Xlsxrb::Ooxml::ZipWriter.new(output)
+    zip.add_entry("first", "first")
+    output.define_singleton_method(:write) { |_| raise interrupt }
+    assert_raise(interrupt) { zip.add_entry("second", "second") }
+    output.singleton_class.remove_method(:write)
+    size = output.bytes.bytesize
+    message = "A write to the output was interrupted, so the file is not complete"
+    assert_raise(Xlsxrb::Error.new(message)) { zip.add_entry("third", "third") }
+    assert_raise(Xlsxrb::Error.new(message)) { zip.close }
+    assert_equal(size, output.bytes.bytesize)
+  end
+
+  test "the error of the caller is not replaced by one of the output when a write is given up" do
+    error = ArgumentError.new("the caller")
+    [true, false].each do |seekable|
+      output = FailingOutput.new(seekable: seekable, at: 0)
+      raised, = error_and_threads { Xlsxrb::Ooxml::ZipWriter.open(output) { raise error } }
+      assert_same(error, raised)
+      assert_equal([1, 0], [output.errors.size, output.after])
+    end
+    Dir.mktmpdir do |dir|
+      raised, = error_and_threads { Xlsxrb::Ooxml::ZipWriter.open(File.join(dir, "a.zip")) { raise error } }
+      assert_same(error, raised)
+    end
+  end
+
   test "an entry that is not finished when a write is given up is not in the directory" do
     [0, 3].each do |threads|
       output = StringIO.new("".b)
@@ -168,13 +292,11 @@ class ZipWriterTest < Test::Unit::TestCase
   end
 
   test "bytes that the output did not take are not written again" do
-    error = IOError.new("the disk is full")
-    output = SeekableOutput.new("".b)
-    output.define_singleton_method(:write) { |_| raise error }
+    output = FailingOutput.new(seekable: true, at: 0, failures: 1)
     zip = Xlsxrb::Ooxml::ZipWriter.new(output)
-    assert_same(error, assert_raise(IOError) { zip.add_binary_entry("part", NOISE) })
-    output.singleton_class.remove_method(:write)
-    zip.close
-    assert_false(output.string.include?("PK\x03\x04".b))
+    error = assert_raise(IOError) { zip.add_binary_entry("part", NOISE) }
+    assert_same(output.errors.first, error)
+    assert_same(error, assert_raise(IOError) { zip.close })
+    assert_empty(output.bytes)
   end
 end
