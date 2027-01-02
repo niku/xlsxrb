@@ -30,6 +30,15 @@ class ZipWriterTest < Test::Unit::TestCase
     end
   end
 
+  # Returns what the block raises, and how many threads are there more than before.
+  def error_and_threads
+    before = Thread.list
+    yield
+    [nil, 0]
+  rescue StandardError => e
+    [e, (Thread.list - before).size]
+  end
+
   # Returns how often the block calls zlib, and its value.
   def zlib_calls
     calls = 0
@@ -137,6 +146,25 @@ class ZipWriterTest < Test::Unit::TestCase
     zip.finish_entry
     zip.close
     assert_equal(zip.bytes_written, output.bytes.bytesize)
+  end
+
+  test "an entry that is not finished when a write is given up is not in the directory" do
+    [0, 3].each do |threads|
+      output = StringIO.new("".b)
+      raised, threads_left = error_and_threads do
+        Xlsxrb::Ooxml::ZipWriter.open(output, compression_threads: threads) do |zip|
+          zip.add_entry("whole", "whole")
+          zip.start_entry("half")
+          zip.write_data(NOISE)
+          raise ArgumentError, "the caller"
+        end
+      end
+      assert_equal(["the caller", 0], [raised.message, threads_left])
+      Xlsxrb::Ooxml::ZipReader.open(StringIO.new(output.string)) do |archive|
+        assert_equal(%w[whole], archive.entry_names)
+        assert_equal("whole", archive.read_entry("whole"))
+      end
+    end
   end
 
   test "bytes that the output did not take are not written again" do

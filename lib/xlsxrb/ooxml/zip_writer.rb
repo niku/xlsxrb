@@ -201,9 +201,9 @@ module Xlsxrb
       def close
         return if @closed
 
+        # An entry is only open here if the write is given up. It is not in the directory, which would give half a part
+        # for a whole one.
         @deflater.close
-        finish_entry if @current_entry
-
         @closed = true
         cd_offset = @bytes_written
         cd_size = write_central_directory
