@@ -31,10 +31,12 @@ module Xlsxrb
       CELL_OPENS = COLUMN_LETTERS.map { |col_ref| -%(<c r="#{col_ref}) }.freeze
       private_constant :CELL_OPENS
 
-      # The digits after the decimal point of a number of ten-thousandths, as Float#to_s writes them:
-      # without the zeros at the end, and "0" for a whole number.
-      FRACTION_STRINGS = (0..9_999).map { |n| -(n.zero? ? "0" : format("%04d", n).sub(/0+\z/, "")) }.freeze
-      private_constant :FRACTION_STRINGS
+      # The end of the cell of a number of ten-thousandths: the decimal point, the digits after it as
+      # Float#to_s writes them, without the zeros at the end and "0" for a whole number, and the end tags.
+      FRACTION_ENDS = (0..9_999).map { |n| -".#{n.zero? ? "0" : format("%04d", n).sub(/0+\z/, "")}</v></c>" }.freeze
+      # The last four digits of a number that has more.
+      LAST_DIGITS = (0..9_999).map { |n| -format("%04d", n) }.freeze
+      private_constant :FRACTION_ENDS, :LAST_DIGITS
 
       # The on/off properties of a rich text run (CT_RPrElt): the key of the font, and the element
       # written when it is true and when it is false. A key that is nil writes nothing.
@@ -740,22 +742,50 @@ module Xlsxrb
         ExcelInput.forget_formulas(@shared_formulas, known_formulas)
       end
 
-      # Appends the text that Float#to_s gives for +value+, a finite number. A number of at most four decimals
-      # and 15 digits is written from an Integer, which takes less time than Float#to_s: no other decimal of 15
-      # digits is the same Float, so its shortest text is that decimal.
-      #: (String buf, Float value) -> String
-      def append_float(buf, value)
-        scaled = value * 10_000.0
-        if scaled.abs < 1.0e15
-          ten_thousandths = scaled.round
-          # -0.0 has a sign that an Integer does not have.
-          if ten_thousandths != 0 && (value - (ten_thousandths / 10_000.0)).zero?
-            buf << "-" if ten_thousandths.negative?
-            whole, fraction = ten_thousandths.abs.divmod(10_000)
-            return buf << (whole < 65_536 ? INTEGER_STRINGS[whole] : whole.to_s) << "." << FRACTION_STRINGS[fraction]
+      # Appends the cell of an Integer. +open+ is the start of the cell up to its column, and +start+ is what
+      # stands between the reference and the value.
+      #: (String buf, String open, String row_num_str, String start, Integer value) -> void
+      def append_integer_cell(buf, open, row_num_str, start, value)
+        if value >= 0 && value < 65_536
+          buf.append_as_bytes(open, row_num_str, start, INTEGER_STRINGS[value], "</v></c>")
+        elsif value.positive? && value < 655_360_000
+          # Two Strings that are there already take less time than a new one.
+          buf.append_as_bytes(open, row_num_str, start, INTEGER_STRINGS[value / 10_000], LAST_DIGITS[value % 10_000], "</v></c>")
+        else
+          val_str = value < 1_000_000_000_000_000_000 && value > -1_000_000_000_000_000_000 ? value.to_s : large_integer_text(value)
+          buf.append_as_bytes(open, row_num_str, start, val_str, "</v></c>")
+        end
+      end
+
+      # Appends the cell of a Float with the text that Float#to_s gives for it. A number of at most four
+      # decimals and 15 digits is written from an Integer, which takes less time than Float#to_s: no other
+      # decimal of 15 digits is the same Float, so its shortest text is that decimal. The other arguments are
+      # those of {#append_integer_cell}.
+      #: (String buf, String open, String row_num_str, String start, Float value) -> void
+      def append_float_cell(buf, open, row_num_str, start, value)
+        raise DslHelpers.unsupported_cell_value(value, "#{open.delete_prefix('<c r="')}#{row_num_str}") unless value.finite?
+
+        sign = value.negative? ? "-" : ""
+        size = value.abs
+        scaled = size * 10_000.0
+        if scaled < 1.0e15
+          ten_thousandths = (scaled + 0.5).to_i
+          # 0.0 goes the other way, as -0.0 has a sign that negative? does not tell.
+          if ten_thousandths != 0 && (size - (ten_thousandths / 10_000.0)).zero?
+            whole = ten_thousandths / 10_000
+            fraction = FRACTION_ENDS[ten_thousandths % 10_000]
+            if whole < 65_536
+              buf.append_as_bytes(open, row_num_str, start, sign, INTEGER_STRINGS[whole], fraction)
+            elsif whole < 655_360_000
+              buf.append_as_bytes(open, row_num_str, start, sign, INTEGER_STRINGS[whole / 10_000], LAST_DIGITS[whole % 10_000], fraction)
+            else
+              buf.append_as_bytes(open, row_num_str, start, sign, whole.to_s, fraction)
+            end
+            return
           end
         end
-        buf << value.to_s
+        val_str = value.to_s
+        buf.append_as_bytes(open, row_num_str, start, val_str, "</v></c>")
       end
 
       # Writes the cells of a row without styles. A cell is appended in one call, which copies its parts
@@ -774,16 +804,9 @@ module Xlsxrb
 
           case value
           when Integer
-            val_str = if value >= 0 && value < 65_536
-                        INTEGER_STRINGS[value]
-                      else
-                        value < 1_000_000_000_000_000_000 && value > -1_000_000_000_000_000_000 ? value.to_s : large_integer_text(value)
-                      end
-            buf.append_as_bytes(CELL_OPENS[col_index - 1] || %(<c r="#{col_ref}), row_num_str, '"><v>', val_str, "</v></c>")
+            append_integer_cell(buf, CELL_OPENS[col_index - 1] || %(<c r="#{col_ref}), row_num_str, '"><v>', value)
           when Float
-            raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_num_str}") unless value.finite?
-
-            append_float(buf.append_as_bytes(CELL_OPENS[col_index - 1] || %(<c r="#{col_ref}), row_num_str, '"><v>'), value) << "</v></c>"
+            append_float_cell(buf, CELL_OPENS[col_index - 1] || %(<c r="#{col_ref}), row_num_str, '"><v>', value)
           when String
             DslHelpers.check_cell_text_length!(value) if @strict_excel_mode && value.bytesize > DslHelpers::MAX_CELL_TEXT_LENGTH
 
@@ -908,16 +931,9 @@ module Xlsxrb
           s_attr = style_id ? (style_attrs[style_id] ||= -%(" s="#{style_id})) : ""
           case value
           when Integer
-            val_str = if value >= 0 && value < 65_536
-                        INTEGER_STRINGS[value]
-                      else
-                        value < 1_000_000_000_000_000_000 && value > -1_000_000_000_000_000_000 ? value.to_s : large_integer_text(value)
-                      end
-            buf.append_as_bytes(CELL_OPENS[col_index - 1] || %(<c r="#{col_ref}), row_num_str, number_starts[style_id] ||= %(" s="#{style_id}"><v>), val_str, "</v></c>")
+            append_integer_cell(buf, CELL_OPENS[col_index - 1] || %(<c r="#{col_ref}), row_num_str, number_starts[style_id] ||= %(" s="#{style_id}"><v>), value)
           when Float
-            raise DslHelpers.unsupported_cell_value(value, "#{col_ref}#{row_num_str}") unless value.finite?
-
-            append_float(buf.append_as_bytes(CELL_OPENS[col_index - 1] || %(<c r="#{col_ref}), row_num_str, number_starts[style_id] ||= %(" s="#{style_id}"><v>)), value) << "</v></c>"
+            append_float_cell(buf, CELL_OPENS[col_index - 1] || %(<c r="#{col_ref}), row_num_str, number_starts[style_id] ||= %(" s="#{style_id}"><v>), value)
           when String
             DslHelpers.check_cell_text_length!(value) if @strict_excel_mode && value.bytesize > DslHelpers::MAX_CELL_TEXT_LENGTH
 

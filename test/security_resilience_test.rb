@@ -617,7 +617,12 @@ class SecurityResilienceTest < Test::Unit::TestCase
       "row_style_id" => "written only if it is an Integer",
       "time_style_id" => "written only if it is an Integer",
       "date_style_id" => "written only if it is an Integer",
-      "val_str" => "the digits of an Integer",
+      "open" => "a parameter of the methods in TAG_APPENDERS, checked where they are called",
+      "start" => "a parameter of the methods in TAG_APPENDERS, checked where they are called",
+      "val_str" => "Integer#to_s or Float#to_s",
+      "sign" => "a literal",
+      "whole" => "an Integer",
+      "fraction" => "a constant from FRACTION_ENDS",
       "idx_str" => "the digits of an index of the shared strings",
       "idx" => "an index of the shared strings, an Integer"
     },
@@ -644,7 +649,7 @@ class SecurityResilienceTest < Test::Unit::TestCase
 
   # The methods that append their arguments to the XML of a row as they are, with the positions of the
   # arguments that are parts of a tag.
-  TAG_APPENDERS = { append_as_bytes: 0.. }.freeze
+  TAG_APPENDERS = { append_as_bytes: 0.., append_integer_cell: 1..3, append_float_cell: 1..3 }.freeze
 
   # Row and shared-string hot paths still build XML strings for throughput, so this reads
   # every file under lib/ and fails if any raw attribute construction appears outside

@@ -146,12 +146,13 @@ class CellWritingTest < Test::Unit::TestCase
   test "a stream writes a Float as Float#to_s gives it" do
     random = Random.new(7)
     floats = [0.0, -0.0, 0.1, -0.1, 0.0001, -0.0001, 0.00009, 0.00011, 0.1 + 0.2, 0.5, 0.05, 0.005, 0.0005, 123.4567, 123.45675, 1.5, 65_535.0, 65_535.9999, 65_536.0,
-              1_500_000.0, 99_999_999_999.9999, -99_999_999_999.9999, 100_000_000_000.0, 100_000_000_000.5, 1e15, 1e16, 1e22, 5e-324, Float::MAX, -Float::MAX]
+              1_500_000.0, 655_359_999.9999, 655_360_000.0, -655_360_000.25, 99_999_999_999.9999, -99_999_999_999.9999, 100_000_000_000.0, 100_000_000_000.5, 1e15, 1e16, 1e22, 5e-324, Float::MAX, -Float::MAX]
     2_000.times do
       floats << (random.rand(-(10**15)..(10**15)) / 10_000.0) << random.rand(-1e9..1e9).round(random.rand(1..6)) << (random.rand * (10.0**random.rand(-12..20)))
     end
-    writer = Xlsxrb::Ooxml::WorksheetWriter.allocate
-    assert_equal(floats.map(&:to_s), floats.map { |float| writer.__send__(:append_float, +"", float) })
+    io = StringIO.new
+    Xlsxrb::Ooxml::WorksheetWriter.new(io).tap { |writer| writer.write_row_values(0, floats) }.finish
+    assert_equal(floats.map(&:to_s), io.string.scan(%r{<v>([^<]*)</v>}).flatten)
 
     row = floats.first(4)
     bytes = Xlsxrb.write do |w|

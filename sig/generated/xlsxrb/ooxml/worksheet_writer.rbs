@@ -16,9 +16,12 @@ module Xlsxrb
       # The start of a cell of each column, up to the letters of its reference.
       CELL_OPENS: untyped
 
-      # The digits after the decimal point of a number of ten-thousandths, as Float#to_s writes them:
-      # without the zeros at the end, and "0" for a whole number.
-      FRACTION_STRINGS: untyped
+      # The end of the cell of a number of ten-thousandths: the decimal point, the digits after it as
+      # Float#to_s writes them, without the zeros at the end and "0" for a whole number, and the end tags.
+      FRACTION_ENDS: untyped
+
+      # The last four digits of a number that has more.
+      LAST_DIGITS: untyped
 
       # The on/off properties of a rich text run (CT_RPrElt): the key of the font, and the element
       # written when it is true and when it is false. A key that is nil writes nothing.
@@ -127,11 +130,17 @@ module Xlsxrb
       # : (Integer place, Integer known_formulas) -> void
       def drop_row: (Integer place, Integer known_formulas) -> void
 
-      # Appends the text that Float#to_s gives for +value+, a finite number. A number of at most four decimals
-      # and 15 digits is written from an Integer, which takes less time than Float#to_s: no other decimal of 15
-      # digits is the same Float, so its shortest text is that decimal.
-      # : (String buf, Float value) -> String
-      def append_float: (String buf, Float value) -> String
+      # Appends the cell of an Integer. +open+ is the start of the cell up to its column, and +start+ is what
+      # stands between the reference and the value.
+      # : (String buf, String open, String row_num_str, String start, Integer value) -> void
+      def append_integer_cell: (String buf, String open, String row_num_str, String start, Integer value) -> void
+
+      # Appends the cell of a Float with the text that Float#to_s gives for it. A number of at most four
+      # decimals and 15 digits is written from an Integer, which takes less time than Float#to_s: no other
+      # decimal of 15 digits is the same Float, so its shortest text is that decimal. The other arguments are
+      # those of {#append_integer_cell}.
+      # : (String buf, String open, String row_num_str, String start, Float value) -> void
+      def append_float_cell: (String buf, String open, String row_num_str, String start, Float value) -> void
 
       # Writes the cells of a row without styles. A cell is appended in one call, which copies its parts
       # without a look at their encodings: all of them are ASCII. The loop is not in write_row_values, where

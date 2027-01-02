@@ -9737,7 +9737,7 @@ class FacadeFeaturesTest < Test::Unit::TestCase
   end
 
   test "whole numbers around the limits of the fast paths are written with their digits" do
-    numbers = [65_535, 65_536, 10**18, 2**62, 2**64, 10**252].flat_map { |limit| [limit - 1, limit, limit + 1] }.flat_map { |number| [number, -number] }
+    numbers = [65_535, 65_536, 70_007, 655_360_000, 10**18, 2**62, 2**64, 10**252].flat_map { |limit| [limit - 1, limit, limit + 1] }.flat_map { |number| [number, -number] }
     [{}, { cell_styles: :bold }].each do |options|
       write = lambda do |w|
         w.style(:bold, bold: true)
