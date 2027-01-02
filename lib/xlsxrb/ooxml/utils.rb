@@ -20,14 +20,15 @@ module Xlsxrb
 
       # Excel 1900 date system epoch.
       EPOCH_1900 = Date.new(1899, 12, 31).freeze # serial 1 = Jan 1, 1900
-      EPOCH_1900_JD = EPOCH_1900.jd
+      EPOCH_1900_JD = EPOCH_1900.jd #: Integer
 
       # Excel 1904 date system epoch.
       EPOCH_1904 = Date.new(1904, 1, 1).freeze # serial 0 = Jan 1, 1904
-      EPOCH_1904_JD = EPOCH_1904.jd
+      EPOCH_1904_JD = EPOCH_1904.jd #: Integer
 
       # Maximum date supported by Excel date systems.
       MAX_DATE = Date.new(9999, 12, 31).freeze
+      MAX_DATE_JD = MAX_DATE.jd #: Integer
 
       # Maximum serial values supported by Excel date systems (corresponding to 9999-12-31).
       MAX_SERIAL_1900 = 2_958_465
@@ -163,23 +164,41 @@ module Xlsxrb
         end
 
         # Converts a Date to an Excel serial number (1900 or 1904 system).
-        #: (Date date, ?date1904: bool) -> untyped
+        #: (Date date, ?date1904: bool) -> Integer
         def date_to_serial(date, date1904: false)
+          julian_day_to_serial(date.jd, date1904)
+        end
+
+        # Converts a Julian day number to an Excel serial number. Two Integers are compared in a fraction of
+        # the time that two Dates take.
+        #: (Integer day, bool date1904) -> Integer
+        def julian_day_to_serial(day, date1904)
           if date1904
-            raise ArgumentError, "Date is before the 1904 date system epoch (1904-01-01)" if date < EPOCH_1904
-            raise ArgumentError, "Date exceeds the maximum supported date (9999-12-31)" if date > MAX_DATE
+            raise ArgumentError, "Date is before the 1904 date system epoch (1904-01-01)" if day < EPOCH_1904_JD
+            raise ArgumentError, "Date exceeds the maximum supported date (9999-12-31)" if day > MAX_DATE_JD
 
-            date.jd - EPOCH_1904_JD
+            day - EPOCH_1904_JD
           else
-            raise ArgumentError, "Date is before the 1900 date system epoch (1899-12-31)" if date < EPOCH_1900
-            raise ArgumentError, "Date exceeds the maximum supported date (9999-12-31)" if date > MAX_DATE
+            raise ArgumentError, "Date is before the 1900 date system epoch (1899-12-31)" if day < EPOCH_1900_JD
+            raise ArgumentError, "Date exceeds the maximum supported date (9999-12-31)" if day > MAX_DATE_JD
 
-            serial = date.jd - EPOCH_1900_JD
+            serial = day - EPOCH_1900_JD
             # Lotus 1-2-3 bug: serial 60 = Feb 29, 1900 (doesn't exist).
             # Dates on or after Mar 1, 1900 (raw serial >= 60) need +1.
             serial += 1 if serial >= 60
             serial
           end
+        end
+
+        # Returns the Julian day number of a day of the Gregorian calendar, as Date#jd does, without a Date.
+        # The years are counted from March on, so that a leap day is the last day of its year.
+        #: (Integer year, Integer month, Integer day) -> Integer
+        def julian_day(year, month, day)
+          months = (year * 12) + month - 3
+          year = months / 12
+          # The five months from March on have 153 days, and so have the next five.
+          days = ((153 * (months % 12)) + 2) / 5
+          (365 * year) + (year / 4) - (year / 100) + (year / 400) + days + day + 1_721_119
         end
 
         # Converts an Excel serial number (1900 or 1904 system) to a Date.
@@ -201,7 +220,7 @@ module Xlsxrb
         #: (Time | _DateTime time, ?date1904: bool) -> Float
         def datetime_to_serial(time, date1904: false)
           # A time of another library can have no to_date.
-          day_serial = date_to_serial(Date.new(time.year, time.month, time.day), date1904: date1904)
+          day_serial = julian_day_to_serial(julian_day(time.year, time.month, time.day), date1904)
           milliseconds = (((time.hour * 3600) + (time.min * 60) + time.sec) * 1000) + second_milliseconds(time)
           day_serial + milliseconds.fdiv(86_400_000)
         end

@@ -1262,6 +1262,8 @@ namespace :mutant do
         subjects: [
           "Xlsxrb::Ooxml::Utils.serial_to_date",
           "Xlsxrb::Ooxml::Utils.date_to_serial",
+          "Xlsxrb::Ooxml::Utils.julian_day_to_serial",
+          "Xlsxrb::Ooxml::Utils.julian_day",
           "Xlsxrb::Ooxml::Utils.datetime_to_serial",
           "Xlsxrb::Ooxml::Utils.serial_to_datetime",
           "Xlsxrb::Ooxml::Utils.utf16_length"

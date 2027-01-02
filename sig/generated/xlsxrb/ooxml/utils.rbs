@@ -17,15 +17,17 @@ module Xlsxrb
       # Excel 1900 date system epoch.
       EPOCH_1900: untyped
 
-      EPOCH_1900_JD: untyped
+      EPOCH_1900_JD: Integer
 
       # Excel 1904 date system epoch.
       EPOCH_1904: untyped
 
-      EPOCH_1904_JD: untyped
+      EPOCH_1904_JD: Integer
 
       # Maximum date supported by Excel date systems.
       MAX_DATE: untyped
+
+      MAX_DATE_JD: Integer
 
       # Maximum serial values supported by Excel date systems (corresponding to 9999-12-31).
       MAX_SERIAL_1900: ::Integer
@@ -93,8 +95,18 @@ module Xlsxrb
       def self.check_date!: (untyped time) -> void
 
       # Converts a Date to an Excel serial number (1900 or 1904 system).
-      # : (Date date, ?date1904: bool) -> untyped
-      def self.date_to_serial: (Date date, ?date1904: bool) -> untyped
+      # : (Date date, ?date1904: bool) -> Integer
+      def self.date_to_serial: (Date date, ?date1904: bool) -> Integer
+
+      # Converts a Julian day number to an Excel serial number. Two Integers are compared in a fraction of
+      # the time that two Dates take.
+      # : (Integer day, bool date1904) -> Integer
+      def self.julian_day_to_serial: (Integer day, bool date1904) -> Integer
+
+      # Returns the Julian day number of a day of the Gregorian calendar, as Date#jd does, without a Date.
+      # The years are counted from March on, so that a leap day is the last day of its year.
+      # : (Integer year, Integer month, Integer day) -> Integer
+      def self.julian_day: (Integer year, Integer month, Integer day) -> Integer
 
       # Converts an Excel serial number (1900 or 1904 system) to a Date.
       # : (Numeric serial, ?date1904: bool) -> Date

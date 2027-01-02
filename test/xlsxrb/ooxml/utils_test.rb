@@ -69,6 +69,28 @@ class UtilsTest < Test::Unit::TestCase
     assert_equal(d_modern, Xlsxrb::Ooxml::Utils.serial_to_date(serial_modern))
   end
 
+  test "a day has the same Julian day number as the Date" do
+    utils = Xlsxrb::Ooxml::Utils
+    assert_equal(2_451_545, utils.julian_day(2000, 1, 1))
+    assert_equal([2_415_079, 2_415_080], [utils.julian_day(1900, 2, 28), utils.julian_day(1900, 3, 1)])
+    # Every day of years with and without a leap day, the last of 400 years among them, and one day of every year.
+    days = [1899, 1900, 1904, 2000, 2026, 2100, 9999, 10_000].flat_map { |year| (Date.new(year, 1, 1)..Date.new(year, 12, 31)).to_a }
+    days.concat((1899..10_000).map { |year| Date.new(year, (year % 12) + 1, (year % 28) + 1) })
+    days.each { |day| assert_equal(day.jd, utils.julian_day(day.year, day.month, day.day), day.to_s) }
+  end
+
+  test "a Julian day number outside of the date system is rejected" do
+    utils = Xlsxrb::Ooxml::Utils
+    assert_equal([0, 1, 59, 61, 2_958_465], [2_415_020, 2_415_021, 2_415_079, 2_415_080, 5_373_484].map { |day| utils.julian_day_to_serial(day, false) })
+    assert_equal([0, 1, 60, 2_957_003], [2_416_481, 2_416_482, 2_416_541, 5_373_484].map { |day| utils.julian_day_to_serial(day, true) })
+    {
+      [2_415_019, false] => "Date is before the 1900 date system epoch (1899-12-31)", [2_416_480, true] => "Date is before the 1904 date system epoch (1904-01-01)",
+      [5_373_485, false] => "Date exceeds the maximum supported date (9999-12-31)", [5_373_485, true] => "Date exceeds the maximum supported date (9999-12-31)"
+    }.each do |arguments, message|
+      assert_raise(ArgumentError.new(message)) { utils.julian_day_to_serial(*arguments) }
+    end
+  end
+
   # --- datetime_to_serial and serial_to_datetime ---
 
   test "converts time to fractional serial and round-trips" do
