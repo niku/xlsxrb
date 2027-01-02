@@ -177,6 +177,46 @@ class DateTimeStyleTest < Test::Unit::TestCase
     end
   end
 
+  test "a formula with a Time-like result gets the format that one with a Time gets, whatever its style is" do
+    time_like = TimeLikeValue.new(Time.utc(2026, 4, 1, 0, 30, 0))
+    time = Time.new(2026, 4, 1, 9, 30, 0, "+09:00")
+    formula = ->(result) { Xlsxrb.formula("NOW()", cached_value: result) }
+    write = lambda do |value|
+      lambda do |w|
+        w.style(:b, bold: true)
+        w.style(:n, number_format: "hh:mm")
+        w.cell_style("Named", italic: true)
+        w.sheet("S") do |s|
+          s.column(2, column_style: :b)
+          s.column(3, column_style: :n)
+          s.column(4, column_style: "Named")
+          s.row([formula.call(value)] * 5)
+          s.row([formula.call(value)] * 2, cell_styles: %i[b n])
+          s.row([formula.call(value)] * 2, cell_styles: "Named")
+          s.row([formula.call(value), value], row_style: :b)
+          s.row([1, formula.call(value)], row_style: :n)
+          s.row([formula.call(value)], cell_styles: [{ underline: true }])
+        end
+      end
+    end
+    [->(block) { Xlsxrb.write(&block) }, ->(block) { Xlsxrb.write(Xlsxrb.build(&block)) }].each do |mode|
+      files = [time_like, time].map { |value| mode.call(write.call(value)) }
+      cells = files.map do |file|
+        workbook = Xlsxrb.load(StringIO.new(file))
+        workbook.sheets[0].rows.map do |row|
+          row.cells.map do |cell|
+            format = workbook.styles.cell_format(cell.style_index.to_i)
+            font = workbook.styles.fonts[format.font_id.to_i]
+            [cell.value, workbook.styles.number_format_code(format.number_format_id.to_i), font&.bold?, font&.italic?, format.cell_style_format_id]
+          end
+        end
+      end
+      assert_equal(cells[1], cells[0])
+      date = "yyyy-mm-dd hh:mm:ss"
+      assert_equal([[date, date, date, "hh:mm", date], [date, "hh:mm"], [date, date], [date, date], ["hh:mm", "hh:mm"], [date]], cells[0].map { |row| row.map { |cell| cell[1] } })
+    end
+  end
+
   test "build leaves the cell_styles array it is given unchanged" do
     styles = [nil, :b]
     wb = Xlsxrb.build do |w|

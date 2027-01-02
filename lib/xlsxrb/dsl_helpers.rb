@@ -2659,9 +2659,11 @@ module Xlsxrb
     def self.date_style_variant(value, style_name, style_builder)
       return nil if style_builder.nil? || style_builder.number_format
 
-      case value
-      when Time, DateTime then ["#{style_name}__xlsxrb_time", TIME_NUMBER_FORMAT]
-      when Date then ["#{style_name}__xlsxrb_date", DATE_NUMBER_FORMAT]
+      # A value such as ActiveSupport::TimeWithZone is a Time only for is_a?.
+      if value.is_a?(Time) || value.is_a?(DateTime)
+        ["#{style_name}__xlsxrb_time", TIME_NUMBER_FORMAT]
+      elsif value.is_a?(Date)
+        ["#{style_name}__xlsxrb_date", DATE_NUMBER_FORMAT]
       end
     end
 

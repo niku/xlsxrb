@@ -3590,8 +3590,10 @@ module Xlsxrb
       cell_styles = @dated_cell_styles
       values.length.times do |index|
         value = values[index]
-        value = value.cached_value if value.is_a?(Elements::Formula)
-        next unless value.is_a?(Date) || value.is_a?(Time)
+        result = value.is_a?(Elements::Formula)
+        value = value.cached_value if result
+        # The style of a Time-like value that is no result is registered when it is written, see {time_like_style_id}.
+        next unless value.is_a?(Date) || (result ? value.is_a?(Time) : Time === value) # rubocop:disable Style/CaseEquality
 
         style_name = cell_styles.is_a?(Array) ? cell_styles[index] : cell_styles
         style_name = @dated_row_style.nil? ? @current_column_style_names[index] : @dated_row_style if style_name.nil?
