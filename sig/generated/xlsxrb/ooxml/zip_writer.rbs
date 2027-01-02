@@ -33,6 +33,9 @@ module Xlsxrb
       # @return [Integer] Deflate compression level (0..9).
       attr_reader compression_level: untyped
 
+      # @return [ChunkedDeflate] What compresses the entries.
+      attr_reader deflater: ChunkedDeflate
+
       # @return [Integer] The size in bytes of the archive written so far; the size of the whole archive once it is closed.
       attr_reader bytes_written: Integer
 

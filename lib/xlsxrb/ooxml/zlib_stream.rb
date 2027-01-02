@@ -17,55 +17,9 @@ module Xlsxrb
       ATTEMPTS = 10
       # The most room that is made for the output at once. A stream takes no larger number.
       MAX_ROOM = 1_073_741_824
-      # The most input that a stream holds without having written it.
-      HELD_INPUT = 131_072
-      private_constant :ATTEMPTS, :MAX_ROOM, :HELD_INPUT
-
-      # Compresses the data of one part, which arrives in pieces, and hands the output on in order.
-      #
-      # Ruby gives the GVL up for each call of zlib, and a thread that wants it back waits up to a time slice,
-      # 100 ms, for every other thread that has work to do. A write made hundreds of such calls and took more
-      # than a minute next to four busy threads. So the pieces are gathered, and zlib gets them together.
-      class Part
-        # How many bytes are gathered.
-        BATCH_SIZE = 1_048_576
-
-        #: (Integer level) { (String) -> void } -> void
-        def initialize(level, &output)
-          @stream = Zlib::Deflate.new(level, -Zlib::MAX_WBITS)
-          # What level 0 writes depends on the sizes of the pieces, so they stay as they are.
-          @stored = level.zero?
-          @output = output
-          @batch = "".b
-        end
-
-        # Adds data to the part.
-        #: (String data) -> void
-        def write(data)
-          return @output.call(ZlibStream.run(@stream, data)) if @stored
-
-          @batch.append_as_bytes(data)
-          return if @batch.bytesize < BATCH_SIZE
-
-          ZlibStream.make_room(@stream, @batch)
-          @output.call(ZlibStream.run(@stream, @batch))
-          @batch.clear
-        end
-
-        # Ends the part.
-        #: () -> void
-        def finish
-          @output.call(ZlibStream.finish(@stream, @batch))
-          @batch.clear
-          @stream.close
-        end
-
-        # Gives up a part that is not ended.
-        #: () -> void
-        def close
-          @stream.close unless @stream.closed?
-        end
-      end
+      # The end of what a stream writes up to a full flush.
+      FLUSHED = "\x00\x00\xFF\xFF".b.freeze
+      private_constant :ATTEMPTS, :MAX_ROOM, :FLUSHED
 
       class << self
         # Gives +data+ to a stream and returns the output so far.
@@ -76,15 +30,15 @@ module Xlsxrb
           stream.flush_next_out || +"".b
         end
 
-        # Makes room for all output that a stream can have once it is given +data+. A stream without it asks
+        # Makes room for all output that a new stream can have once it is given +data+. A stream without it asks
         # for 16 KiB at a time, and needs the GVL each time.
         #: (Zlib::Deflate stream, String data) -> void
         def make_room(stream, data)
-          size = data.bytesize + [stream.total_in, HELD_INPUT].min
+          size = data.bytesize
           stream.avail_out = [size + (size >> 10) + 1024, MAX_ROOM].min
         end
 
-        # Ends a stream and returns the rest of its output. A stream that deflates can be given its last +data+
+        # Ends a stream and returns the rest of its output. A new stream that deflates can be given its whole +data+
         # in the same call.
         #
         # @raise [Zlib::BufError] If the input ends before the stream does.
@@ -109,17 +63,60 @@ module Xlsxrb
           end
         end
 
-        # Returns +data+ as a raw deflate stream.
-        #: (String data, Integer level) -> String
-        def deflate(data, level)
+        # Returns +data+ as a raw deflate stream, or as the last segment of one. It can refer to the +dictionary+,
+        # the data that the segments before it end with.
+        #: (String data, Integer level, ?String? dictionary) -> String
+        def deflate(data, level, dictionary = nil)
           deflater = Zlib::Deflate.new(level, -Zlib::MAX_WBITS)
+          deflater.set_dictionary(dictionary) if dictionary
           # What level 0 writes depends on whether the data and the end are given together.
           level.zero? ? run(deflater, data) << finish(deflater) : finish(deflater, data)
         ensure
           deflater&.close
         end
 
+        # Returns +data+ as a segment of a raw deflate stream that another segment follows. It ends at a byte. The
+        # +dictionary+ is the same as for {.deflate}, and the level is not 0.
+        #: (String data, Integer level, ?String? dictionary) -> String
+        def segment(data, level, dictionary = nil)
+          deflater = Zlib::Deflate.new(level, -Zlib::MAX_WBITS)
+          deflater.set_dictionary(dictionary) if dictionary
+          make_room(deflater, data)
+          flush(deflater, data)
+        ensure
+          # zlib warns of a stream that is closed before its end.
+          deflater&.reset
+          deflater&.close
+        end
+
         private
+
+        # Gives +data+ to a new stream, which has room for all its output, and returns the output up to a full
+        # flush. That is one call of zlib, unless a signal interrupted it: then the stream has more, and it is asked
+        # until it has none.
+        #: (Zlib::Deflate deflater, String data) -> String
+        def flush(deflater, data)
+          # A dictionary counts as input.
+          input = deflater.total_in + data.bytesize
+          bytes = "".b
+          calls = 0
+          loop do
+            interrupted = false
+            part = begin
+              deflater.deflate(data, Zlib::FULL_FLUSH)
+            rescue Zlib::BufError
+              interrupted = true
+              deflater.flush_next_out || ""
+            end
+            return bytes if calls.positive? && part.empty?
+
+            calls += 1
+            bytes = calls == 1 ? part : bytes << part
+            return bytes if !interrupted && deflater.total_in == input && bytes.end_with?(FLUSHED)
+
+            data = ""
+          end
+        end
 
         #: (Zlib::Deflate stream, String data) -> String
         def deflate_last(stream, data)

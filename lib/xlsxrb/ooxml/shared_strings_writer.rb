@@ -6,7 +6,7 @@ require "stringio"
 require "tempfile"
 require "zlib"
 require_relative "xml_builder"
-require_relative "zlib_stream"
+require_relative "chunked_deflate"
 
 module Xlsxrb
   module Ooxml
@@ -38,13 +38,13 @@ module Xlsxrb
       # The texts and rich texts that are held themselves, with their places in the shared strings.
       attr_reader :texts #: Hash[String | Elements::RichText, Integer]
 
-      # @param compression_level [Integer] The deflate compression level of the part.
+      # @param deflater [ChunkedDeflate] What compresses the part.
       # @param temporary_file [Boolean] Whether a temporary file may hold the part. It stays in memory without one.
       # @param fingerprints [Boolean] Whether texts are known by their fingerprint once {#texts} is full.
-      #: (?compression_level: Integer, ?temporary_file: bool, ?fingerprints: bool, ?texts_limit: Integer, ?fingerprints_limit: Integer, ?memory_limit: Integer) -> void
-      def initialize(compression_level: DEFAULT_COMPRESSION_LEVEL, temporary_file: true, fingerprints: WIDE_HASH,
+      #: (?deflater: ChunkedDeflate, ?temporary_file: bool, ?fingerprints: bool, ?texts_limit: Integer, ?fingerprints_limit: Integer, ?memory_limit: Integer) -> void
+      def initialize(deflater: ChunkedDeflate.new(DEFAULT_COMPRESSION_LEVEL), temporary_file: true, fingerprints: WIDE_HASH,
                      texts_limit: fingerprints ? TEXTS_LIMIT : ONLY_TEXTS_LIMIT, fingerprints_limit: FINGERPRINTS_LIMIT, memory_limit: MEMORY_LIMIT)
-        @compression_level = compression_level
+        @deflater = deflater
         @temporary_file = temporary_file
         @memory_limit = memory_limit
         @texts = {} #: Hash[String | Elements::RichText, Integer]
@@ -54,7 +54,7 @@ module Xlsxrb
         @objects = {}.compare_by_identity #: Hash[Elements::RichText, Integer]
         @size = 0
         @buffer = String.new(START, encoding: Encoding::UTF_8, capacity: BUFFER_SIZE * 2)
-        @part = nil #: ZlibStream::Part?
+        @part = nil #: (ChunkedDeflate::Part | ChunkedDeflate::StoredPart)?
         @checksum = 0
         @uncompressed_size = 0
         @compressed_size = 0
@@ -140,10 +140,8 @@ module Xlsxrb
         @objects[rich_text] = place
       end
 
-      #: () -> ZlibStream::Part
-      def part
-        @part ||= ZlibStream::Part.new(@compression_level) { |bytes| keep(bytes) }
-      end
+      #: () -> (ChunkedDeflate::Part | ChunkedDeflate::StoredPart)
+      def part = @part ||= @deflater.part { |bytes| keep(bytes) }
 
       #: () -> void
       def compress

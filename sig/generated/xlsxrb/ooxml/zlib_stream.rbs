@@ -15,53 +15,40 @@ module Xlsxrb
       # The most room that is made for the output at once. A stream takes no larger number.
       MAX_ROOM: ::Integer
 
-      # The most input that a stream holds without having written it.
-      HELD_INPUT: ::Integer
-
-      # Compresses the data of one part, which arrives in pieces, and hands the output on in order.
-      #
-      # Ruby gives the GVL up for each call of zlib, and a thread that wants it back waits up to a time slice,
-      # 100 ms, for every other thread that has work to do. A write made hundreds of such calls and took more
-      # than a minute next to four busy threads. So the pieces are gathered, and zlib gets them together.
-      class Part
-        # How many bytes are gathered.
-        BATCH_SIZE: ::Integer
-
-        # : (Integer level) { (String) -> void } -> void
-        def initialize: (Integer level) { (String) -> void } -> void
-
-        # Adds data to the part.
-        # : (String data) -> void
-        def write: (String data) -> void
-
-        # Ends the part.
-        # : () -> void
-        def finish: () -> void
-
-        # Gives up a part that is not ended.
-        # : () -> void
-        def close: () -> void
-      end
+      # The end of what a stream writes up to a full flush.
+      FLUSHED: untyped
 
       # Gives +data+ to a stream and returns the output so far.
       # : (Zlib::Deflate | Zlib::Inflate stream, String data) -> String
       def self.run: (Zlib::Deflate | Zlib::Inflate stream, String data) -> String
 
-      # Makes room for all output that a stream can have once it is given +data+. A stream without it asks
+      # Makes room for all output that a new stream can have once it is given +data+. A stream without it asks
       # for 16 KiB at a time, and needs the GVL each time.
       # : (Zlib::Deflate stream, String data) -> void
       def self.make_room: (Zlib::Deflate stream, String data) -> void
 
-      # Ends a stream and returns the rest of its output. A stream that deflates can be given its last +data+
+      # Ends a stream and returns the rest of its output. A new stream that deflates can be given its whole +data+
       # in the same call.
       #
       # @raise [Zlib::BufError] If the input ends before the stream does.
       # : (Zlib::Deflate | Zlib::Inflate stream, ?String? data) -> String
       def self.finish: (Zlib::Deflate | Zlib::Inflate stream, ?String? data) -> String
 
-      # Returns +data+ as a raw deflate stream.
-      # : (String data, Integer level) -> String
-      def self.deflate: (String data, Integer level) -> String
+      # Returns +data+ as a raw deflate stream, or as the last segment of one. It can refer to the +dictionary+,
+      # the data that the segments before it end with.
+      # : (String data, Integer level, ?String? dictionary) -> String
+      def self.deflate: (String data, Integer level, ?String? dictionary) -> String
+
+      # Returns +data+ as a segment of a raw deflate stream that another segment follows. It ends at a byte. The
+      # +dictionary+ is the same as for {.deflate}, and the level is not 0.
+      # : (String data, Integer level, ?String? dictionary) -> String
+      def self.segment: (String data, Integer level, ?String? dictionary) -> String
+
+      # Gives +data+ to a new stream, which has room for all its output, and returns the output up to a full
+      # flush. That is one call of zlib, unless a signal interrupted it: then the stream has more, and it is asked
+      # until it has none.
+      # : (Zlib::Deflate deflater, String data) -> String
+      private def self.flush: (Zlib::Deflate deflater, String data) -> String
 
       # : (Zlib::Deflate stream, String data) -> String
       private def self.deflate_last: (Zlib::Deflate stream, String data) -> String

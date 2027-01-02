@@ -5,6 +5,7 @@
 require "fcntl"
 require "zlib"
 require_relative "zlib_stream"
+require_relative "chunked_deflate"
 
 module Xlsxrb
   module Ooxml
@@ -46,6 +47,9 @@ module Xlsxrb
       # @return [Integer] Deflate compression level (0..9).
       attr_reader :compression_level
 
+      # @return [ChunkedDeflate] What compresses the entries.
+      attr_reader :deflater #: ChunkedDeflate
+
       # @return [Integer] The size in bytes of the archive written so far; the size of the whole archive once it is closed.
       attr_reader :bytes_written #: Integer
 
@@ -59,6 +63,7 @@ module Xlsxrb
 
         @io = io
         @compression_level = level
+        @deflater = ChunkedDeflate.new(level)
         @entries = []
         @closed = false
         @bytes_written = 0
@@ -94,7 +99,7 @@ module Xlsxrb
         @entry_path = path
         @entry_offset = @bytes_written
         @entry_gp_flag = entry_gp_flag(path, @seekable ? 0 : DATA_DESCRIPTOR_FLAG)
-        @entry_part = ZlibStream::Part.new(@compression_level) { |bytes| write_entry_bytes(bytes) }
+        @entry_part = @deflater.part { |bytes| write_entry_bytes(bytes) }
         @entry_crc = Zlib.crc32
         @entry_uncompressed_size = 0
         @entry_compressed_size = 0
@@ -308,7 +313,7 @@ module Xlsxrb
         validate_entry_name!(path)
         gp_flag = entry_gp_flag(path)
         crc = Zlib.crc32(content_bytes) & 0xFFFFFFFF
-        compressed = ZlibStream.deflate(content_bytes, @compression_level)
+        compressed = @deflater.deflate(content_bytes)
         offset = @bytes_written
 
         write_local_header(path, crc, compressed.bytesize, content_bytes.bytesize, gp_flag: gp_flag)

@@ -1,0 +1,69 @@
+# Generated from lib/xlsxrb/ooxml/chunked_deflate.rb with RBS::Inline
+
+module Xlsxrb
+  module Ooxml
+    # Compresses the parts of one file. The data of a part is cut into chunks of a fixed size, each chunk is
+    # deflated by a stream of its own, and the segments make one raw deflate stream when they are put one after the
+    # other. A stream gets the data before its chunk as a dictionary, as far back as deflate can refer, so that
+    # the cuts cost almost no size. See docs/adr/0073-a-large-part-is-compressed-in-pieces.md.
+    #
+    # The output depends on the level and the chunk size.
+    #
+    # Ruby gives the GVL up for each call of zlib, and a thread that wants it back waits up to a time slice,
+    # 100 ms, for every other thread that has work to do. So zlib gets a chunk in one call.
+    #
+    # @api private
+    class ChunkedDeflate
+      # How many bytes of a part are compressed at a time.
+      CHUNK_SIZE: ::Integer
+
+      # How far back deflate can refer.
+      WINDOW_SIZE: ::Integer
+
+      # One part. The block takes its compressed bytes, in order.
+      class Part
+        # : (Integer level, Integer chunk_size) { (String) -> void } -> void
+        def initialize: (Integer level, Integer chunk_size) { (String) -> void } -> void
+
+        # Adds data to the part, and compresses each chunk that is full.
+        # : (String data) -> void
+        def write: (String data) -> void
+
+        # Ends the part.
+        # : () -> void
+        def finish: () -> void
+
+        # Gives up a part that is not ended.
+        # : () -> void
+        def close: () -> void
+      end
+
+      # A part at level 0, which is not cut. zlib copies the data in less time than it takes to gather it, and what
+      # it writes depends on the sizes of the pieces, so they stay as they are.
+      class StoredPart
+        # : () { (String) -> void } -> void
+        def initialize: () { (String) -> void } -> void
+
+        # : (String data) -> void
+        def write: (String data) -> void
+
+        # : () -> void
+        def finish: () -> void
+
+        # : () -> void
+        def close: () -> void
+      end
+
+      # : (Integer level, ?chunk_size: Integer) -> void
+      def initialize: (Integer level, ?chunk_size: Integer) -> void
+
+      # Begins a part, whose compressed bytes the block takes.
+      # : () { (String) -> void } -> (Part | StoredPart)
+      def part: () { (String) -> void } -> (Part | StoredPart)
+
+      # Returns data as a raw deflate stream.
+      # : (String data) -> String
+      def deflate: (String data) -> String
+    end
+  end
+end

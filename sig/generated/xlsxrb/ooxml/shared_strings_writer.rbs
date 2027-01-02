@@ -37,11 +37,11 @@ module Xlsxrb
       # The texts and rich texts that are held themselves, with their places in the shared strings.
       attr_reader texts: Hash[String | Elements::RichText, Integer]
 
-      # @param compression_level [Integer] The deflate compression level of the part.
+      # @param deflater [ChunkedDeflate] What compresses the part.
       # @param temporary_file [Boolean] Whether a temporary file may hold the part. It stays in memory without one.
       # @param fingerprints [Boolean] Whether texts are known by their fingerprint once {#texts} is full.
-      # : (?compression_level: Integer, ?temporary_file: bool, ?fingerprints: bool, ?texts_limit: Integer, ?fingerprints_limit: Integer, ?memory_limit: Integer) -> void
-      def initialize: (?compression_level: Integer, ?temporary_file: bool, ?fingerprints: bool, ?texts_limit: Integer, ?fingerprints_limit: Integer, ?memory_limit: Integer) -> void
+      # : (?deflater: ChunkedDeflate, ?temporary_file: bool, ?fingerprints: bool, ?texts_limit: Integer, ?fingerprints_limit: Integer, ?memory_limit: Integer) -> void
+      def initialize: (?deflater: ChunkedDeflate, ?temporary_file: bool, ?fingerprints: bool, ?texts_limit: Integer, ?fingerprints_limit: Integer, ?memory_limit: Integer) -> void
 
       # Returns whether there is no text.
       # : () -> bool
@@ -73,8 +73,8 @@ module Xlsxrb
       # : (Elements::RichText rich_text, Integer place) -> Integer
       def keep_object: (Elements::RichText rich_text, Integer place) -> Integer
 
-      # : () -> ZlibStream::Part
-      def part: () -> ZlibStream::Part
+      # : () -> (ChunkedDeflate::Part | ChunkedDeflate::StoredPart)
+      def part: () -> (ChunkedDeflate::Part | ChunkedDeflate::StoredPart)
 
       # : () -> void
       def compress: () -> void

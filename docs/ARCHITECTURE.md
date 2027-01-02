@@ -125,6 +125,7 @@ lib/
       lost_formats.rb                #   Names what a changed drawing, chart, or pivot table loses of its source (ADR 0065)
       plain_markup.rb                #   Brings the markup of a sheet to the spelling that the scanners read
       zlib_stream.rb                 #   Deflate and inflate in a process that receives signals
+      chunked_deflate.rb             #   Deflate of a part in chunks (ADR 0073)
       crypto.rb                      #   Password encryption and agile/standard crypto
       zip_generator.rb               #   Pure ZIP binary generation
       utils.rb                       #   Xlsxrb::Ooxml::Utils (date/time/hash helpers)

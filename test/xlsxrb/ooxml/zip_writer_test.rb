@@ -4,7 +4,7 @@ require "test_helper"
 
 # How the data of an archive reaches zlib and the output.
 class ZipWriterTest < Test::Unit::TestCase
-  Part = Xlsxrb::Ooxml::ZlibStream::Part
+  Deflate = Xlsxrb::Ooxml::ChunkedDeflate
   LINES = Array.new(120_000) { |i| "<c r=\"A#{i}\"><v>#{(i * 7919) % 10_007}</v></c>" }.join.freeze
   NOISE = Random.new(1).bytes(1_500_000).freeze
 
@@ -40,41 +40,36 @@ class ZipWriterTest < Test::Unit::TestCase
 
   def pieces(data, size) = (0...data.bytesize).step(size) { |place| yield data.byteslice(place, size) }
 
-  # What a stream writes that gets each piece when it arrives.
-  def deflated(data, size, level)
-    stream = Zlib::Deflate.new(level, -Zlib::MAX_WBITS)
-    bytes = "".b
-    pieces(data, size) { |piece| bytes << stream.deflate(piece) }
-    bytes << stream.finish
-  ensure
-    stream&.close
-  end
-
-  test "a part that is gathered has the bytes of one that is compressed piece by piece" do
-    [LINES, NOISE, NOISE[0, 200_000], "é" * 10, ""].each do |data|
-      [-1, 0, 1, 6].product([33_000, 250_000]).each do |level, size|
-        bytes = "".b
-        part = Part.new(level) { |output| bytes << output }
-        pieces(data, size) { |piece| part.write(piece) }
-        part.finish
-        assert_true(deflated(data, size, level) == bytes, "#{data.bytesize} bytes in pieces of #{size} at level #{level}")
+  test "a stored part has the bytes of one that gets each piece when it arrives" do
+    [LINES, NOISE, "é" * 10, ""].product([33_000, 250_000]).each do |data, size|
+      stream = Zlib::Deflate.new(0, -Zlib::MAX_WBITS)
+      expected = "".b
+      bytes = "".b
+      part = Deflate.new(0).part { |output| bytes << output }
+      pieces(data, size) do |piece|
+        expected << stream.deflate(piece)
+        part.write(piece)
       end
+      part.finish
+      assert_true((expected << stream.finish) == bytes, "#{data.bytesize} bytes in pieces of #{size}")
+    ensure
+      stream&.close
     end
   end
 
   test "zlib is called once for each MiB and for the end, whatever the data is" do
     [LINES, NOISE].each do |data|
       calls, = zlib_calls do
-        part = Part.new(1) { |_| nil }
+        part = Deflate.new(1).part { |_| nil }
         pieces(data, 100) { |piece| part.write(piece) }
         part.finish
       end
-      assert_equal((data.bytesize / Part::BATCH_SIZE) + 1, calls)
+      assert_equal((data.bytesize / Deflate::CHUNK_SIZE) + 1, calls)
     end
     assert_equal(1, zlib_calls { Xlsxrb::Ooxml::ZlibStream.deflate(LINES, 6) }.first)
   end
 
-  test "there is room for the output of a batch, so that zlib does not ask for more" do
+  test "there is room for the output of a new stream, so that zlib does not ask for more" do
     room = Class.new(Zlib::Deflate) do
       attr_reader :rooms
 
@@ -85,11 +80,6 @@ class ZipWriterTest < Test::Unit::TestCase
     end
     stream = room.new(0, -Zlib::MAX_WBITS)
     bytes = Xlsxrb::Ooxml::ZlibStream.finish(stream, NOISE)
-    assert_operator(stream.rooms.first, :>, bytes.bytesize)
-    # What an earlier call left in the stream is written with the next one.
-    stream = room.new(1, -Zlib::MAX_WBITS)
-    stream.deflate(NOISE)
-    bytes = Xlsxrb::Ooxml::ZlibStream.finish(stream, "x")
     assert_operator(stream.rooms.first, :>, bytes.bytesize)
   end
 
@@ -112,8 +102,8 @@ class ZipWriterTest < Test::Unit::TestCase
     calls, = zlib_calls { Xlsxrb.write(output) { |w| w.sheet("S") { |s| rows.each { |row| s.row(row) } } } }
     sheet = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(output.string)) { |zip| zip.read_entry("xl/worksheets/sheet1.xml") }
     parts = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(output.string), &:entry_names).size
-    assert_operator(sheet.bytesize, :>, 2 * Part::BATCH_SIZE)
-    assert_equal((sheet.bytesize / Part::BATCH_SIZE) + parts, calls)
+    assert_operator(sheet.bytesize, :>, 2 * Deflate::CHUNK_SIZE)
+    assert_equal((sheet.bytesize / Deflate::CHUNK_SIZE) + parts, calls)
     assert_equal(1, output.writes)
   end
 
@@ -130,7 +120,7 @@ class ZipWriterTest < Test::Unit::TestCase
         zip.close
         bytes = output.string.byteslice(front.bytesize..)
         assert_equal(zip.bytes_written, bytes.bytesize)
-        first = Xlsxrb::Ooxml::ZlibStream.deflate(data, 1)
+        first = Deflate.new(1).deflate(data)
         [0, 35 + first.bytesize].each { |place| assert_equal([Zlib.crc32(data), first.bytesize, data.bytesize], bytes.unpack("@#{place + 14}VVV")) }
         Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |archive| %w[first second].each { |name| assert_true(archive.read_entry(name).b == data) } }
       end
@@ -143,7 +133,7 @@ class ZipWriterTest < Test::Unit::TestCase
     zip.start_entry("part")
     assert_equal("PK\x03\x04".b, output.bytes[0, 4])
     zip.write_data(NOISE)
-    assert_operator(output.bytes.bytesize, :>, Part::BATCH_SIZE)
+    assert_operator(output.bytes.bytesize, :>, Deflate::CHUNK_SIZE)
     zip.finish_entry
     zip.close
     assert_equal(zip.bytes_written, output.bytes.bytesize)

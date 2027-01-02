@@ -94,7 +94,7 @@ module Xlsxrb
       @zip = Ooxml::ZipWriter.new(@io, compression_level: @compression_level)
       @closed = false
       # What is held in memory for the target, such as a workbook to encrypt, is not written to a file for the texts.
-      @shared_strings_writer = (Ooxml::SharedStringsWriter.new(compression_level: @compression_level, temporary_file: !@io.is_a?(StringIO)) if @shared_strings)
+      @shared_strings_writer = (Ooxml::SharedStringsWriter.new(deflater: @zip.deflater, temporary_file: !@io.is_a?(StringIO)) if @shared_strings)
       @sheets = []
       @held_sheets = {} #: Hash[String, [Hash[Integer, Array[untyped]], Integer]]
       @sheet_proxies = {} # sheet name => the WorksheetProxy that sheet and [] return
