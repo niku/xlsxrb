@@ -231,15 +231,16 @@ class SharedStringsWriterTest < Test::Unit::TestCase
   test "an exception and an interrupt in the block close the temporary file" do
     rows = noise(2_000).each_slice(4).to_a
     dir = Dir.mktmpdir
-    [RuntimeError, Interrupt].each do |error|
+    # With threads, the shared strings may still wait for one of them, and have no file yet.
+    [[RuntimeError, 0, [[true]]], [Interrupt, 0, [[true]]], [RuntimeError, 2, [[], [true]]]].each do |error, threads, closed|
       with_temporary_files do |files|
         assert_raise(error) do
-          written(File.join(dir, "a.xlsx")) do |s|
+          written(File.join(dir, "a.xlsx"), compression_threads: threads) do |s|
             rows.each { |row| s.row(row) }
             raise error, "stop"
           end
         end
-        assert_equal([true], files.map(&:closed?))
+        assert_includes(closed, files.map(&:closed?))
       end
     end
     assert_empty(Dir.children(dir))

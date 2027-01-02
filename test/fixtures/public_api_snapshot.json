@@ -876,10 +876,10 @@
     "Xlsxrb.write": {
       "kind": "method",
       "signatures": [
-        "(?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> String",
-        "(Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> String",
-        "(String | Pathname | IO | StringIO | _Writable | Enumerator::Yielder target, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> Integer",
-        "(String | Pathname | IO | StringIO | _Writable | Enumerator::Yielder target, Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> Integer"
+        "(?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer?, ?compression_threads: Integer?) { (StreamWriter) -> void } -> String",
+        "(Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?, ?compression_threads: Integer?) -> String",
+        "(String | Pathname | IO | StringIO | _Writable | Enumerator::Yielder target, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer?, ?compression_threads: Integer?) { (StreamWriter) -> void } -> Integer",
+        "(String | Pathname | IO | StringIO | _Writable | Enumerator::Yielder target, Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?, ?compression_threads: Integer?) -> Integer"
       ],
       "deprecated": false
     },
@@ -15777,6 +15777,7 @@
       "333333"
     ],
     "Xlsxrb::DEFAULT_COMPRESSION_LEVEL": 1,
+    "Xlsxrb::DEFAULT_COMPRESSION_THREADS": "Integer",
     "Xlsxrb::DEFAULT_MAX_CELLS": 10000000,
     "Xlsxrb::Elements::CellError::DIV0": {
       "Xlsxrb::Elements::CellError": {

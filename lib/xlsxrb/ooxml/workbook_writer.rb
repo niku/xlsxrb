@@ -34,13 +34,13 @@ module Xlsxrb
                      defined_names: nil, core_properties: nil, app_properties: nil,
                      custom_properties: nil, workbook_protection: nil, workbook_properties: nil,
                      workbook_view: nil, calculation_properties: nil, external_links: nil, theme: nil, workbook_attributes: nil,
-                     loaded: nil, compression_level: DEFAULT_COMPRESSION_LEVEL)
+                     loaded: nil, compression_level: DEFAULT_COMPRESSION_LEVEL, compression_threads: DEFAULT_COMPRESSION_THREADS)
         writer = new(sheets: sheets, shared_strings: shared_strings, shared_strings_index: shared_strings_index, styles: styles,
                      defined_names: defined_names, core_properties: core_properties,
                      app_properties: app_properties, custom_properties: custom_properties,
                      workbook_protection: workbook_protection, workbook_properties: workbook_properties,
                      workbook_view: workbook_view, calculation_properties: calculation_properties, external_links: external_links, theme: theme, workbook_attributes: workbook_attributes,
-                     loaded: loaded, compression_level: compression_level)
+                     loaded: loaded, compression_level: compression_level, compression_threads: compression_threads)
         writer.write_to(target)
       end
 
@@ -73,7 +73,7 @@ module Xlsxrb
                      defined_names: nil, core_properties: nil, app_properties: nil,
                      custom_properties: nil, workbook_protection: nil, workbook_properties: nil,
                      workbook_view: nil, calculation_properties: nil, external_links: nil, theme: nil, workbook_attributes: nil, dynamic_formulas: false,
-                     loaded: nil, compression_level: DEFAULT_COMPRESSION_LEVEL)
+                     loaded: nil, compression_level: DEFAULT_COMPRESSION_LEVEL, compression_threads: DEFAULT_COMPRESSION_THREADS)
         @sheets = sheets
         # What Xlsxrb.load kept of the workbook, or nil. What a file leaves out is not filled in, but for changed styles.
         @loaded = loaded
@@ -96,6 +96,7 @@ module Xlsxrb
         # The attributes of workbook.xml that Xlsxrb.load kept, by element.
         @workbook_attributes = Hash.new { {} }.merge!(workbook_attributes || {})
         @compression_level = compression_level || DEFAULT_COMPRESSION_LEVEL
+        @compression_threads = compression_threads
         @drawing_count = 0
         # The content type of each part of a chart and of a pivot table, and the extensions of the pictures
         # that are written for the parts of a loaded file.
@@ -124,7 +125,7 @@ module Xlsxrb
         # The tabs of a file stay as they are, unless a caller made another sheet the active one.
         keep_tabs = selected && (selected.none? || selected[effective_active_idx])
 
-        archive = ZipWriter.open(target, compression_level: @compression_level) do |zip|
+        archive = ZipWriter.open(target, compression_level: @compression_level, compression_threads: @compression_threads) do |zip|
           @sheets.each_with_index do |sheet, idx|
             info = prepare_sheet_auxiliary(sheet, idx)
             sheet_tables = sheet[:tables] || []

@@ -298,6 +298,8 @@ class PublicApiSnapshotTest < Test::Unit::TestCase
     assert_equal(Xlsxrb::MAX_ROW, snapshot.dig("constants", "Xlsxrb::MAX_ROW"))
     # A release changes the version and no API.
     assert_equal("String", snapshot.dig("constants", "Xlsxrb::VERSION"))
+    # This one depends on the machine.
+    assert_equal("Integer", snapshot.dig("constants", "Xlsxrb::DEFAULT_COMPRESSION_THREADS"))
     refute(snapshot["constants"].key?("Xlsxrb::VALID_SHEET_STATES"))
     refute(snapshot["constants"].key?("Xlsxrb::DslHelpers::TABLE_KEYS"))
     assert_equal("required", snapshot.dig("constructors", "Xlsxrb::Elements::Cell", "row_index"))

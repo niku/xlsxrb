@@ -29,9 +29,9 @@ module Xlsxrb
       OUTPUT_SIZE = 1_048_576
       private_constant :COPY_SIZE, :OUTPUT_SIZE
 
-      def self.open(target, compression_level: DEFAULT_COMPRESSION_LEVEL, &block)
+      def self.open(target, compression_level: DEFAULT_COMPRESSION_LEVEL, compression_threads: DEFAULT_COMPRESSION_THREADS, &block)
         io = target.is_a?(String) ? File.open(target, "wb") : target
-        writer = new(io, compression_level: compression_level)
+        writer = new(io, compression_level: compression_level, compression_threads: compression_threads)
         if block
           begin
             yield writer
@@ -56,14 +56,19 @@ module Xlsxrb
       # @param io [IO, StringIO] Destination IO stream.
       # @param compression_level [Integer, nil] ZIP deflate compression level (0..9, or Zlib::DEFAULT_COMPRESSION).
       #   nil selects {Xlsxrb::DEFAULT_COMPRESSION_LEVEL}.
-      #: (untyped io, ?compression_level: Integer | nil) -> void
-      def initialize(io, compression_level: DEFAULT_COMPRESSION_LEVEL)
+      # @param compression_threads [Integer, nil] How many threads besides the caller's may compress at the same time.
+      #   nil selects {Xlsxrb::DEFAULT_COMPRESSION_THREADS}.
+      #: (untyped io, ?compression_level: Integer | nil, ?compression_threads: Integer | nil) -> void
+      def initialize(io, compression_level: DEFAULT_COMPRESSION_LEVEL, compression_threads: DEFAULT_COMPRESSION_THREADS)
         level = compression_level.nil? ? DEFAULT_COMPRESSION_LEVEL : compression_level
         raise ArgumentError, "Invalid compression_level: #{compression_level.inspect}. Must be an Integer between 0 and 9 (or Zlib::DEFAULT_COMPRESSION)." unless level.is_a?(Integer) && (level == Zlib::DEFAULT_COMPRESSION || (0..9).cover?(level))
 
+        threads = compression_threads.nil? ? DEFAULT_COMPRESSION_THREADS : compression_threads
+        raise ArgumentError, "Invalid compression_threads: #{compression_threads.inspect}. Must be an Integer of 0 or more." unless threads.is_a?(Integer) && !threads.negative?
+
         @io = io
         @compression_level = level
-        @deflater = ChunkedDeflate.new(level)
+        @deflater = ChunkedDeflate.new(level, threads: threads)
         @entries = []
         @closed = false
         @bytes_written = 0
@@ -196,6 +201,7 @@ module Xlsxrb
       def close
         return if @closed
 
+        @deflater.close
         finish_entry if @current_entry
 
         @closed = true

@@ -17,9 +17,10 @@ module Xlsxrb
         "defaults" => "defaults of "
       }.freeze
 
-      # Constants that are held as the name of their class: the version changes with every release, and the
-      # tables say how a value object checks its keywords and what its messages say.
-      CONSTANTS_WITHOUT_VALUE = %i[VERSION KEY_ALIASES REMOVED_KEYWORDS ATTRIBUTE_TYPES].freeze
+      # Constants that are held as the name of their class: the version changes with every release,
+      # the number of threads with the machine, and the tables say how a value object checks its keywords and
+      # what its messages say.
+      CONSTANTS_WITHOUT_VALUE = %i[DEFAULT_COMPRESSION_THREADS VERSION KEY_ALIASES REMOVED_KEYWORDS ATTRIBUTE_TYPES].freeze
 
       PARAMETER_KINDS = { keyreq: "required", key: "optional", keyrest: "any other", req: "positional", opt: "positional", rest: "positional" }.freeze
       private_constant :CONSTANTS_WITHOUT_VALUE, :PARAMETER_KINDS

@@ -94,6 +94,12 @@ module Xlsxrb
   # See docs/adr/0009-default-zip-compression-level.md.
   DEFAULT_COMPRESSION_LEVEL = 1
 
+  # How many threads a write may make for compression when no compression_threads is given: as many as there are
+  # processors that this process may use besides the one of the caller. A limit on the CPU time, as a container can
+  # have, counts as the processors whose time it is, rounded down. It is read when the library is loaded.
+  # See docs/adr/0074-a-file-is-compressed-in-threads-next-to-the-callers.md.
+  DEFAULT_COMPRESSION_THREADS = Ooxml::ChunkedDeflate.default_threads
+
   # Base class for all exceptions raised by Xlsxrb.
   #
   # @api public
@@ -1200,11 +1206,21 @@ module Xlsxrb
   # @param compression_level [Integer, nil] ZIP deflate compression level (0..9, or Zlib::DEFAULT_COMPRESSION
   #   for zlib's level 6). Defaults to {DEFAULT_COMPRESSION_LEVEL}. Higher levels write smaller files more slowly;
   #   level 0 stores entries without compression. See docs/adr/0009-default-zip-compression-level.md.
-  #: (?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> String
-  #: (String | Pathname | IO | StringIO | _Writable | Enumerator::Yielder target, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer?) { (StreamWriter) -> void } -> Integer
-  #: (Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> String
-  #: (String | Pathname | IO | StringIO | _Writable | Enumerator::Yielder target, Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?) -> Integer
-  def self.write(target_or_workbook = OMITTED_TARGET, workbook_or_nil = nil, password: nil, encryption_mode: nil, strict_excel_mode: OMITTED_OPTION, default_font: OMITTED_OPTION, shared_strings: true, compression_level: DEFAULT_COMPRESSION_LEVEL, &)
+  # @param compression_threads [Integer, nil] How many threads the write may make for compression besides that of the
+  #   caller, which makes the XML. 0 makes none. It changes the speed of the write and not the file, which has the same
+  #   bytes for every number. Defaults to {DEFAULT_COMPRESSION_THREADS}, the processors that the process may use less
+  #   one. Each sheet and the shared strings are compressed in pieces of 1 MiB, and one that is smaller needs no
+  #   thread. Threads are made as the data needs them, so a write gets no faster once they keep up with the XML: with
+  #   one or two at level 1, and about four at level 6. The block and the target are only used by the thread of the
+  #   caller, and no thread is left when this method returns or raises. Where the system allows no more threads, the
+  #   thread of the caller compresses. A write takes 10 to 50 MB more memory than with 0, however many rows it has, and
+  #   about 6 MB for each further thread at work, which are as many as allowed at level 9.
+  #   See docs/adr/0074-a-file-is-compressed-in-threads-next-to-the-callers.md.
+  #: (?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer?, ?compression_threads: Integer?) { (StreamWriter) -> void } -> String
+  #: (String | Pathname | IO | StringIO | _Writable | Enumerator::Yielder target, ?password: String?, ?encryption_mode: Symbol?, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer?, ?compression_threads: Integer?) { (StreamWriter) -> void } -> Integer
+  #: (Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?, ?compression_threads: Integer?) -> String
+  #: (String | Pathname | IO | StringIO | _Writable | Enumerator::Yielder target, Elements::Workbook workbook, ?password: String?, ?encryption_mode: Symbol?, ?shared_strings: bool, ?compression_level: Integer?, ?compression_threads: Integer?) -> Integer
+  def self.write(target_or_workbook = OMITTED_TARGET, workbook_or_nil = nil, password: nil, encryption_mode: nil, strict_excel_mode: OMITTED_OPTION, default_font: OMITTED_OPTION, shared_strings: true, compression_level: DEFAULT_COMPRESSION_LEVEL, compression_threads: DEFAULT_COMPRESSION_THREADS, &)
     raise ArgumentError, "password must be a non-empty String" if !password.nil? && !(password.is_a?(String) && !password.empty?)
 
     unless encryption_mode.nil?
@@ -1221,7 +1237,7 @@ module Xlsxrb
       if target_or_workbook.equal?(OMITTED_TARGET)
         io = StringIO.new
         io.binmode
-        write(io, password: password, encryption_mode: encryption_mode, strict_excel_mode: strict, default_font: font, shared_strings: shared_strings, compression_level: compression_level, &)
+        write(io, password: password, encryption_mode: encryption_mode, strict_excel_mode: strict, default_font: font, shared_strings: shared_strings, compression_level: compression_level, compression_threads: compression_threads, &)
         return io.string.b
       end
 
@@ -1230,7 +1246,7 @@ module Xlsxrb
       if password
         buf = StringIO.new
         buf.binmode
-        stream_writer = StreamWriter.new(buf, strict_excel_mode: strict, default_font: font, shared_strings: shared_strings, compression_level: compression_level)
+        stream_writer = StreamWriter.new(buf, strict_excel_mode: strict, default_font: font, shared_strings: shared_strings, compression_level: compression_level, compression_threads: compression_threads)
         begin
           yield stream_writer
           stream_writer.close
@@ -1247,7 +1263,7 @@ module Xlsxrb
         end
       elsif target.is_a?(String)
         return with_atomic_file_target(target) do |tmp|
-          stream_writer = StreamWriter.new(tmp, strict_excel_mode: strict, default_font: font, shared_strings: shared_strings, compression_level: compression_level)
+          stream_writer = StreamWriter.new(tmp, strict_excel_mode: strict, default_font: font, shared_strings: shared_strings, compression_level: compression_level, compression_threads: compression_threads)
           begin
             yield stream_writer
             stream_writer.close
@@ -1257,7 +1273,7 @@ module Xlsxrb
           end
         end
       else
-        stream_writer = StreamWriter.new(target, strict_excel_mode: strict, default_font: font, shared_strings: shared_strings, compression_level: compression_level)
+        stream_writer = StreamWriter.new(target, strict_excel_mode: strict, default_font: font, shared_strings: shared_strings, compression_level: compression_level, compression_threads: compression_threads)
         begin
           yield stream_writer
           stream_writer.close
@@ -1286,7 +1302,7 @@ module Xlsxrb
 
       io = StringIO.new
       io.binmode
-      write(io, wb, password: password, encryption_mode: encryption_mode, shared_strings: shared_strings, compression_level: compression_level)
+      write(io, wb, password: password, encryption_mode: encryption_mode, shared_strings: shared_strings, compression_level: compression_level, compression_threads: compression_threads)
       return io.string.b
     end
 
@@ -1441,7 +1457,8 @@ module Xlsxrb
         theme: theme,
         workbook_attributes: workbook_attributes,
         loaded: loaded,
-        compression_level: compression_level
+        compression_level: compression_level,
+        compression_threads: compression_threads
       )
       encrypted_bytes = Ooxml::Crypto.encrypt(buf.string.b, password, mode: write_encryption_mode(encryption_mode))
       if target.is_a?(String)
@@ -1470,7 +1487,8 @@ module Xlsxrb
           theme: theme,
           workbook_attributes: workbook_attributes,
           loaded: loaded,
-          compression_level: compression_level
+          compression_level: compression_level,
+          compression_threads: compression_threads
         )
       end
     else
@@ -1492,7 +1510,8 @@ module Xlsxrb
         theme: theme,
         workbook_attributes: workbook_attributes,
         loaded: loaded,
-        compression_level: compression_level
+        compression_level: compression_level,
+        compression_threads: compression_threads
       )
     end
   end

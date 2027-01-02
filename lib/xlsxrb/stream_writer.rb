@@ -77,8 +77,10 @@ module Xlsxrb
     # @param compression_level [Integer, nil] ZIP deflate compression level (0..9, or Zlib::DEFAULT_COMPRESSION
     #   for zlib's level 6). Defaults to {Xlsxrb::DEFAULT_COMPRESSION_LEVEL}. Higher levels write smaller files more slowly;
     #   level 0 stores entries without compression. See docs/adr/0009-default-zip-compression-level.md.
-    #: (String | Pathname | IO | StringIO | _Writable target, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer | nil) -> void
-    def initialize(target, strict_excel_mode: true, default_font: nil, shared_strings: true, compression_level: DEFAULT_COMPRESSION_LEVEL)
+    # @param compression_threads [Integer, nil] How many threads are made for compression besides that of the caller; 0
+    #   makes none. Defaults to {Xlsxrb::DEFAULT_COMPRESSION_THREADS}. See {Xlsxrb.write}.
+    #: (String | Pathname | IO | StringIO | _Writable target, ?strict_excel_mode: bool, ?default_font: (String | Hash[Symbol, untyped] | Elements::Font)?, ?shared_strings: bool, ?compression_level: Integer | nil, ?compression_threads: Integer | nil) -> void
+    def initialize(target, strict_excel_mode: true, default_font: nil, shared_strings: true, compression_level: DEFAULT_COMPRESSION_LEVEL, compression_threads: DEFAULT_COMPRESSION_THREADS)
       target = target.to_s if defined?(Pathname) && target.is_a?(Pathname)
       @target = target
       DslHelpers.check_flag("strict_excel_mode", strict_excel_mode)
@@ -91,7 +93,7 @@ module Xlsxrb
       @compression_level = compression_level || DEFAULT_COMPRESSION_LEVEL
       @io = target.is_a?(String) ? File.open(target, "wb") : target
       @owns_io = target.is_a?(String)
-      @zip = Ooxml::ZipWriter.new(@io, compression_level: @compression_level)
+      @zip = Ooxml::ZipWriter.new(@io, compression_level: @compression_level, compression_threads: compression_threads)
       @closed = false
       # What is held in memory for the target, such as a workbook to encrypt, is not written to a file for the texts.
       @shared_strings_writer = (Ooxml::SharedStringsWriter.new(deflater: @zip.deflater, temporary_file: !@io.is_a?(StringIO)) if @shared_strings)

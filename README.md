@@ -131,6 +131,22 @@ Xlsxrb.write("large_output.xlsx") do |writer|
 end
 ```
 
+A sheet, or the shared strings, of 1 MiB or more of XML is compressed by threads while the rows are written. `compression_threads:` is how many of them a write may make next to the thread of the caller. It changes the speed of a write and not the file, which has the same bytes for every number ([ADR 0073](docs/adr/0073-a-large-part-is-compressed-in-pieces.md)). The default, `Xlsxrb::DEFAULT_COMPRESSION_THREADS`, is as many as there are processors that the process may use besides the caller's:
+
+```ruby
+Xlsxrb.write("one_thread.xlsx", compression_threads: 0) do |writer|
+  writer.sheet("Sales Data") { |sheet| sheet.row(["Date", "Amount"]) }
+end
+```
+
+- Threads are made as the data needs them. More cores do not make a write faster without end: it levels off where compression keeps up with the one thread that makes the XML, which takes one or two threads at the default level 1, and about four at level 6.
+- The block and the target are only used by the thread of the caller, and no thread is left when `Xlsxrb.write` returns or raises. Where no thread can be made, as in WebAssembly, the thread of the caller compresses.
+- A write takes 10 to 50 MB more memory than with 0, however many rows it has. Each further thread at work takes about 6 MB; level 9 uses as many as it may.
+- A limit on the CPU time of a container counts as the processors whose time it is, rounded down. A limit that is not visible inside the container does not count, and neither does a Kubernetes request without a limit: pass a number there.
+- Other work of the process and the machine goes on, as these are ordinary threads that exist only while data waits to be compressed.
+
+See [ADR 0074](docs/adr/0074-a-file-is-compressed-in-threads-next-to-the-callers.md).
+
 ### In-Memory Load (Full Random Access)
 
 Parses the workbook into an immutable document model (`Elements::Workbook`) and immediately closes the underlying file:

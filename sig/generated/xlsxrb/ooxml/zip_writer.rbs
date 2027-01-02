@@ -28,7 +28,7 @@ module Xlsxrb
       # zlib, a write gives the GVL up.
       OUTPUT_SIZE: ::Integer
 
-      def self.open: (untyped target, ?compression_level: untyped) ?{ (?) -> untyped } -> untyped
+      def self.open: (untyped target, ?compression_level: untyped, ?compression_threads: untyped) ?{ (?) -> untyped } -> untyped
 
       # @return [Integer] Deflate compression level (0..9).
       attr_reader compression_level: untyped
@@ -42,8 +42,10 @@ module Xlsxrb
       # @param io [IO, StringIO] Destination IO stream.
       # @param compression_level [Integer, nil] ZIP deflate compression level (0..9, or Zlib::DEFAULT_COMPRESSION).
       #   nil selects {Xlsxrb::DEFAULT_COMPRESSION_LEVEL}.
-      # : (untyped io, ?compression_level: Integer | nil) -> void
-      def initialize: (untyped io, ?compression_level: Integer | nil) -> void
+      # @param compression_threads [Integer, nil] How many threads besides the caller's may compress at the same time.
+      #   nil selects {Xlsxrb::DEFAULT_COMPRESSION_THREADS}.
+      # : (untyped io, ?compression_level: Integer | nil, ?compression_threads: Integer | nil) -> void
+      def initialize: (untyped io, ?compression_level: Integer | nil, ?compression_threads: Integer | nil) -> void
 
       # Add a file entry with string content.
       def add_entry: (untyped path, untyped content) -> untyped

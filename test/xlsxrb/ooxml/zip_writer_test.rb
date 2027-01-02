@@ -45,7 +45,7 @@ class ZipWriterTest < Test::Unit::TestCase
       stream = Zlib::Deflate.new(0, -Zlib::MAX_WBITS)
       expected = "".b
       bytes = "".b
-      part = Deflate.new(0).part { |output| bytes << output }
+      part = Deflate.new(0, threads: 0).part { |output| bytes << output }
       pieces(data, size) do |piece|
         expected << stream.deflate(piece)
         part.write(piece)
@@ -60,7 +60,7 @@ class ZipWriterTest < Test::Unit::TestCase
   test "zlib is called once for each MiB and for the end, whatever the data is" do
     [LINES, NOISE].each do |data|
       calls, = zlib_calls do
-        part = Deflate.new(1).part { |_| nil }
+        part = Deflate.new(1, threads: 0).part { |_| nil }
         pieces(data, 100) { |piece| part.write(piece) }
         part.finish
       end
@@ -99,7 +99,7 @@ class ZipWriterTest < Test::Unit::TestCase
   test "a sheet and the small parts of a workbook take few calls of zlib and one write" do
     rows = Array.new(4_000) { |i| Array.new(20) { |n| i * n } }
     output = SeekableOutput.new("".b)
-    calls, = zlib_calls { Xlsxrb.write(output) { |w| w.sheet("S") { |s| rows.each { |row| s.row(row) } } } }
+    calls, = zlib_calls { Xlsxrb.write(output, compression_threads: 0) { |w| w.sheet("S") { |s| rows.each { |row| s.row(row) } } } }
     sheet = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(output.string)) { |zip| zip.read_entry("xl/worksheets/sheet1.xml") }
     parts = Xlsxrb::Ooxml::ZipReader.open(StringIO.new(output.string), &:entry_names).size
     assert_operator(sheet.bytesize, :>, 2 * Deflate::CHUNK_SIZE)
@@ -111,7 +111,7 @@ class ZipWriterTest < Test::Unit::TestCase
     [NOISE[0, 1_000], NOISE * 2].each do |data|
       [["".b, "w+b"], ["in front".b, "a+b"]].each do |front, mode|
         output = StringIO.new(front.dup, mode)
-        zip = Xlsxrb::Ooxml::ZipWriter.new(output)
+        zip = Xlsxrb::Ooxml::ZipWriter.new(output, compression_threads: 0)
         %w[first second].each do |name|
           zip.start_entry(name)
           pieces(data, 100_000) { |piece| zip.write_data(piece) }
@@ -120,7 +120,7 @@ class ZipWriterTest < Test::Unit::TestCase
         zip.close
         bytes = output.string.byteslice(front.bytesize..)
         assert_equal(zip.bytes_written, bytes.bytesize)
-        first = Deflate.new(1).deflate(data)
+        first = Deflate.new(1, threads: 0).deflate(data)
         [0, 35 + first.bytesize].each { |place| assert_equal([Zlib.crc32(data), first.bytesize, data.bytesize], bytes.unpack("@#{place + 14}VVV")) }
         Xlsxrb::Ooxml::ZipReader.open(StringIO.new(bytes)) { |archive| %w[first second].each { |name| assert_true(archive.read_entry(name).b == data) } }
       end
@@ -129,7 +129,7 @@ class ZipWriterTest < Test::Unit::TestCase
 
   test "an output that cannot be sought in gets the start of an entry at once" do
     output = Output.new
-    zip = Xlsxrb::Ooxml::ZipWriter.new(output)
+    zip = Xlsxrb::Ooxml::ZipWriter.new(output, compression_threads: 0)
     zip.start_entry("part")
     assert_equal("PK\x03\x04".b, output.bytes[0, 4])
     zip.write_data(NOISE)

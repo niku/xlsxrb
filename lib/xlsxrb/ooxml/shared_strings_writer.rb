@@ -42,7 +42,7 @@ module Xlsxrb
       # @param temporary_file [Boolean] Whether a temporary file may hold the part. It stays in memory without one.
       # @param fingerprints [Boolean] Whether texts are known by their fingerprint once {#texts} is full.
       #: (?deflater: ChunkedDeflate, ?temporary_file: bool, ?fingerprints: bool, ?texts_limit: Integer, ?fingerprints_limit: Integer, ?memory_limit: Integer) -> void
-      def initialize(deflater: ChunkedDeflate.new(DEFAULT_COMPRESSION_LEVEL), temporary_file: true, fingerprints: WIDE_HASH,
+      def initialize(deflater: ChunkedDeflate.new(DEFAULT_COMPRESSION_LEVEL, threads: 0), temporary_file: true, fingerprints: WIDE_HASH,
                      texts_limit: fingerprints ? TEXTS_LIMIT : ONLY_TEXTS_LIMIT, fingerprints_limit: FINGERPRINTS_LIMIT, memory_limit: MEMORY_LIMIT)
         @deflater = deflater
         @temporary_file = temporary_file

@@ -7,7 +7,11 @@ module Xlsxrb
     # other. A stream gets the data before its chunk as a dictionary, as far back as deflate can refer, so that
     # the cuts cost almost no size. See docs/adr/0073-a-large-part-is-compressed-in-pieces.md.
     #
-    # The output depends on the level and the chunk size.
+    # Threads can compress chunks at the same time, since zlib gives the GVL up while it works. The output depends
+    # on the level and the chunk size, and not on the number of threads. Without threads, the caller's thread
+    # compresses each chunk. Only the thread that writes the file takes the output. A thread ends with its chunk, so
+    # none waits for more work when the caller goes away. See
+    # docs/adr/0074-a-file-is-compressed-in-threads-next-to-the-callers.md.
     #
     # Ruby gives the GVL up for each call of zlib, and a thread that wants it back waits up to a time slice,
     # 100 ms, for every other thread that has work to do. So zlib gets a chunk in one call.
@@ -20,20 +24,37 @@ module Xlsxrb
       # How far back deflate can refer.
       WINDOW_SIZE: ::Integer
 
+      # Where Linux tells how much CPU time the processes of a container may use.
+      CGROUP_PATH: ::String
+
+      # Returns how many threads may compress next to the caller's when the caller does not say: the processors
+      # that this process may use, at least 1, less one. A limit on the CPU time counts as the processors
+      # whose time it is, rounded down.
+      # : (?processors: Integer, ?cgroup: String?) -> Integer
+      def self.default_threads: (?processors: Integer, ?cgroup: String?) -> Integer
+
+      # Returns 1 if the number is not known.
+      # : () -> Integer
+      private def self.processors_of_machine: () -> Integer
+
+      # Returns nil without a limit, and if it cannot be read.
+      # : (String cgroup) -> Integer?
+      private def self.processors_of_quota: (String cgroup) -> Integer?
+
       # One part. The block takes its compressed bytes, in order.
       class Part
-        # : (Integer level, Integer chunk_size) { (String) -> void } -> void
-        def initialize: (Integer level, Integer chunk_size) { (String) -> void } -> void
+        # : (ChunkedDeflate owner) { (String) -> void } -> void
+        def initialize: (ChunkedDeflate owner) { (String) -> void } -> void
 
-        # Adds data to the part, and compresses each chunk that is full.
+        # Adds data to the part. It can compress a chunk, start a thread, and wait for one.
         # : (String data) -> void
         def write: (String data) -> void
 
-        # Ends the part.
+        # Ends the part, whose last data the caller compresses while the threads work.
         # : () -> void
         def finish: () -> void
 
-        # Gives up a part that is not ended.
+        # Gives up a part that is not ended. {ChunkedDeflate#close} waits for its threads.
         # : () -> void
         def close: () -> void
       end
@@ -54,8 +75,12 @@ module Xlsxrb
         def close: () -> void
       end
 
-      # : (Integer level, ?chunk_size: Integer) -> void
-      def initialize: (Integer level, ?chunk_size: Integer) -> void
+      attr_reader level: Integer
+
+      attr_reader chunk_size: Integer
+
+      # : (Integer level, threads: Integer, ?chunk_size: Integer) -> void
+      def initialize: (Integer level, threads: Integer, ?chunk_size: Integer) -> void
 
       # Begins a part, whose compressed bytes the block takes.
       # : () { (String) -> void } -> (Part | StoredPart)
@@ -64,6 +89,33 @@ module Xlsxrb
       # Returns data as a raw deflate stream.
       # : (String data) -> String
       def deflate: (String data) -> String
+
+      # Compresses a chunk in a thread, once fewer than the largest number of them are at work, or at once if no
+      # thread can be made. The chunk is empty afterwards.
+      # : (String chunk, String? dictionary, ^(String) -> void output) -> void
+      def start: (String chunk, String? dictionary, ^(String) -> void output) -> void
+
+      # Waits for all chunks and writes their output.
+      # : () -> void
+      def drain: () -> void
+
+      # Waits for the threads that are left when a write is given up, and drops what they return.
+      # : () -> void
+      def close: () -> void
+
+      private
+
+      # Returns whether a thread has the chunk now. The system or the ThreadGroup of the caller can allow no more
+      # threads, and WebAssembly allows none.
+      # : (String chunk, String? dictionary, ^(String) -> void output) -> bool
+      def start_thread: (String chunk, String? dictionary, ^(String) -> void output) -> bool
+
+      # : (String chunk, String? dictionary) -> Thread
+      def new_thread: (String chunk, String? dictionary) -> Thread
+
+      # Waits for the chunk that was given first and writes its output.
+      # : () -> void
+      def take_oldest: () -> void
     end
   end
 end
